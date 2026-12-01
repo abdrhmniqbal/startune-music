@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="nav_error_genre_id_missing">Error: falta el ID del género</string>
-    <string name="easter_egg_thank_you">¡Gracias por usar PixelPlayerOSS!</string>
+    <string name="easter_egg_thank_you">¡Gracias por usar Startune Music!</string>
     <string name="word_delimiter_section_title">Delimitadores de palabra actuales</string>
     <string name="word_delimiter_section_subtitle">Estas palabras clave dividen nombres de artista cuando están rodeadas de espacios. Coinciden sin distinguir mayúsculas. Toca para quitar.</string>
     <string name="word_delimiter_empty">No hay delimitadores de palabra configurados</string>
@@ -85,19 +85,19 @@
     <string name="manage_folders_empty_title">No folders added</string>
     <string name="manage_folders_empty_message">Without filters every folder on your device is scanned.</string>
     <string name="setup_permission_media_title">Permiso de medios</string>
-    <string name="setup_permission_media_description">PixelPlayerOSS necesita acceso a tus archivos de audio para crear tu biblioteca de música.</string>
+    <string name="setup_permission_media_description">Startune Music necesita acceso a tus archivos de audio para crear tu biblioteca de música.</string>
     <string name="setup_permission_granted">Permiso concedido</string>
     <string name="setup_grant_media_permission">Conceder permiso de medios</string>
     <string name="setup_permission_notifications_title">Notificaciones</string>
     <string name="setup_permission_notifications_description">Activa las notificaciones para controlar la música desde la pantalla de bloqueo y el panel.</string>
     <string name="setup_enable_notifications">Activar notificaciones</string>
     <string name="setup_permission_alarms_title">Alarmas y recordatorios</string>
-    <string name="setup_permission_alarms_description">Opcional, pero recomendado si usas el temporizador de apagado y quieres que PixelPlayerOSS detenga la reproducción justo a tiempo.</string>
+    <string name="setup_permission_alarms_description">Opcional, pero recomendado si usas el temporizador de apagado y quieres que Startune Music detenga la reproducción justo a tiempo.</string>
     <string name="setup_battery_optimization_title">Optimización de batería</string>
     <string name="setup_battery_optimization_description">Desactiva la optimización de batería para evitar cortes en segundo plano.</string>
     <string name="setup_disable_battery_optimization">Desactivar optimización</string>
     <string name="setup_backup_have_title">¿Tienes una copia de seguridad?</string>
-    <string name="setup_backup_have_description">Si ya tienes una copia de seguridad de PixelPlayerOSS, restáurala ahora y sáltate la mayor parte de la configuración restante en este dispositivo.</string>
+    <string name="setup_backup_have_description">Si ya tienes una copia de seguridad de Startune Music, restáurala ahora y sáltate la mayor parte de la configuración restante en este dispositivo.</string>
     <string name="setup_inspecting_backup">Inspeccionando copia</string>
     <string name="setup_restoring_backup">Restaurando copia</string>
     <string name="setup_import_backup">Importar copia</string>
@@ -111,7 +111,7 @@
     <string name="mix_delete_confirm_body">Are you sure you want to delete this mix?</string>
     <string name="mix_remove_from_mix">Remove from mix</string>
     <string name="home_empty_placeholder_title">Aun no hay datos para mostrar</string>
-    <string name="home_empty_placeholder_subtitle">Tu mezcla aparecerá aquí cuando PixelPlayerOSS encuentre canciones o sincronice una fuente.</string>
+    <string name="home_empty_placeholder_subtitle">Tu mezcla aparecerá aquí cuando Startune Music encuentre canciones o sincronice una fuente.</string>
     <string name="home_empty_placeholder_refresh">Actualizar</string>
     <string name="cd_shuffle_play">Reproducción aleatoria</string>
     <string name="cd_album_art_for_title">Carátula de %1$s</string>
@@ -153,7 +153,7 @@
     <string name="crash_report_stack_preview_label">Pila de llamadas (vista previa):</string>
     <string name="crash_report_clipboard_label">Registro de error</string>
     <string name="toast_crash_log_copied">Registro copiado al portapapeles</string>
-    <string name="crash_report_share_subject">Informe de error de PixelPlayerOSS</string>
+    <string name="crash_report_share_subject">Informe de error de Startune Music</string>
     <string name="crash_report_share_chooser">Compartir informe de error</string>
     <string name="action_copy">Copiar</string>
     <string name="search_placeholder">Buscar…</string>
