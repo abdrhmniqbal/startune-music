@@ -1,11 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name_change_title">Изменение названия приложения</string>
-    <string name="app_name_change_message">Теперь это приложение называется PixelPlayerOSS. Слушайте дальше!</string>
-    <string name="do_not_show_again">Больше не показывать</string>
     <string name="dismiss">Скрыть</string>
     <string name="all_files_access_title">Требуется специальное разрешение</string>
-    <string name="all_files_access_description">Чтобы редактировать метаданные треков (файлы .mp3), PixelPlayerOSS нужен специальный доступ ко всем файлам. Это позволяет напрямую изменять теги треков. Предоставьте это разрешение на следующем экране, чтобы включить редактирование метаданных.</string>
+    <string name="all_files_access_description">Чтобы редактировать метаданные треков (файлы .mp3), Startune Music нужен специальный доступ ко всем файлам. Это позволяет напрямую изменять теги треков. Предоставьте это разрешение на следующем экране, чтобы включить редактирование метаданных.</string>
     <string name="grant_permission_button">Предоставить разрешение</string>
     <string name="error">Ошибка</string>
     <string name="ok">ОК</string>
