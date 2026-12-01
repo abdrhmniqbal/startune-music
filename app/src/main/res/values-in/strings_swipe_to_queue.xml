@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="setcat_song_lists">Daftar lagu</string>
-    <string name="setcat_swipe_to_queue_title">Geser lagu</string>
-    <string name="setcat_swipe_to_queue_description">Geser baris lagu ke arah ujung layar di playlist, album, artis, genre, dan mix.</string>
-    <string name="setcat_swipe_to_queue_add_description">Menambahkan lagu ke akhir antrean.</string>
-    <string name="setcat_swipe_to_queue_next_description">Menambahkan lagu tepat setelah lagu yang diputar.</string>
-    <string name="setcat_swipe_to_queue_off_description">Menggeser lagu tidak melakukan apa pun.</string>
+    <string name="setcat_song_lists">Song lists</string>
+    <string name="setcat_swipe_to_queue_title">Swipe a song</string>
+    <string name="setcat_swipe_to_queue_description">Swipe a song row toward the end of the screen in playlists, albums, artists, genres and mixes.</string>
+    <string name="setcat_swipe_to_queue_add_description">Adds the song to the end of the queue.</string>
+    <string name="setcat_swipe_to_queue_next_description">Adds the song right after the one playing.</string>
+    <string name="setcat_swipe_to_queue_off_description">Swiping a song does nothing.</string>
 </resources>
