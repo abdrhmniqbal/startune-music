@@ -2,10 +2,11 @@
 <resources>
     <string name="setup_gate_preparing">Préparation de la configuration…</string>
     <string name="song_info_label_path">Chemin</string>
+    <string name="song_info_open_source_failed">Aucune application n\'a pu ouvrir ce lien</string>
     <string name="home_your_mix_subtitle">Votre mix du jour</string>
-    <string name="queue_name_liked_songs">Titres favoris</string>
-    <string name="queue_name_all_songs_shuffled">Toutes les chansons (aléatoire)</string>
-    <string name="queue_name_liked_songs_shuffled">Titres favoris (aléatoire)</string>
+    <string name="queue_name_liked_songs">Titres aimés</string>
+    <string name="queue_name_all_songs_shuffled">Tous les titres (aléatoire)</string>
+    <string name="queue_name_liked_songs_shuffled">Titres aimés (aléatoire)</string>
     <string name="queue_name_selected_songs">Titres sélectionnés</string>
     <string name="cd_player_sheet_collapsed">Panneau du lecteur Startune réduit, %1$s</string>
     <string name="cd_player_sheet_expanded">Panneau du lecteur Startune développé, %1$s</string>
@@ -17,5 +18,24 @@
     <string name="cd_playback_position">Position de lecture</string>
     <string name="add_bookmark_saved_point">Point de lecture enregistré</string>
     <string name="add_bookmark_use_lyric_line">Utiliser la ligne de paroles</string>
-    <string name="add_bookmark_default_name">Marque-page @ %1$s</string>
+    <string name="add_bookmark_default_name">Signet à %1$s</string>
+    <string name="bookmark_sort_most_moments_label">Plus de moments</string>
+    <string name="bookmark_sort_recent_label">Récents</string>
+    <string name="bookmark_sort_title_label">A-Z</string>
+    <string name="bookmark_actions_cd">Actions du signet</string>
+    <string name="bookmark_rename_title">Renommer le signet</string>
+    <string name="bookmark_rename_body">Mettre à jour le libellé de ce repère enregistré.</string>
+    <string name="bookmark_saved_moments_title">Moments enregistrés</string>
+    <string name="bookmark_search_placeholder">Rechercher dans les signets</string>
+    <string name="bookmark_cue_label">Repère %1$s</string>
+    <string name="bookmark_toast_cue_copied">Repère copié</string>
+    <string name="bookmark_toast_audio_not_found">Fichier audio introuvable</string>
+    <string name="bookmark_empty_no_audio_title">Aucun audio mis en signet</string>
+    <string name="bookmark_empty_no_audio_subtitle">Les moments enregistrés apparaîtront ici regroupés par piste.</string>
+    <string name="bookmark_empty_no_folders_title">Aucun dossier de signets trouvé</string>
+    <string name="bookmark_empty_no_folders_subtitle">Essayez de rechercher par titre, artiste, album, repère ou étiquette de signet.</string>
+    <string name="bookmark_empty_folder_title">Aucun moment dans ce dossier</string>
+    <string name="bookmark_empty_folder_subtitle">Les signets de cette piste ont peut-être été supprimés.</string>
+    <string name="bookmark_search_clear_cd">Effacer la recherche de signets</string>
+    <string name="bookmark_copy_cue">Copier le repère</string>
 </resources>
