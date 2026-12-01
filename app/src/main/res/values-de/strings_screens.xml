@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="nav_error_genre_id_missing">Fehler: Genre-ID fehlt</string>
-    <string name="easter_egg_thank_you">Danke, dass du PixelPlayerOSS verwendest!</string>
+    <string name="easter_egg_thank_you">Danke, dass du Startune Music verwendest!</string>
     <string name="word_delimiter_section_title">Aktuelle Wort-Trennzeichen</string>
     <string name="word_delimiter_section_subtitle">Diese Schlüsselwörter trennen Künstlernamen, wenn sie von Leerzeichen umgeben sind. Groß-/Kleinschreibung ignoriert. Antippen zum Entfernen.</string>
     <string name="word_delimiter_empty">Keine Wort-Trennzeichen konfiguriert</string>
@@ -85,19 +85,19 @@
     <string name="manage_folders_empty_title">No folders added</string>
     <string name="manage_folders_empty_message">Without filters every folder on your device is scanned.</string>
     <string name="setup_permission_media_title">Medienberechtigung</string>
-    <string name="setup_permission_media_description">PixelPlayerOSS benötigt Zugriff auf deine Audiodateien, um deine Musikbibliothek aufzubauen.</string>
+    <string name="setup_permission_media_description">Startune Music benötigt Zugriff auf deine Audiodateien, um deine Musikbibliothek aufzubauen.</string>
     <string name="setup_permission_granted">Berechtigung erteilt</string>
     <string name="setup_grant_media_permission">Medienberechtigung erteilen</string>
     <string name="setup_permission_notifications_title">Benachrichtigungen</string>
     <string name="setup_permission_notifications_description">Musik vom Sperrbildschirm und der Benachrichtigungsleiste steuern.</string>
     <string name="setup_enable_notifications">Benachrichtigungen aktivieren</string>
     <string name="setup_permission_alarms_title">Alarme &amp; Erinnerungen</string>
-    <string name="setup_permission_alarms_description">Optional, aber empfehlenswert, wenn du den Sleep Timer nutzt und möchtest, dass PixelPlayerOSS die Wiedergabe auf die Minute genau beendet.</string>
+    <string name="setup_permission_alarms_description">Optional, aber empfehlenswert, wenn du den Sleep Timer nutzt und möchtest, dass Startune Music die Wiedergabe auf die Minute genau beendet.</string>
     <string name="setup_battery_optimization_title">Akku-Optimierung</string>
     <string name="setup_battery_optimization_description">Akkuoptimierung deaktivieren, um Unterbrechungen im Hintergrund zu verhindern.</string>
     <string name="setup_disable_battery_optimization">Optimierung deaktivieren</string>
     <string name="setup_backup_have_title">Hast du ein Backup?</string>
-    <string name="setup_backup_have_description">Wenn du bereits ein PixelPlayerOSS-Backup hast, stelle es jetzt wieder her und überspringe den Großteil der restlichen Einrichtung auf diesem Gerät.</string>
+    <string name="setup_backup_have_description">Wenn du bereits ein Startune Music-Backup hast, stelle es jetzt wieder her und überspringe den Großteil der restlichen Einrichtung auf diesem Gerät.</string>
     <string name="setup_inspecting_backup">Backup wird geprüft</string>
     <string name="setup_restoring_backup">Backup wird wiederhergestellt</string>
     <string name="setup_import_backup">Backup importieren</string>
@@ -111,7 +111,7 @@
     <string name="mix_delete_confirm_body">Are you sure you want to delete this mix?</string>
     <string name="mix_remove_from_mix">Remove from mix</string>
     <string name="home_empty_placeholder_title">Noch keine Daten zum Anzeigen</string>
-    <string name="home_empty_placeholder_subtitle">Dein Mix erscheint hier, sobald PixelPlayerOSS Songs findet oder eine Quelle synchronisiert.</string>
+    <string name="home_empty_placeholder_subtitle">Dein Mix erscheint hier, sobald Startune Music Songs findet oder eine Quelle synchronisiert.</string>
     <string name="home_empty_placeholder_refresh">Aktualisieren</string>
     <string name="cd_shuffle_play">Shuffle</string>
     <string name="cd_album_art_for_title">Cover für %1$s</string>
@@ -153,7 +153,7 @@
     <string name="crash_report_stack_preview_label">Stack-Trace (Vorschau):</string>
     <string name="crash_report_clipboard_label">Absturzprotokoll</string>
     <string name="toast_crash_log_copied">Absturzprotokoll in die Zwischenablage kopiert</string>
-    <string name="crash_report_share_subject">PixelPlayerOSS-Absturzbericht</string>
+    <string name="crash_report_share_subject">Startune Music-Absturzbericht</string>
     <string name="crash_report_share_chooser">Absturzbericht teilen</string>
     <string name="action_copy">Kopieren</string>
     <string name="search_placeholder">Suchen…</string>
