@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="nav_error_genre_id_missing">Erreur : ID de genre manquant</string>
-    <string name="easter_egg_thank_you">Merci d\'utiliser PixelPlayerOSS !</string>
+    <string name="easter_egg_thank_you">Merci d\'utiliser Startune Music !</string>
     <string name="word_delimiter_section_title">Délimiteurs de mots actuels</string>
     <string name="word_delimiter_section_subtitle">Ces mots-clés séparent les noms d\'artistes lorsqu\'ils sont entourés d\'espaces. Correspondance insensible à la casse. Appuyez pour supprimer.</string>
     <string name="word_delimiter_empty">Aucun délimiteur de mot configuré</string>
@@ -85,19 +85,19 @@
     <string name="manage_folders_empty_title">No folders added</string>
     <string name="manage_folders_empty_message">Without filters every folder on your device is scanned.</string>
     <string name="setup_permission_media_title">Autorisation média</string>
-    <string name="setup_permission_media_description">PixelPlayerOSS a besoin d\'accéder à vos fichiers audio pour créer votre bibliothèque musicale.</string>
+    <string name="setup_permission_media_description">Startune Music a besoin d\'accéder à vos fichiers audio pour créer votre bibliothèque musicale.</string>
     <string name="setup_permission_granted">Autorisation accordée</string>
     <string name="setup_grant_media_permission">Accorder l\'autorisation média</string>
     <string name="setup_permission_notifications_title">Notifications</string>
     <string name="setup_permission_notifications_description">Activez les notifications pour contrôler votre musique depuis l\'écran de verrouillage et le volet de notification.</string>
     <string name="setup_enable_notifications">Activer les notifications</string>
     <string name="setup_permission_alarms_title">Alarmes et rappels</string>
-    <string name="setup_permission_alarms_description">Facultatif, mais recommandé si vous utilisez le minuteur de sommeil et souhaitez que PixelPlayerOSS arrête la lecture exactement à l\'heure prévue.</string>
+    <string name="setup_permission_alarms_description">Facultatif, mais recommandé si vous utilisez le minuteur de sommeil et souhaitez que Startune Music arrête la lecture exactement à l\'heure prévue.</string>
     <string name="setup_battery_optimization_title">Optimisation de la batterie</string>
     <string name="setup_battery_optimization_description">Désactiver l\'optimisation de batterie pour éviter les coupures en arrière-plan.</string>
     <string name="setup_disable_battery_optimization">Désactiver l\'optimisation</string>
     <string name="setup_backup_have_title">Avez-vous une sauvegarde ?</string>
-    <string name="setup_backup_have_description">Si vous avez déjà une sauvegarde de PixelPlayerOSS, restaurez-la maintenant pour passer la plupart des étapes de configuration restantes sur cet appareil.</string>
+    <string name="setup_backup_have_description">Si vous avez déjà une sauvegarde de Startune Music, restaurez-la maintenant pour passer la plupart des étapes de configuration restantes sur cet appareil.</string>
     <string name="setup_inspecting_backup">Inspection de la sauvegarde</string>
     <string name="setup_restoring_backup">Restauration de la sauvegarde</string>
     <string name="setup_import_backup">Importer une sauvegarde</string>
@@ -111,7 +111,7 @@
     <string name="mix_delete_confirm_body">Are you sure you want to delete this mix?</string>
     <string name="mix_remove_from_mix">Remove from mix</string>
     <string name="home_empty_placeholder_title">Aucune donnée à afficher pour l\'instant</string>
-    <string name="home_empty_placeholder_subtitle">Votre mix apparaîtra ici lorsque PixelPlayerOSS trouvera des chansons ou synchronisera une source.</string>
+    <string name="home_empty_placeholder_subtitle">Votre mix apparaîtra ici lorsque Startune Music trouvera des chansons ou synchronisera une source.</string>
     <string name="home_empty_placeholder_refresh">Actualiser</string>
     <string name="cd_shuffle_play">Lecture aléatoire</string>
     <string name="cd_album_art_for_title">Pochette d\'album pour %1$s</string>
@@ -153,7 +153,7 @@
     <string name="crash_report_stack_preview_label">Trace de la pile (aperçu) :</string>
     <string name="crash_report_clipboard_label">Journal d\'erreur</string>
     <string name="toast_crash_log_copied">Journal d\'erreur copié dans le presse-papiers</string>
-    <string name="crash_report_share_subject">Rapport de plantage de PixelPlayerOSS</string>
+    <string name="crash_report_share_subject">Rapport de plantage de Startune Music</string>
     <string name="crash_report_share_chooser">Partager le rapport d\'erreur</string>
     <string name="action_copy">Copier</string>
     <string name="search_placeholder">Rechercher…</string>
