@@ -29,7 +29,6 @@
     <string name="presentation_batch_d_library_tabs_sheet_subtitle">可直接跳转到任意标签页，或重新排列它们。</string>
     <string name="presentation_batch_d_reorder_tabs_label">重新排列标签页</string>
     <string name="presentation_batch_d_cd_folder">文件夹</string>
-
     <!-- LibraryScreen — watch transfer dialog -->
     <string name="presentation_batch_d_watch_sending_title">正在发送到手表</string>
     <string name="presentation_batch_d_watch_starting_transfer">正在开始传输……</string>
@@ -40,13 +39,11 @@
     <string name="presentation_batch_d_watch_status_preparing">准备中</string>
     <string name="presentation_batch_d_watch_preparing_transfer">正在准备传输……</string>
     <string name="presentation_batch_d_watch_cancel_transfer">取消传输</string>
-
     <!-- LibraryScreen — merge playlists -->
     <string name="presentation_batch_d_merge_playlists_title">合并播放列表</string>
     <string name="presentation_batch_d_merge_playlists_prompt">输入合并后播放列表的名称：</string>
     <string name="presentation_batch_d_merge_playlists_placeholder">合并后的播放列表</string>
     <string name="presentation_batch_d_merge_playlists_body">这将把所选的 %1$d 个播放列表合并为一个。</string>
-
     <!-- MashupScreen -->
     <string name="presentation_batch_d_mashup_title">DJ 空间</string>
     <string name="presentation_batch_d_loading">加载中……</string>
@@ -61,7 +58,6 @@
     <string name="presentation_batch_d_mashup_deck_1">Deck 1</string>
     <string name="presentation_batch_d_mashup_deck_2">Deck 2</string>
     <string name="presentation_batch_d_mashup_select_song_title">选择一首歌曲</string>
-
     <!-- EqualizerScreen -->
     <string name="presentation_batch_d_eq_change_view_mode_cd">切换视图模式</string>
     <string name="presentation_batch_d_eq_disable_cd">禁用均衡器</string>
@@ -87,7 +83,6 @@
     <string name="presentation_batch_d_eq_band_mid_high">中频 / 高频</string>
     <string name="presentation_batch_d_eq_page_n">第 %1$d 页</string>
     <string name="presentation_batch_d_eq_reset_duration_cd">重置时长</string>
-
     <!-- EditTransitionScreen -->
     <string name="presentation_batch_d_transition_snackbar_using_global">正在使用全局默认值</string>
     <string name="presentation_batch_d_transition_snackbar_saved">更改已成功保存</string>
@@ -117,15 +112,24 @@
     <string name="presentation_batch_d_transition_curves_subtitle">精细调整音频变化斜率</string>
     <string name="presentation_batch_d_transition_fade_out">淡出</string>
     <string name="presentation_batch_d_transition_fade_in">淡入</string>
-
     <!-- ArtistDetailScreen -->
     <string name="presentation_batch_d_cd_play_title">播放 %1$s</string>
+    <string name="presentation_batch_d_cd_open_album_title">打开专辑 %1$s</string>
     <string name="presentation_batch_d_cd_collapse_title">收起 %1$s</string>
     <string name="presentation_batch_d_cd_expand_title">展开 %1$s</string>
     <string name="presentation_batch_d_edit_artist_image_cd">编辑艺术家图片</string>
     <string name="presentation_batch_d_change_photo">更换图片</string>
     <string name="presentation_batch_d_reset_to_default">恢复默认</string>
+    <string name="presentation_batch_d_select_artwork">Select artwork</string>
+    <string name="presentation_batch_d_search_deezer_hint">Search artist on Deezer...</string>
+    <string name="presentation_batch_d_choose_from_device">Choose from device</string>
+    <string name="presentation_batch_d_no_artwork_found">No artist images found on Deezer</string>
+    <string name="presentation_batch_d_artwork_updated">Artist artwork updated</string>
+    <string name="presentation_batch_d_artwork_update_failed">Failed to update artwork</string>
+    <string name="presentation_batch_d_artwork_removed">Artist artwork removed</string>
+    <string name="presentation_batch_d_artwork_remove_failed">Failed to remove artwork</string>
+    <string name="presentation_batch_d_fans">%1$s fans</string>
+    <string name="presentation_batch_d_albums">%1$d albums</string>
     <string name="presentation_batch_d_cd_shuffle_play_artist">随机播放艺术家</string>
     <string name="presentation_batch_d_cd_artist">艺术家</string>
-    <string name="presentation_batch_d_cd_open_album_title">打开专辑 %1$s</string>
 </resources>
