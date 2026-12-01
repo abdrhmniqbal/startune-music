@@ -1,11 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name_change_title">Cambio nome app</string>
-    <string name="app_name_change_message">Questa app ora si chiama PixelPlayerOSS. Continua ad ascoltare!</string>
-    <string name="do_not_show_again">Non mostrare più</string>
     <string name="dismiss">Ignora</string>
     <string name="all_files_access_title">Autorizzazione speciale richiesta</string>
-    <string name="all_files_access_description">Per modificare i metadati dei brani (file .mp3), PixelPlayerOSS ha bisogno di un accesso speciale a tutti i file. Questo ci permette di modificare direttamente i tag delle tracce. Concedi questo permesso nella schermata successiva per abilitare la modifica dei metadati.</string>
+    <string name="all_files_access_description">Per modificare i metadati dei brani (file .mp3), Startune Music ha bisogno di un accesso speciale a tutti i file. Questo ci permette di modificare direttamente i tag delle tracce. Concedi questo permesso nella schermata successiva per abilitare la modifica dei metadati.</string>
     <string name="grant_permission_button">Concedi autorizzazione</string>
     <string name="error">Errore</string>
     <string name="ok">OK</string>
