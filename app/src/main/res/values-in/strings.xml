@@ -1,11 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name_change_title">Perubahan Nama Aplikasi</string>
-    <string name="app_name_change_message">Aplikasi ini sekarang bernama PixelPlayerOSS. Selamat mendengarkan!</string>
-    <string name="do_not_show_again">Jangan tampilkan lagi</string>
     <string name="dismiss">Tutup</string>
     <string name="all_files_access_title">Izin Khusus Diperlukan</string>
-    <string name="all_files_access_description">Untuk mengedit metadata lagu (file .mp3), PixelPlayerOSS memerlukan akses khusus ke semua file. Ini memungkinkan kami mengubah tag trek secara langsung. Harap berikan izin ini di layar berikutnya untuk mengaktifkan pengeditan metadata.</string>
+    <string name="all_files_access_description">Untuk mengedit metadata lagu (file .mp3), Startune Music memerlukan akses khusus ke semua file. Ini memungkinkan kami mengubah tag trek secara langsung. Harap berikan izin ini di layar berikutnya untuk mengaktifkan pengeditan metadata.</string>
     <string name="grant_permission_button">Berikan Izin</string>
     <string name="error">Kesalahan</string>
     <string name="ok">OK</string>
