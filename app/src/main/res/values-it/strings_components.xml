@@ -4,14 +4,9 @@
     <string name="widget_album_art">Copertina album</string>
     <string name="widget_album_art_placeholder">Placeholder copertina album</string>
     <string name="cd_favorite">Preferito</string>
-    <string name="cd_play">Riproduci</string>
     <string name="cd_pause">Pausa</string>
     <string name="widget_tap_to_play">Tocca per riprodurre</string>
-    <string name="widget_preview_song_title">Titolo brano</string>
-    <string name="widget_preview_artist">Artista</string>
     <string name="cd_repeat">Ripeti</string>
-    <string name="widget_wavy_progress_bar_desc">Barra di avanzamento, %1$d percento</string>
-    <!-- Lyrics more bottom sheet -->
     <string name="lyrics_more_appearance">Aspetto</string>
     <string name="lyrics_more_alignment">Allineamento</string>
     <string name="lyrics_more_controls">Controlli</string>
@@ -26,12 +21,10 @@
     <string name="cd_lyrics_align_left">Allinea testo a sinistra</string>
     <string name="cd_lyrics_align_center">Allinea testo al centro</string>
     <string name="cd_lyrics_align_right">Allinea testo a destra</string>
-    <!-- No internet -->
     <string name="no_internet_dialog_title">Nessuna connessione internet</string>
     <string name="no_internet_dialog_message">Questo contenuto richiede una connessione internet. Controlla le impostazioni di rete e riprova.</string>
     <string name="offline_screen_title">Sei offline</string>
     <string name="offline_screen_message">Controlla la tua connessione internet e riprova per accedere a questo contenuto.</string>
-    <!-- Equalizer preset dialogs -->
     <string name="equalizer_save_custom_preset_title">Salva preset personalizzato</string>
     <string name="equalizer_save_custom_preset_body">Inserisci un nome per il tuo preset equalizzatore personalizzato.</string>
     <string name="equalizer_preset_name_label">Nome preset</string>
@@ -39,40 +32,22 @@
     <string name="error_name_empty">Il nome non può essere vuoto</string>
     <string name="action_save">Salva</string>
     <string name="action_rename">Rinomina</string>
-    <!-- AI metadata sheet -->
-    <string name="ai_metadata_headline_success">Taggato perfettamente!</string>
-    <string name="ai_metadata_headline_default">Metadati AI</string>
-    <string name="ai_metadata_subtitle_generating">Consultazione della guida Daily Mix…</string>
-    <string name="ai_metadata_subtitle_review">Rivedi e perfeziona i dettagli generati</string>
     <string name="song_field_title">Titolo</string>
-    <string name="song_field_artist">Artista</string>
-    <string name="song_field_album">Album</string>
     <string name="song_field_album_artist">Artista dell\'album</string>
-    <string name="song_field_genre">Genere</string>
     <string name="song_field_composer">Compositore</string>
-    <string name="action_try_again">Riprova</string>
-    <string name="action_apply_changes">Applica modifiche</string>
-    <!-- Edit song metadata sheet -->
     <string name="edit_song_info_dialog_title">Modifica metadati brano</string>
     <string name="edit_song_info_dialog_body">La modifica dei metadati di un brano può influire su come viene visualizzato e organizzato nella tua libreria. Le modifiche sono permanenti e potrebbero non essere reversibili.</string>
     <string name="edit_song_got_it">Ho capito</string>
     <string name="cd_info_icon">Informazioni</string>
     <string name="edit_song_toolbar_title">Modifica brano</string>
-    <string name="cd_use_gemini_ai">Usa Gemini AI</string>
     <string name="cd_show_metadata_info">Mostra informazioni</string>
-    <string name="song_field_track_number">Numero traccia</string>
-    <string name="song_field_disc_number">Numero disco</string>
     <string name="song_field_replaygain_track_db">ReplayGain traccia (dB)</string>
     <string name="song_field_replaygain_album_db">ReplayGain album (dB)</string>
-    <string name="placeholder_replaygain_track_example">-6,50</string>
-    <string name="placeholder_replaygain_album_example">-8,20</string>
     <string name="cd_replaygain_track">ReplayGain traccia</string>
     <string name="cd_replaygain_album">ReplayGain album</string>
-    <string name="cd_song_title_icon">Titolo</string>
     <string name="cd_track_number_icon">Numero traccia</string>
     <string name="cd_disc_number_icon">Numero disco</string>
     <string name="cd_search_lyrics_lrclib">Cerca testo su lrclib.net</string>
-    <string name="edit_song_cover_art_heading">Copertina</string>
     <string name="edit_song_cover_art_hint">Seleziona un\'immagine quadrata e ritoccalaffinché la copertina abbia un bell\'aspetto in tutta l\'app.</string>
     <string name="edit_song_change_cover_art">Cambia copertina</string>
     <string name="edit_song_delete_cover_art">Elimina copertina</string>
@@ -82,24 +57,11 @@
     <string name="edit_song_crop_dialog_hint">Usa i gesti di pizzico e trascinamento per trovare l\'inquadratura perfetta.</string>
     <string name="edit_song_apply_cover_art">Applica copertina</string>
     <string name="edit_song_unable_to_load_image">Impossibile caricare l\'immagine selezionata</string>
-    <!-- Song info bottom sheet -->
     <string name="song_info_share_chooser_title">Condividi file brano tramite</string>
-    <string name="cd_play_song_action">Riproduci brano</string>
-    <string name="cd_share_song_file">Condividi file brano</string>
-    <string name="cd_add_to_queue">Aggiungi alla coda</string>
     <string name="cd_play_next_in_queue">Riproduci dopo in coda</string>
     <string name="cd_add_to_playlist">Aggiungi a playlist</string>
     <string name="action_add_to_queue">Aggiungi alla coda</string>
     <string name="action_queue_next">Dopo</string>
-    <string name="song_info_checking_watch">Controllo orologio</string>
-    <string name="song_info_transferring_percent">Trasferimento %1$d%%</string>
-    <string name="song_info_transferring_to_watch">Trasferimento all\'orologio</string>
-    <string name="song_info_transfer_in_progress">Trasferimento in corso</string>
-    <string name="song_info_send_to_watch">Invia all\'orologio</string>
-    <string name="song_info_watch_unavailable">Orologio non disponibile</string>
-    <string name="cd_send_song_to_watch">Invia brano all\'orologio</string>
-    <string name="cd_watch_unavailable">Orologio non disponibile</string>
-    <string name="song_info_label_duration">Durata</string>
     <string name="song_info_label_song_metadata">Info brano</string>
     <string name="cd_duration_icon">Durata</string>
     <string name="cd_genre_icon">Genere</string>
@@ -113,21 +75,16 @@
     <string name="cd_add_to_favorites">Aggiungi ai preferiti</string>
     <string name="song_info_tab_options">Opzioni</string>
     <string name="song_info_tab_options_badge">OPZIONI</string>
-    <string name="song_info_tab_details">Dettagli</string>
     <string name="song_info_tab_info_badge">INFO</string>
     <string name="cd_details_tab">Dettagli</string>
-    <!-- Multi-selection bottom sheet -->
     <string name="multi_selection_songs_count_upper">%1$d BRANI</string>
     <string name="multi_selection_selected">selezionati</string>
     <string name="multi_selection_genres_count_upper">%1$d GENRES</string>
     <string name="multi_selection_genres_queue_hint">Perform batch operations on all songs within these genres.</string>
-    <string name="cd_play_all">Riproduci tutti</string>
     <string name="action_play_all">Riproduci tutti</string>
     <string name="cd_like_all">Metti mi piace a tutti</string>
     <string name="cd_unlike_all">Togli mi piace a tutti</string>
     <string name="cd_share_all_as_zip">Condividi tutti come ZIP</string>
-    <string name="cd_add_all_to_queue">Aggiungi tutti alla coda</string>
-    <string name="cd_delete_all_songs">Elimina tutti</string>
     <string name="action_delete_all">Elimina tutti</string>
     <string name="playlist_dismissed_message">Playlist rimossa</string>
     <string name="action_undo">Annulla</string>
@@ -140,9 +97,6 @@
     <string name="playlist_picker_select_playlists">Seleziona playlist</string>
     <string name="search_playlists_hint">Cerca playlist…</string>
     <string name="multi_selection_playlists_count_upper">%1$d PLAYLIST</string>
-    <string name="cd_export_all">Esporta tutti</string>
-    <string name="cd_merge_all">Unisci tutti</string>
-    <string name="cd_share_all">Condividi tutti</string>
     <string name="action_export">Esporta</string>
     <string name="action_merge">Unisci</string>
     <string name="reorder_tabs_sheet_title">Riordina schede libreria</string>
@@ -156,13 +110,10 @@
     <string name="cd_drag_handle">Maniglia trascinamento</string>
     <string name="cd_reset">Reimposta</string>
     <string name="action_done">Fatto</string>
-    <string name="cd_add_selected_albums_to_queue">Add selected albums to queue</string>
     <string name="cd_album_art_of">Album art of %1$s</string>
     <string name="cd_album_art_placeholder">%1$s placeholder</string>
     <string name="cd_choose_song_tone">Choose how to use this song as a system sound</string>
     <string name="cd_cover_art">Cover art</string>
-    <string name="cd_play_selected_albums">Play selected albums</string>
-    <string name="cd_play_selected_albums_next">Play selected albums next</string>
     <string name="cd_show_controls">Show controls</string>
     <string name="edit_song_add_custom_field">Aggiungi campo metadati</string>
     <string name="edit_song_custom_field_name">Nome campo</string>
@@ -202,4 +153,6 @@
     <string name="song_info_tone_ringtone_subtitle">Incoming calls</string>
     <string name="song_info_tone_ringtone_title">Phone ringtone</string>
     <string name="song_info_tone_success">Set \"%1$s\" as your %2$s</string>
+    <string name="cast_section_controls">CONTROLS</string>
+    <string name="cast_section_devices">DEVICES</string>
 </resources>
