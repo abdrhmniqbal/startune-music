@@ -133,7 +133,7 @@
     <string name="presentation_batch_g_artist_case_sensitive">Case-sensitive artists</string>
     <string name="presentation_batch_g_artist_case_sensitive_sub">Artists that differ only by letter case stay separate</string>
     <string name="presentation_batch_g_artist_info_title">Informazioni parsing multi-artista</string>
-    <string name="presentation_batch_g_artist_info_body">PixelPlayerOSS divide i tag degli artisti usando delimitatori di carattere (/, ;, &amp;) e delimitatori di parola (feat., ft., vs., x). I delimitatori di parola vengono riconosciuti senza distinzione tra maiuscole e minuscole.
+    <string name="presentation_batch_g_artist_info_body">Startune Music divide i tag degli artisti usando delimitatori di carattere (/, ;, &amp;) e delimitatori di parola (feat., ft., vs., x). I delimitatori di parola vengono riconosciuti senza distinzione tra maiuscole e minuscole.
 
 \"Estrai artisti dal titolo\" rileva schemi come (feat. Artista) nei titoli dei brani.
 
@@ -212,7 +212,7 @@ La barra rovesciata (\) può essere usata per l\'escape dei delimitatori di cara
     <string name="presentation_batch_g_presets_empty">Ancora nessun preset personalizzato salvato.</string>
     <string name="presentation_batch_g_presets_cd_unpin">Stacca</string>
     <string name="presentation_batch_g_presets_cd_pin">Fissa</string>
-    <string name="presentation_batch_g_beta_sheet_welcome_title">Benvenuto in PixelPlayerOSS %1$s</string>
+    <string name="presentation_batch_g_beta_sheet_welcome_title">Benvenuto in Startune Music %1$s</string>
     <string name="presentation_batch_g_beta_sheet_welcome_body">Questa beta è ora focalizzata su stabilità, prestazioni e riproduzione cross-dispositivo, con nuove integrazioni importanti.</string>
     <string name="presentation_batch_g_beta_sheet_expect_title">Cosa aspettarsi</string>
     <string name="presentation_batch_g_beta_sheet_expect_1">Uso quotidiano più veloce: avvio, navigazione e interazioni con il player più fluidi in tutta l\'app.</string>
@@ -228,7 +228,7 @@ La barra rovesciata (\) può essere usata per l\'escape dei delimitatori di cara
     <string name="presentation_batch_g_beta_sheet_report_summary">Una rapida lista di controllo prima di aprire un nuovo numero.</string>
     <string name="presentation_batch_g_beta_sheet_before_title">Prima di aprire un numero</string>
     <string name="presentation_batch_g_beta_sheet_before_1">Cerca i problemi aperti e chiusi esistenti per evitare duplicati.</string>
-    <string name="presentation_batch_g_beta_sheet_before_2">Aggiorna all\'ultima versione di PixelPlayerOSS e verifica che il problema si presenti ancora.</string>
+    <string name="presentation_batch_g_beta_sheet_before_2">Aggiorna all\'ultima versione di Startune Music e verifica che il problema si presenti ancora.</string>
     <string name="presentation_batch_g_beta_sheet_before_3">Riavvia l\'app e conferma che il problema persiste.</string>
     <string name="presentation_batch_g_beta_sheet_before_4">Prova a riprodurlo e scrivi i passaggi esatti.</string>
     <string name="presentation_batch_g_beta_sheet_issue_type_title">Quale tipo di problema?</string>
@@ -246,7 +246,7 @@ La barra rovesciata (\) può essere usata per l\'escape dei delimitatori di cara
     <string name="presentation_batch_g_beta_sheet_bug_screenshot">Screenshot/video: se disponibile.</string>
     <string name="presentation_batch_g_beta_sheet_bug_logs">Log/analisi dello stack: se disponibile.</string>
     <string name="presentation_batch_g_beta_sheet_env_title">Ambiente</string>
-    <string name="presentation_batch_g_beta_sheet_env_version">Versione di PixelPlayerOSS:</string>
+    <string name="presentation_batch_g_beta_sheet_env_version">Versione di Startune Music:</string>
     <string name="presentation_batch_g_beta_sheet_env_source">Origine di installazione: versione GitHub, build di debug, build notturna, ecc.</string>
     <string name="presentation_batch_g_beta_sheet_env_android">Versione Android:</string>
     <string name="presentation_batch_g_beta_sheet_env_device">Modello dispositivo:</string>
