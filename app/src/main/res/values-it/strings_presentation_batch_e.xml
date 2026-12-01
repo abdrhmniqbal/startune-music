@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="presentation_batch_e_queue_empty">La coda è vuota.</string>
+    <string name="queue_empty_subtitle">Songs you play will appear here.</string>
     <string name="presentation_batch_e_cd_queue_actions">Azioni coda</string>
     <string name="presentation_batch_e_action_clear_queue">Svuota coda</string>
     <string name="presentation_batch_e_action_save_as_playlist">Salva come playlist</string>
@@ -32,6 +33,8 @@
     <string name="presentation_batch_e_new_playlist_hint">Tocca il pulsante \'Nuova playlist\' per iniziare.</string>
     <string name="presentation_batch_e_create_playlist_title">Crea playlist</string>
     <string name="presentation_batch_e_create_playlist_subtitle">Scegli il flusso di creazione.</string>
+    <string name="presentation_batch_e_creation_mode_manual">Manual</string>
+    <string name="presentation_batch_e_creation_mode_manual_subtitle">Design artwork, icon, shape and pick songs yourself.</string>
     <string name="presentation_batch_e_ai_era_any">Qualsiasi epoca</string>
     <string name="presentation_batch_e_reset_presets_title">Reimposta preset</string>
     <string name="presentation_batch_e_reset_presets_message">Questo ripristinerà l\'ordine predefinito e la visibilità dei preset. Continuare?</string>
