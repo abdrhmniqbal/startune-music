@@ -1,36 +1,44 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <plurals name="delete_playlists_confirmation_title">
+        <item quantity="one">Supprimer %d playlist ?</item>
+        <item quantity="other">Supprimer %d playlists ?</item>
+    </plurals>
+    <plurals name="delete_playlists_confirmation_body">
+        <item quantity="one">Voulez-vous vraiment supprimer %d playlist ?</item>
+        <item quantity="other">Voulez-vous vraiment supprimer %d playlists ?</item>
+    </plurals>
     <plurals name="sharing_playlists_message">
-        <item quantity="one">Partage de %d liste de lecture</item>
-        <item quantity="other">Partage de %d listes de lecture</item>
+        <item quantity="one">Partage de %d playlist en cours</item>
+        <item quantity="other">Partage de %d playlists en cours</item>
     </plurals>
     <plurals name="exported_playlists_message">
-        <item quantity="one">%1$d liste de lecture exportée vers %2$s</item>
-        <item quantity="other">%1$d listes de lecture exportées vers %2$s</item>
+        <item quantity="one">%1$d playlist exportée vers %2$s</item>
+        <item quantity="other">%1$d playlists exportées vers %2$s</item>
     </plurals>
     <plurals name="n_songs_added_to_queue">
-        <item quantity="one">%d chanson ajoutée à la file d\'attente</item>
-        <item quantity="other">%d chansons ajoutées à la file d\'attente</item>
+        <item quantity="one">%d titre ajouté à la file d\'attente</item>
+        <item quantity="other">%d titres ajoutés à la file d\'attente</item>
     </plurals>
     <plurals name="n_songs_will_play_next">
-        <item quantity="one">%d chanson sera lue ensuite</item>
-        <item quantity="other">%d chansons seront lues ensuite</item>
+        <item quantity="one">%d titre sera lu ensuite</item>
+        <item quantity="other">%d titres seront lus ensuite</item>
     </plurals>
     <plurals name="n_songs_added_to_favorites">
-        <item quantity="one">%d chanson ajoutée aux favoris</item>
-        <item quantity="other">%d chansons ajoutées aux favoris</item>
+        <item quantity="one">%d titre ajouté aux favoris</item>
+        <item quantity="other">%d titres ajoutés aux favoris</item>
     </plurals>
     <plurals name="n_songs_removed_from_favorites">
-        <item quantity="one">%d chanson retirée des favoris</item>
-        <item quantity="other">%d chansons retirées des favoris</item>
+        <item quantity="one">%d titre retiré des favoris</item>
+        <item quantity="other">%d titres retirés des favoris</item>
     </plurals>
     <plurals name="n_files_deleted">
         <item quantity="one">%d fichier supprimé</item>
         <item quantity="other">%d fichiers supprimés</item>
     </plurals>
     <plurals name="delete_songs_confirmation_title">
-        <item quantity="one">Supprimer %d chanson ?</item>
-        <item quantity="other">Supprimer %d chansons ?</item>
+        <item quantity="one">Supprimer %d titre ?</item>
+        <item quantity="other">Supprimer %d titres ?</item>
     </plurals>
     <plurals name="sleep_timer_play_count_times">
         <item quantity="one">%d fois</item>
@@ -38,22 +46,34 @@
     </plurals>
     <plurals name="stats_active_days_count">
         <item quantity="one">%d jour actif</item>
-        <item quantity="many">%d jours actifs</item>
         <item quantity="other">%d jours actifs</item>
     </plurals>
     <plurals name="stats_artists_count">
         <item quantity="one">%d artiste</item>
-        <item quantity="many">%d artistes</item>
         <item quantity="other">%d artistes</item>
     </plurals>
     <plurals name="stats_days_count">
         <item quantity="one">%d jour</item>
-        <item quantity="many">%d jours</item>
         <item quantity="other">%d jours</item>
+    </plurals>
+    <plurals name="stats_plays_count">
+        <item quantity="one">%d lecture</item>
+        <item quantity="other">%d lectures</item>
     </plurals>
     <plurals name="stats_sessions_count">
         <item quantity="one">%d session</item>
-        <item quantity="many">%d sessions</item>
         <item quantity="other">%d sessions</item>
+    </plurals>
+    <plurals name="stats_tracks_count">
+        <item quantity="one">%d piste</item>
+        <item quantity="other">%d pistes</item>
+    </plurals>
+    <plurals name="song_count">
+        <item quantity="one">%d titre</item>
+        <item quantity="other">%d titres</item>
+    </plurals>
+    <plurals name="bookmark_moment_count">
+        <item quantity="one">%d moment</item>
+        <item quantity="other">%d moments</item>
     </plurals>
 </resources>
