@@ -32,7 +32,7 @@
     <string name="recap_period_week">week</string>
     <string name="recap_period_day">day</string>
     <string name="recap_period_all">all-time</string>
-    <string name="recap_intro_kicker">PixelPlayerOSS 年度回顾</string>
+    <string name="recap_intro_kicker">Startune 年度回顾</string>
     <string name="recap_intro_title">你的音乐一年</string>
     <string name="recap_intro_title_so_far">你的一年，至今</string>
     <string name="recap_intro_title_month">Your month in music</string>
@@ -122,7 +122,7 @@
     <string name="recap_summary_top_genre">最爱流派</string>
     <string name="recap_summary_footer">STARTUNE MUSIC</string>
     <string name="recap_share_chooser_title">分享你的回顾</string>
-    <string name="recap_share_text">我的 %1$d 音乐回顾，由 PixelPlayerOSS 生成</string>
+    <string name="recap_share_text">我的 %1$d 音乐回顾，由 Startune Music 生成</string>
     <string name="recap_share_text_month">My %1$s in music, made with Startune Music</string>
     <string name="recap_share_text_week">My week in music, made with Startune Music</string>
     <string name="recap_share_text_day">Today in music, made with Startune Music</string>
