@@ -15,6 +15,12 @@
     <string name="presentation_batch_b_playlist_empty_folder_body">이 폴더에 곡이 없습니다.</string>
     <string name="presentation_batch_b_playlist_empty_add_hint">\'곡 추가\'를 눌러 시작하세요.</string>
     <string name="presentation_batch_b_playlist_options_title">플레이리스트 옵션</string>
+    <string name="presentation_batch_b_artist_options_title">Artist options</string>
+    <string name="artist_choose_artist">Choose artist</string>
+    <string name="artist_choose_artist_empty">No matching artists found</string>
+    <string name="presentation_batch_b_album_options_title">Album options</string>
+    <string name="presentation_batch_b_genre_options_title">Genre options</string>
+    <string name="presentation_batch_b_mix_options_title">Mix options</string>
     <string name="presentation_batch_b_edit_playlist">플레이리스트 편집</string>
     <string name="presentation_batch_b_delete_playlist">플레이리스트 삭제</string>
     <string name="presentation_batch_b_set_default_transition">기본 전환 설정</string>
@@ -45,4 +51,5 @@
     <plurals name="presentation_batch_b_songs_dot_duration">
         <item quantity="other">곡 %1$d개 • %2$s</item>
     </plurals>
+    <string name="presentation_batch_b_playlist_empty_mix_body">No songs match this mix yet.</string>
 </resources>
