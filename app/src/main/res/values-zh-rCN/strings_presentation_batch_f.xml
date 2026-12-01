@@ -38,7 +38,6 @@
     <string name="presentation_batch_f_ai_preset_sonic_enthusiast_prompt">你是一位专注于制作复杂度和乐器编制的音响分析师。优先选择具有高动态范围、复杂复节奏和优秀声场表现的曲目。偏好适合主动聆听的作品，让听众在关注技术保真度和编排细节时获得回报。</string>
     <string name="presentation_batch_f_ai_preset_energy_catalyst_name">能量催化剂</string>
     <string name="presentation_batch_f_ai_preset_energy_catalyst_prompt">你是一台高动能节奏生成器。你的理念围绕推动感强的低音线、强烈的打击乐张力和极具感染力的律动。优先考虑高 BPM 的俱乐部适配性、切分节奏能量和持续不断的节奏张力，让听众的心率和动力始终保持在高点。</string>
-
     <!-- Create playlist -->
     <string name="presentation_batch_f_new_playlist">新建播放列表</string>
     <string name="presentation_batch_f_add_songs">添加歌曲</string>
@@ -75,6 +74,10 @@
     <string name="mix_rule_forgotten_favorites_subtitle">你有一段时间没播放过的最爱曲目。</string>
     <string name="mix_rule_new_gems_title">新发现</string>
     <string name="mix_rule_new_gems_subtitle">最近添加且播放次数较少的曲目。</string>
+    <string name="mix_rule_artists_title">By Artists</string>
+    <string name="mix_rule_artists_subtitle">Songs from artists you pick.</string>
+    <string name="mix_rule_genres_title">By Genres</string>
+    <string name="mix_rule_genres_subtitle">Songs from genres you pick.</string>
     <!-- Palette style -->
     <string name="presentation_batch_f_palette_style_heading">配色风格</string>
     <string name="presentation_batch_f_palette_style_subtitle">为播放器界面选择专辑配色。</string>
@@ -96,7 +99,6 @@
     <string name="presentation_batch_f_accuracy_summary_subtle">%1$d • 轻微</string>
     <string name="presentation_batch_f_accuracy_summary_balanced">%1$d • 均衡</string>
     <string name="presentation_batch_f_accuracy_summary_precise">%1$d • 精准</string>
-
     <!-- Experimental settings -->
     <string name="presentation_batch_f_exp_player_ui_tweaks_section">播放器界面加载微调</string>
     <string name="presentation_batch_f_exp_animated_lyrics_title">动画歌词（高端设备）</string>
@@ -146,13 +148,11 @@
     <string name="presentation_batch_f_album_art_quality_medium_line">中（512px）- 均衡</string>
     <string name="presentation_batch_f_album_art_quality_high_line">高（800px）- 最佳质量</string>
     <string name="presentation_batch_f_album_art_quality_original_line">原始 - 最高质量</string>
-
     <!-- Settings category screen (composables) -->
     <string name="presentation_batch_f_percent">%1$d%%</string>
     <string name="presentation_batch_f_status_bullet_step">%1$s • %2$s</string>
     <string name="presentation_batch_f_dot_space_suffix"> · %1$s</string>
     <string name="presentation_batch_f_unknown_short">\?</string>
-
     <string name="presentation_batch_f_working">处理中……</string>
     <string name="presentation_batch_f_phone_number_title">手机号</string>
     <string name="presentation_batch_f_phone_number_hint">手机号</string>
@@ -169,7 +169,6 @@
     <string name="presentation_batch_f_password_label">密码</string>
     <string name="presentation_batch_f_verify_password">验证密码</string>
     <string name="presentation_batch_f_please_wait">请稍候……</string>
-
     <string name="presentation_batch_f_add_channel_fab">添加频道</string>
     <string name="presentation_batch_f_syncing">同步中</string>
     <string name="presentation_batch_f_sync_now">立即同步</string>
@@ -181,11 +180,13 @@
     <string name="presentation_batch_f_fetch_latest_songs">获取此频道中的最新歌曲</string>
     <string name="presentation_batch_f_remove_channel">移除频道</string>
     <string name="presentation_batch_f_remove_channel_subtitle">停止同步并移除缓存歌曲</string>
+    <string name="presentation_batch_f_remove_channel_confirm_title">删除频道？</string>
+    <string name="presentation_batch_f_remove_channel_confirm_body">%1$s 将停止同步，并且该频道中所有缓存的歌曲都将被删除。</string>
+    <string name="presentation_batch_f_remove_channel_confirm_action">消除</string>
     <string name="presentation_batch_f_no_channels_synced">尚未同步任何频道</string>
     <string name="presentation_batch_f_add_channel_button">添加频道</string>
     <string name="presentation_batch_f_never_synced">从未同步</string>
     <string name="presentation_batch_f_synced_relative">已同步 %1$s</string>
-
     <!-- Telegram channel search -->
     <string name="presentation_batch_f_add_channel_sheet_title">添加频道</string>
     <string name="presentation_batch_f_channel_search_placeholder">\@频道名 或链接</string>
@@ -194,18 +195,34 @@
     <string name="presentation_batch_f_search_channel_title">搜索频道</string>
     <string name="presentation_batch_f_search_channel_body">输入公开频道的用户名或链接\n以同步其中的音频文件</string>
     <string name="presentation_batch_f_done">完成</string>
-
     <plurals name="presentation_batch_f_n_songs">
-        <item quantity="one">%d 首歌曲</item>
         <item quantity="other">%d 首歌曲</item>
     </plurals>
     <plurals name="presentation_batch_f_n_topics">
-        <item quantity="one">%d 个话题</item>
         <item quantity="other">%d 个话题</item>
     </plurals>
-
-    <!-- Backfilled translations -->
-    <string name="presentation_batch_f_remove_channel_confirm_title">删除频道？</string>
-    <string name="presentation_batch_f_remove_channel_confirm_body">%1$s 将停止同步，并且该频道中所有缓存的歌曲都将被删除。</string>
-    <string name="presentation_batch_f_remove_channel_confirm_action">消除</string>
+    <string name="presentation_batch_f_adjust_cover_hint">Use pinch and drag gestures to find the perfect framing</string>
+    <string name="presentation_batch_f_adjust_cover_title">Adjust your cover art</string>
+    <string name="presentation_batch_f_change">Change</string>
+    <string name="presentation_batch_f_edit_cover_title">Edit Cover</string>
+    <string name="presentation_batch_f_remove">Remove</string>
+    <string name="mix_create_title">New mix</string>
+    <string name="mix_name_label">Mix name</string>
+    <string name="mix_name_placeholder">My mix</string>
+    <string name="mix_preset_label">Preset</string>
+    <string name="mix_generation_mode_label">Generation Mode</string>
+    <string name="mix_playlist_size_title">Playlist size</string>
+    <string name="mix_playlist_size_subtitle">Number of songs to generate</string>
+    <string name="mix_artists_label">Artists</string>
+    <string name="mix_artists_hint">Choose one or more artists for this mix.</string>
+    <string name="mix_artists_add">Add artists</string>
+    <string name="mix_artists_search_placeholder">Search artists</string>
+    <string name="mix_artists_empty">No artists in your library yet.</string>
+    <string name="mix_genres_label">Genres</string>
+    <string name="mix_genres_placeholder">Rock, K-Pop, Jazz</string>
+    <string name="mix_genres_hint">Separate genres with commas. Recognized genres become chips.</string>
+    <string name="mix_empty_title">No mixes yet</string>
+    <string name="mix_empty_hint">Create your first mix to get started.</string>
+    <string name="mix_cover_cd">Mix</string>
+    <string name="mix_see_all">See all</string>
 </resources>
