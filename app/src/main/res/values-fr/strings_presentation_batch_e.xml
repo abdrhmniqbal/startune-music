@@ -1,42 +1,45 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="presentation_batch_e_queue_empty">La file d\'attente est vide.</string>
+    <string name="queue_empty_subtitle">Les titres que vous écoutez apparaîtront ici.</string>
     <string name="presentation_batch_e_cd_queue_actions">Actions de la file d\'attente</string>
     <string name="presentation_batch_e_action_clear_queue">Vider la file d\'attente</string>
-    <string name="presentation_batch_e_action_save_as_playlist">Enregistrer comme liste de lecture</string>
-    <string name="presentation_batch_e_queue_named_suffix">File d\'attente %1$s</string>
+    <string name="presentation_batch_e_action_save_as_playlist">Enregistrer comme playlist</string>
+    <string name="presentation_batch_e_queue_named_suffix">File d\'attente de %1$s</string>
     <string name="presentation_batch_e_queue_current">File d\'attente actuelle</string>
-    <string name="presentation_batch_e_removed">supprimé</string>
-    <string name="presentation_batch_e_clear_queue_dialog_message">Voulez-vous vraiment supprimer toutes les chansons de la file d\'attente, sauf l\'actuelle ?</string>
+    <string name="presentation_batch_e_removed">retiré</string>
+    <string name="presentation_batch_e_clear_queue_dialog_message">Voulez-vous vraiment retirer tous les titres de la file d\'attente, à l\'exception du titre en cours ?</string>
     <string name="presentation_batch_e_next_up">À suivre</string>
-    <string name="presentation_batch_e_queue_subtitle_empty">La file d\'attente est vide pour le moment.</string>
-    <string name="presentation_batch_e_cd_toggle_shuffle">Activer/désactiver l\'aléatoire</string>
-    <string name="presentation_batch_e_cd_toggle_repeat">Activer/désactiver la répétition</string>
+    <string name="presentation_batch_e_queue_subtitle_empty">La file d\'attente est vide pour l\'instant.</string>
+    <string name="presentation_batch_e_cd_toggle_shuffle">Activer ou désactiver la lecture aléatoire</string>
+    <string name="presentation_batch_e_cd_toggle_repeat">Activer ou désactiver la répétition</string>
     <string name="presentation_batch_e_deselect_all">Tout désélectionner</string>
-    <string name="presentation_batch_e_search_songs_to_include_placeholder">Rechercher des chansons à inclure…</string>
+    <string name="presentation_batch_e_search_songs_to_include_placeholder">Rechercher des titres à inclure…</string>
     <string name="presentation_batch_e_save_as_format">Enregistrer sous : %1$s</string>
-    <string name="presentation_batch_e_enter_playlist_name">Entrez un nom de liste de lecture</string>
-    <string name="presentation_batch_e_no_songs_match_query">Aucune chanson ne correspond à « %1$s »</string>
-    <string name="presentation_batch_e_cd_dismiss_song">Ignorer la chanson</string>
-    <string name="presentation_batch_e_cd_remove_from_playlist">Retirer de la liste de lecture</string>
+    <string name="presentation_batch_e_enter_playlist_name">Saisissez un nom de playlist</string>
+    <string name="presentation_batch_e_no_songs_match_query">Aucun titre ne correspond à « %1$s »</string>
+    <string name="presentation_batch_e_cd_dismiss_song">Ignorer le titre</string>
+    <string name="presentation_batch_e_cd_remove_from_playlist">Retirer de la playlist</string>
     <string name="presentation_batch_e_more_options_for_song">Plus d\'options pour %1$s</string>
     <plurals name="presentation_batch_e_queue_tracks_lined_up">
-        <item quantity="one">%d piste en attente.</item>
-        <item quantity="other">%d pistes en attente.</item>
+        <item quantity="one">1 titre en attente.</item>
+        <item quantity="other">%d titres en attente.</item>
     </plurals>
     <plurals name="presentation_batch_e_n_songs_selected">
-        <item quantity="one">%d chanson sélectionnée</item>
-        <item quantity="other">%d chansons sélectionnées</item>
+        <item quantity="one">%d titre sélectionné</item>
+        <item quantity="other">%d titres sélectionnés</item>
     </plurals>
-    <string name="presentation_batch_e_create_playlist_title">Créer une liste de lecture</string>
+    <string name="presentation_batch_e_no_playlist_created">Aucune playlist n\'a été créée.</string>
+    <string name="presentation_batch_e_new_playlist_hint">Appuyez sur le bouton « Nouvelle playlist » pour commencer.</string>
+    <string name="presentation_batch_e_create_playlist_title">Créer une playlist</string>
     <string name="presentation_batch_e_create_playlist_subtitle">Choisissez le mode de création.</string>
+    <string name="presentation_batch_e_creation_mode_manual">Manuel</string>
+    <string name="presentation_batch_e_creation_mode_manual_subtitle">Concevez l\'illustration, l\'icône et la forme, et choisissez vous-même les titres.</string>
     <string name="presentation_batch_e_ai_era_any">Toutes époques</string>
     <string name="presentation_batch_e_reset_presets_title">Réinitialiser les préréglages</string>
-    <string name="presentation_batch_e_reset_presets_message">Cela restaurera l\'ordre et la visibilité par défaut des préréglages. Continuer ?</string>
+    <string name="presentation_batch_e_reset_presets_message">Cela rétablira l\'ordre et la visibilité par défaut des préréglages. Continuer ?</string>
     <string name="presentation_batch_e_manage_presets_title">Gérer les préréglages</string>
     <string name="presentation_batch_e_presets_drag_hint">Faites glisser pour réorganiser • Appuyez sur l\'œil pour afficher ou masquer</string>
     <string name="presentation_batch_e_cd_visible">Visible</string>
     <string name="presentation_batch_e_cd_hidden">Masqué</string>
-    <string name="presentation_batch_e_no_playlist_created">Aucune playlist n\'a été créée.</string>
-    <string name="presentation_batch_e_new_playlist_hint">Appuyez sur le bouton \'Nouvelle liste de lecture\' pour démarrer.</string>
 </resources>
