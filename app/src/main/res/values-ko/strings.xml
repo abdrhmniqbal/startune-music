@@ -1,11 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name_change_title">앱 이름 변경</string>
-    <string name="app_name_change_message">이제 이 앱은 PixelPlayerOSS입니다. 계속 음악을 즐겨 보세요!</string>
-    <string name="do_not_show_again">다시 보지 않기</string>
     <string name="dismiss">닫기</string>
     <string name="all_files_access_title">특별 권한 필요</string>
-    <string name="all_files_access_description">곡 메타데이터(.mp3 파일)를 편집하려면 PixelPlayerOSS에 모든 파일에 대한 특별 접근 권한이 필요합니다. 이 권한이 있어야 트랙 태그를 직접 수정할 수 있습니다. 다음 화면에서 이 권한을 허용하여 메타데이터 편집을 활성화하세요.</string>
+    <string name="all_files_access_description">곡 메타데이터(.mp3 파일)를 편집하려면 Startune Music에 모든 파일에 대한 특별 접근 권한이 필요합니다. 이 권한이 있어야 트랙 태그를 직접 수정할 수 있습니다. 다음 화면에서 이 권한을 허용하여 메타데이터 편집을 활성화하세요.</string>
     <string name="grant_permission_button">권한 허용</string>
     <string name="error">오류</string>
     <string name="ok">확인</string>
