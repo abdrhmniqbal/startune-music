@@ -32,7 +32,7 @@
     <string name="recap_period_week">week</string>
     <string name="recap_period_day">day</string>
     <string name="recap_period_all">all-time</string>
-    <string name="recap_intro_kicker">Rekap PixelPlayerOSS</string>
+    <string name="recap_intro_kicker">Rekap Startune</string>
     <string name="recap_intro_title">Tahunmu dalam musik</string>
     <string name="recap_intro_title_so_far">Tahunmu sejauh ini</string>
     <string name="recap_intro_title_month">Your month in music</string>
@@ -122,7 +122,7 @@
     <string name="recap_summary_top_genre">Genre teratas</string>
     <string name="recap_summary_footer">STARTUNE MUSIC</string>
     <string name="recap_share_chooser_title">Bagikan rekapmu</string>
-    <string name="recap_share_text">%1$d-ku dalam musik, dibuat dengan PixelPlayerOSS</string>
+    <string name="recap_share_text">%1$d-ku dalam musik, dibuat dengan Startune Music</string>
     <string name="recap_share_text_month">My %1$s in music, made with Startune Music</string>
     <string name="recap_share_text_week">My week in music, made with Startune Music</string>
     <string name="recap_share_text_day">Today in music, made with Startune Music</string>
