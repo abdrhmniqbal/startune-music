@@ -7,7 +7,6 @@
     <string name="all_files_access_title">Autorisation spéciale requise</string>
     <string name="all_files_access_description">Pour modifier les métadonnées des chansons (fichiers .mp3), PixelPlayerOSS a besoin d\'un accès spécial à tous les fichiers. Cela nous permet de modifier directement les balises des pistes. Veuillez accorder cette autorisation sur l\'écran suivant pour activer la modification des métadonnées.</string>
     <string name="grant_permission_button">Accorder l\'autorisation</string>
-    <string name="all_files_access_setting">Accès à tous les fichiers</string>
     <string name="error">Erreur</string>
     <string name="ok">OK</string>
     <string name="cancel">Annuler</string>
@@ -15,9 +14,7 @@
     <string name="import_file">Importer</string>
     <string name="search">Rechercher</string>
     <string name="lyrics">Paroles</string>
-    <string name="close_lyrics_sheet">Fermer les paroles</string>
     <string name="loading_lyrics">Chargement des paroles…</string>
-    <string name="cant_find_lyrics">Impossible de trouver les paroles de cette chanson.</string>
     <string name="lyrics_provided_by">Paroles fournies par</string>
     <string name="lyrics_not_found">Paroles non trouvées</string>
     <string name="search_lyrics_online_prompt">Souhaitez-vous rechercher les paroles en ligne ?</string>
@@ -28,14 +25,12 @@
     <string name="lyrics_network_error">Erreur réseau. Veuillez vérifier votre connexion Internet.</string>
     <string name="lyrics_server_error">Erreur serveur (code %d). Veuillez réessayer plus tard.</string>
     <string name="found_n_matches_format">%d correspondance(s) trouvée(s)</string>
-    <string name="searched_for_x_format">Recherche de \"%s\"</string>
     <string name="searching_lyrics">Recherche des paroles…</string>
     <string name="lyrics_already_available">Paroles déjà disponibles. Récupération en ligne ignorée.</string>
     <string name="lyrics_embedded_already_available">Paroles intégrées déjà trouvées. Récupération en ligne ignorée.</string>
     <string name="local_lrc_already_available">Paroles locales (.lrc) déjà trouvées. Récupération en ligne ignorée.</string>
     <string name="fetch_lyrics_show_options_title">Afficher les options de paroles</string>
     <string name="fetch_lyrics_show_options_subtitle">Toujours ouvrir le sélecteur au lieu d\'appliquer automatiquement la première correspondance</string>
-    <string name="save_lyrics_as_lrc">Enregistrer les paroles au format .lrc</string>
     <string name="save_lyrics_dialog_title">Enregistrer les paroles</string>
     <string name="save_lyrics_dialog_message">Choisissez la version à enregistrer :</string>
     <string name="save_synced_lyrics">Synchronisées (avec horodatage)</string>
@@ -44,19 +39,12 @@
     <string name="lyrics_save_failed">Échec de l\'enregistrement des paroles</string>
     <string name="no_lyrics_to_save">Aucune parole disponible à enregistrer</string>
     <string name="reset_imported_lyrics">Réinitialiser les paroles importées</string>
-    <string name="lyrics_sync_offset">Décalage de synchronisation des paroles</string>
-    <string name="lyrics_sync_offset_format">%+.1fs</string>
-    <string name="lyrics_sync_offset_reset">Réinitialiser</string>
-    <string name="lyrics_earlier">Plus tôt</string>
-    <string name="lyrics_later">Plus tard</string>
     <string name="sync_scanning">Analyse des fichiers musicaux…</string>
     <string name="sync_processing">Traitement des fichiers…</string>
     <string name="sync_files_progress">%1$d sur %2$d fichiers</string>
-    <string name="sync_in_progress">Synchronisation de la bibliothèque…</string>
     <string name="sync_complete">Synchronisation terminée</string>
     <string name="sync_pending">En attente…</string>
     <string name="syncing_library">Synchronisation de la bibliothèque…</string>
-    <string name="library_background_sync">Finir en arrière-plan…</string>
     <string name="library_background_sync_lyrics">Numérisation des paroles…</string>
     <string name="library_background_sync_cache">Nettoyage du cache des pochettes d\'album…</string>
     <string name="library_background_sync_cloud">Synchronisation des sources cloud…</string>
@@ -64,7 +52,6 @@
     <string name="unknown_artist">Artiste inconnu</string>
     <string name="unknown_album">Album inconnu</string>
     <string name="artist_picker_title">Choisir un artiste</string>
-    <string name="artist_picker_supporting_text">Ouvrir n\'importe quel artiste crédité pour cette piste.</string>
     <string name="artist_picker_count_single">1 artiste</string>
     <string name="artist_picker_count_multiple">%1$d artistes</string>
     <string name="artist_picker_primary_label">Artiste principal</string>
@@ -72,26 +59,15 @@
     <string name="external_queue_label">Lecture rapide</string>
     <string name="external_playback_error">Impossible d\'ouvrir ce fichier audio.</string>
     <string name="open_full_player">Ouvrir le lecteur complet</string>
-    <string name="close_external_player">Fermer le lecteur flottant</string>
     <string name="close_notification_player">Fermer le lecteur</string>
     <string name="previous_track">Piste précédente</string>
     <string name="next_track">Piste suivante</string>
-    <string name="pause_playback">Pause</string>
     <string name="play_playback">Lecture</string>
     <string name="playlist_not_found">Liste de lecture non trouvée.</string>
     <string name="disc_number_header">Disque %d</string>
-    <string name="ai_error_api_key">Veuillez configurer une clé API valide pour le fournisseur d\'IA sélectionné dans les Paramètres.</string>
-    <string name="ai_error_generic">Erreur IA : %s</string>
-    <string name="ai_error_quota">Le fournisseur d\'IA sélectionné a rejeté la demande car le compte n\'a plus de crédits ou a dépassé son quota.</string>
-    <string name="ai_error_model_unavailable">Le modèle d\'IA sélectionné n\'est plus disponible. Startune Music a essayé de passer automatiquement à un modèle pris en charge.</string>
-    <string name="ai_no_songs_found">L\'IA n\'a trouvé aucune chanson pour votre demande.</string>
-    <string name="ai_prompt_empty">Écrivez une idée pour votre Daily Mix</string>
-    <string name="ai_daily_mix_updated">Daily Mix mis à jour avec l\'IA</string>
-    <string name="ai_no_songs_for_mix">L\'IA n\'a trouvé aucune chanson pour ce mix</string>
     <string name="shortcut_shuffle_short">Aléatoire</string>
     <string name="shortcut_shuffle_long">Lire toutes les chansons en mode aléatoire</string>
     <string name="shortcut_playlist_short">Liste de lecture</string>
-    <string name="shortcut_playlist_long">Dernière liste de lecture lue</string>
     <string name="tile_shuffle_all">Tout lire en aléatoire</string>
     <string name="tile_last_playlist">Dernière liste de lecture</string>
     <string name="tile_last_playlist_unavailable">Aucune liste de lecture disponible à ouvrir</string>
@@ -99,7 +75,6 @@
     <string name="album_id_not_found">ID d\'album non trouvé</string>
     <string name="error_loading_album">Erreur lors du chargement des données de l\'album : %s</string>
     <string name="album_not_found">Album non trouvé</string>
-    <string name="could_not_update">Impossible de mettre à jour : %s</string>
     <string name="invalid_artist_id">ID d\'artiste invalide</string>
     <string name="artist_id_not_found">ID d\'artiste non trouvé</string>
     <string name="error_loading_artist">Erreur lors du chargement des données de l\'artiste : %s</string>
@@ -109,43 +84,17 @@
     <string name="widget_bar_4x1_desc">Barre de lecture compacte</string>
     <string name="widget_control_4x2_desc">Contrôles complets avec mode aléatoire et répétition</string>
     <string name="widget_grid_2x2_desc">Lecteur carré minimaliste</string>
-    <!-- Playlist bulk actions -->
     <string name="playlist_none_to_share">Aucune liste de lecture à partager</string>
     <string name="playlist_share_chooser_title">Partager les listes de lecture</string>
     <string name="playlist_share_failed">Échec du partage : %1$s</string>
     <string name="playlist_none_to_export">Aucune liste de lecture à exporter</string>
-    <string name="playlist_export_failed">Échec de l\'exportation : %1$s</string>
-    <string name="ai_playlist_gemini_key_required">Veuillez configurer votre clé API Gemini dans les Paramètres.</string>
     <string name="error_unknown">Erreur inconnue</string>
-    <!-- Watch transfer foreground service -->
-    <string name="watch_transfer_sending_n_to_watch">Envoi de %1$d chansons à la montre</string>
-    <string name="watch_transfer_sending_to_watch">Envoi à la montre</string>
-    <string name="watch_transfer_complete">Transfert terminé</string>
-    <string name="watch_transfer_failed">Échec du transfert</string>
-    <string name="watch_transfer_cancelled">Transfert annulé</string>
-    <string name="watch_transfer_preparing">Préparation du transfert vers la montre</string>
-    <string name="watch_transfer_summary_n">%1$d transferts</string>
-    <string name="watch_transfer_starting">Démarrage du transfert…</string>
-    <string name="watch_transfer_multiple_active">Plusieurs transferts actifs</string>
-    <string name="watch_transfer_preparing_transfer">Préparation du transfert…</string>
-    <string name="watch_transfer_status_transferring">Transfert en cours</string>
-    <string name="watch_transfer_status_completed">Terminé</string>
-    <string name="watch_transfer_status_failed">Échoué</string>
-    <string name="watch_transfer_status_cancelled">Annulé</string>
-    <string name="watch_transfer_status_preparing">Préparation</string>
-    <string name="watch_transfer_starting_short">Démarrage</string>
-    <string name="watch_transfer_channel_name">Transferts vers la montre</string>
-    <string name="watch_transfer_channel_description">Affiche la progression en direct des transferts de musique du téléphone vers la montre</string>
-    <!-- Cast HTTP server -->
     <string name="cast_server_channel_name">Serveur multimédia Cast</string>
     <string name="cast_server_notification_title">Diffusion vers l\'appareil</string>
     <string name="cast_server_notification_text">Service multimédia vers l\'appareil Cast</string>
     <string name="cast_server_foreground_error">%1$s : %2$s</string>
-    <!-- Backup / data transfer (ViewModels) -->
     <string name="backup_invalid_format">Sauvegarde invalide : %1$s</string>
-    <string name="backup_progress_preparing_restore">Préparation de la restauration</string>
     <string name="backup_progress_starting_task">Démarrage de la tâche de restauration.</string>
-    <string name="backup_progress_preparing_backup">Préparation de la sauvegarde</string>
     <string name="backup_progress_starting_backup_task">Démarrage de la tâche de sauvegarde.</string>
     <string name="restore_completed_success">Sauvegarde restaurée avec succès</string>
     <string name="restore_completed_partial_issues">Restauration terminée avec quelques problèmes non résolus.</string>
@@ -201,7 +150,7 @@
     <string name="backup_restore_complete_detail">All selected modules were restored successfully.</string>
     <string name="backup_restore_failed_format">Restore failed at %1$s: %2$s. All applied changes were rolled back.</string>
     <string name="backup_unknown_module">unknown module</string>
-    <string name="backup_checksum_mismatch_format">Checksum mismatch for module \&#39;%1$s\&#39;. The backup may be corrupted.</string>
+    <string name="backup_checksum_mismatch_format">Checksum mismatch for module \'%1$s\'. The backup may be corrupted.</string>
     <string name="backup_file_empty">Backup file is empty or inaccessible.</string>
     <string name="backup_file_access_format">Cannot open backup file: %1$s</string>
     <string name="backup_file_access_plain">Cannot open backup file.</string>
@@ -210,7 +159,7 @@
     <string name="backup_format_unknown">File is not a recognized Startune Music backup format.</string>
     <string name="backup_zip_path_traversal_format">Suspicious zip entry path: %1$s</string>
     <string name="backup_zip_unexpected_entry_format">Unexpected file in backup: %1$s</string>
-    <string name="backup_zip_entry_too_large_format">Backup entry \&#39;%1$s\&#39; exceeds the %2$dMB in-memory safety limit.</string>
+    <string name="backup_zip_entry_too_large_format">Backup entry \'%1$s\' exceeds the %2$dMB in-memory safety limit.</string>
     <string name="backup_zip_too_large_format">Backup file expands beyond the %1$dMB safety limit.</string>
     <string name="backup_zip_bomb">Backup file has suspicious compression ratio.</string>
     <string name="backup_zip_corrupt_format">Backup ZIP archive is corrupted: %1$s</string>
@@ -218,12 +167,12 @@
     <string name="backup_schema_too_new_format">Backup was created with a newer app version (schema v%1$d). Some data may not be restored.</string>
     <string name="backup_timestamp_future">Backup has a timestamp in the future.</string>
     <string name="backup_timestamp_old">Backup has an unusually old timestamp.</string>
-    <string name="backup_unknown_module_format">Unknown module \&#39;%1$s\&#39; in backup. It will be skipped.</string>
-    <string name="backup_module_invalid_json_format">Module \&#39;%1$s\&#39; contains invalid JSON.</string>
-    <string name="backup_module_not_array_format">Module \&#39;%1$s\&#39; should be a JSON array.</string>
-    <string name="backup_module_too_many_entries_format">Module \&#39;%1$s\&#39; has %2$d entries (max %3$d).</string>
-    <string name="backup_module_playlists_payload_format">Module \&#39;%1$s\&#39; should be a JSON object or legacy array.</string>
-    <string name="backup_module_playlists_too_many_format">Module \&#39;%1$s\&#39; has %2$d playlists (max %3$d).</string>
+    <string name="backup_unknown_module_format">Unknown module \'%1$s\' in backup. It will be skipped.</string>
+    <string name="backup_module_invalid_json_format">Module \'%1$s\' contains invalid JSON.</string>
+    <string name="backup_module_not_array_format">Module \'%1$s\' should be a JSON array.</string>
+    <string name="backup_module_too_many_entries_format">Module \'%1$s\' has %2$d entries (max %3$d).</string>
+    <string name="backup_module_playlists_payload_format">Module \'%1$s\' should be a JSON object or legacy array.</string>
+    <string name="backup_module_playlists_too_many_format">Module \'%1$s\' has %2$d playlists (max %3$d).</string>
     <string name="backup_playlist_entry_not_object_format">Playlists[%1$d] is not a JSON object.</string>
     <string name="backup_playlist_missing_id_format">Playlists[%1$d] is missing id.</string>
     <string name="backup_playlist_missing_name_format">Playlists[%1$d] is missing name.</string>
@@ -233,7 +182,7 @@
     <string name="backup_search_history_query_too_long_format">SearchHistory[%1$d]: query exceeds 500 chars</string>
     <string name="backup_engagement_entry_not_object_format">EngagementStats[%1$d]: entry is not a JSON object</string>
     <string name="backup_engagement_missing_song_id_format">EngagementStats[%1$d]: missing songId</string>
-    <string name="backup_engagement_duplicate_song_id_format">EngagementStats[%1$d]: duplicate songId \&#39;%2$s\&#39;</string>
+    <string name="backup_engagement_duplicate_song_id_format">EngagementStats[%1$d]: duplicate songId \'%2$s\'</string>
     <string name="backup_engagement_play_count_not_numeric_format">EngagementStats[%1$d]: play count is not numeric</string>
     <string name="backup_engagement_negative_play_count_format">EngagementStats[%1$d]: negative play count</string>
     <string name="backup_engagement_total_duration_not_numeric_format">EngagementStats[%1$d]: total duration is not numeric</string>
@@ -245,10 +194,8 @@
     <string name="backup_artist_images_url_too_long_format">ArtistImages[%1$d]: URL exceeds 2000 chars</string>
     <string name="backup_transitions_duration_out_of_range_format">Transitions[%1$d]: duration out of range</string>
     <string name="backup_preference_missing_key_format">Preference[%1$d]: missing key</string>
-    <string name="backup_preference_invalid_type_format">Preference[%1$d]: invalid type \&#39;%2$s\&#39;</string>
-    <string name="models_fetch_failed">Échec du chargement des modèles</string>
+    <string name="backup_preference_invalid_type_format">Preference[%1$d]: invalid type \'%2$s\'</string>
     <string name="dev_test_crash_message">Crash de test déclenché depuis les Options développeur - ceci est intentionnel pour tester le système de rapport de crash</string>
-    <!-- PlayerViewModel -->
     <string name="player_song_not_found_in_list">Chanson non trouvée dans la liste actuelle</string>
     <string name="player_could_not_locate_song">Impossible de localiser la chanson</string>
     <string name="player_no_songs_in_library_toast">Aucune chanson trouvée dans la bibliothèque</string>
@@ -295,8 +242,6 @@
     <string name="player_batch_genre_updated_partial">%1$d chansons mises à jour. Échec : %2$d</string>
     <string name="playlist_restored_toast">Liste de lecture restaurée</string>
     <string name="delete_songs_permanent_message">Ces chansons seront définitivement supprimées de votre appareil et ne pourront pas être récupérées.</string>
-    <string name="delete_action">Supprimer</string>
-    <!-- Sleep timer (SleepTimerStateHolder + TimerOptionsBottomSheet) -->
     <string name="sleep_timer_n_minutes_format">%1$d minutes</string>
     <string name="sleep_timer_display_eot">Fin de la piste</string>
     <string name="sleep_timer_set_for_minutes_toast">Minuteur réglé pour %1$d minutes.</string>
@@ -304,7 +249,6 @@
     <string name="sleep_timer_eot_no_song_toast">Impossible d\'activer la fin de la piste : aucune chanson active.</string>
     <string name="sleep_timer_eot_song_changed_toast">Minuteur de fin de piste désactivé : la chanson est passée de %1$s à %2$s.</string>
     <string name="sleep_timer_eot_stop_at_end_toast">La lecture s\'arrêtera à la fin de la piste.</string>
-    <string name="sleep_timer_label_previous_track">Piste précédente</string>
     <string name="sleep_timer_label_current_track">Piste actuelle</string>
     <string name="sleep_timer_ui_title">Minuteur de veille</string>
     <string name="sleep_timer_ui_slider_label_timer">Minuteur</string>
@@ -318,26 +262,17 @@
     <string name="ui_format_percent_d">%1$d%%</string>
     <string name="backup_manifest_schema_v">v%1$d</string>
     <string name="backup_manifest_device_line">%1$s %2$s</string>
-    <!-- Share Bottom Sheet -->
     <string name="share_sheet_title">Partager</string>
     <string name="share_sheet_chooser_title">Partager via</string>
     <string name="share_card_tab_song">Carte de chanson</string>
     <string name="share_card_tab_lyrics">Carte paroles</string>
-    <string name="share_action_snapchat">Snapchat
-Histoire</string>
     <string name="share_action_instagram">Instagram
 Histoire</string>
     <string name="share_action_download_card">Enregistrer
 Card</string>
-    <string name="share_action_copy_yt_link">Copier le lien 
-YT</string>
     <string name="share_action_more_apps">Partager
 Plus</string>
-    <string name="share_action_add_to_playlist">Ajouter à la liste de lecture</string>
-    <string name="share_action_add_to_playlist_sub">Ajoutez cette chanson à l\'une de vos playlists</string>
-    <string name="share_action_copy_github_link">Copier le lien de l\'application</string>
     <string name="share_card_saved">Carte enregistrée dans Images</string>
-    <string name="share_link_copied">Lien copié dans le presse-papiers</string>
     <string name="share_card_share_audio_file">Share audio file</string>
     <string name="share_card_select_lyrics_hint">Select lyrics below to share</string>
     <string name="share_card_select_lyrics_title">Tap to select lyrics (Max 5 lines)</string>
@@ -346,17 +281,6 @@ Plus</string>
     <string name="share_card_instagram_unavailable">Instagram not available</string>
     <string name="share_text_format">J\'écoute actuellement \"%1$s\" de %2$s 🎵
 %3$s</string>
-    <!-- Player Share / Options Menu -->
-    <string name="player_menu_share_card">Partager la carte d\'histoire</string>
-    <string name="player_menu_download">Télécharger la chanson</string>
-    <string name="player_menu_add_to_playlist">Ajouter à la liste de lecture</string>
-    <string name="not_interested">Pas intéressé</string>
-    <string name="marked_not_interested">Marqué comme non intéressé</string>
-    <string name="action_dislike">Je n\'aime pas</string>
-    <string name="action_disliked">Je n\'ai pas aimé</string>
-    <string name="cd_player_more_options">Plus d\'options</string>
-    <string name="cd_player_theme">Changer de thème</string>
-    <!-- Cloud Offline Downloads -->
     <string name="cloud_downloads_title">Téléchargements</string>
     <string name="cloud_downloads_settings_subtitle">Gérer les titres cloud hors ligne et le stockage</string>
     <string name="cloud_downloads_storage_used">Stockage hors ligne utilisé</string>
@@ -365,7 +289,6 @@ Plus</string>
     <string name="cloud_downloads_failed_section">Échoués</string>
     <string name="cloud_downloads_completed_section">Terminés</string>
     <string name="cloud_downloads_section_count">%1$s · %2$d</string>
-    <string name="cloud_downloads_unknown_track">Piste inconnue</string>
     <string name="cloud_downloads_downloaded_size">Téléchargé · %1$s</string>
     <string name="cloud_downloads_failed_fallback">Échec du téléchargement</string>
     <string name="cloud_downloads_empty_title">Aucun téléchargement hors ligne</string>
@@ -374,14 +297,6 @@ Plus</string>
     <string name="cloud_remove_download">Supprimer le téléchargement</string>
     <string name="cloud_download_queued">En attente</string>
     <string name="cloud_downloading">Téléchargement…</string>
-    <string name="cloud_download_progress">%1$d %%</string>
-    <string name="cloud_download_select_all">Tout sélectionner</string>
-    <string name="cloud_download_deselect_all">Désélectionner tout</string>
-    <string name="cloud_download_delete_selected">Supprimer la sélection</string>
-    <string name="cloud_download_play_selected">Lecture sélectionnée</string>
-    <string name="cloud_download_play_all">Jouer à tous</string>
-    <string name="cloud_download_shuffle_all">Mélangez tout</string>
-    <string name="in_your_library">Dans votre bibliothèque</string>
     <string name="a11y_toggle_off">Off</string>
     <string name="a11y_toggle_on">On</string>
     <string name="accounts_listenbrainz_connect">Connect</string>
@@ -390,7 +305,6 @@ Plus</string>
     <string name="accounts_listenbrainz_get_token">Open listenbrainz.org</string>
     <string name="accounts_listenbrainz_invalid_url">Enter a valid server URL, like https://maloja.example.com/apis/listenbrainz</string>
     <string name="accounts_listenbrainz_needs_reauth">Your token is no longer valid — reconnect to resume scrobbling. Queued listens are kept.</string>
-    <string name="accounts_listenbrainz_now_playing_format">%1$s — %2$s</string>
     <string name="accounts_listenbrainz_now_playing_idle">Nothing playing right now</string>
     <string name="accounts_listenbrainz_now_playing_label">Scrobbling now</string>
     <string name="accounts_listenbrainz_reconnect">Reconnect</string>
@@ -407,7 +321,6 @@ Plus</string>
     <string name="accounts_listenbrainz_server_hint">Server URL (optional)</string>
     <string name="accounts_listenbrainz_server_supporting">Leave empty for listenbrainz.org. Works with self-hosted servers that speak the ListenBrainz API, such as Maloja.</string>
     <string name="accounts_listenbrainz_stat_listens">Total listens</string>
-    <string name="accounts_listenbrainz_stat_queued">Queued</string>
     <string name="accounts_listenbrainz_title">ListenBrainz</string>
     <string name="accounts_listenbrainz_connect_subtitle">Connect to scrobble your listens</string>
     <string name="accounts_listenbrainz_subtitle">Scrobble your listens to ListenBrainz</string>
@@ -431,7 +344,6 @@ Plus</string>
     <string name="cloud_album_download">Télécharger l\'album</string>
     <string name="cloud_album_remove_downloads">Supprimer les téléchargements</string>
     <string name="cloud_download_action">Télécharger</string>
-    <string name="cloud_download_selected">Télécharger les titres cloud sélectionnés</string>
     <string name="cloud_download_selected_count">Télécharger %1$d titres cloud</string>
     <string name="cloud_download_all_action">Download all cloud tracks</string>
     <string name="cloud_download_all_title">Download all cloud tracks?</string>
@@ -479,5 +391,4 @@ Plus</string>
     <string name="duration_hours_minutes_short">%1$dh %2$02dm</string>
     <string name="duration_hours_short">%1$dh</string>
     <string name="duration_minutes_short">%1$dm</string>
-    <string name="duration_seconds_short">%1$ds</string>
 </resources>
