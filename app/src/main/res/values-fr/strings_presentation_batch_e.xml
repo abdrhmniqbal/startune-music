@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="presentation_batch_e_queue_empty">La file d\'attente est vide.</string>
+    <string name="queue_empty_subtitle">Songs you play will appear here.</string>
     <string name="presentation_batch_e_cd_queue_actions">Actions de la file d\'attente</string>
     <string name="presentation_batch_e_action_clear_queue">Vider la file d\'attente</string>
     <string name="presentation_batch_e_action_save_as_playlist">Enregistrer comme liste de lecture</string>
@@ -28,8 +29,12 @@
         <item quantity="one">%d chanson sélectionnée</item>
         <item quantity="other">%d chansons sélectionnées</item>
     </plurals>
+    <string name="presentation_batch_e_no_playlist_created">Aucune playlist n\'a été créée.</string>
+    <string name="presentation_batch_e_new_playlist_hint">Appuyez sur le bouton \'Nouvelle liste de lecture\' pour démarrer.</string>
     <string name="presentation_batch_e_create_playlist_title">Créer une liste de lecture</string>
     <string name="presentation_batch_e_create_playlist_subtitle">Choisissez le mode de création.</string>
+    <string name="presentation_batch_e_creation_mode_manual">Manual</string>
+    <string name="presentation_batch_e_creation_mode_manual_subtitle">Design artwork, icon, shape and pick songs yourself.</string>
     <string name="presentation_batch_e_ai_era_any">Toutes époques</string>
     <string name="presentation_batch_e_reset_presets_title">Réinitialiser les préréglages</string>
     <string name="presentation_batch_e_reset_presets_message">Cela restaurera l\'ordre et la visibilité par défaut des préréglages. Continuer ?</string>
@@ -37,6 +42,4 @@
     <string name="presentation_batch_e_presets_drag_hint">Faites glisser pour réorganiser • Appuyez sur l\'œil pour afficher ou masquer</string>
     <string name="presentation_batch_e_cd_visible">Visible</string>
     <string name="presentation_batch_e_cd_hidden">Masqué</string>
-    <string name="presentation_batch_e_no_playlist_created">Aucune playlist n\'a été créée.</string>
-    <string name="presentation_batch_e_new_playlist_hint">Appuyez sur le bouton \'Nouvelle liste de lecture\' pour démarrer.</string>
 </resources>
