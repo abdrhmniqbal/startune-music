@@ -49,4 +49,10 @@
     <string name="lib_empty_folders_subtitle">Папки внутреннего хранилища с музыкой появятся здесь.</string>
     <string name="lib_empty_playlists_title">Плейлистов пока нет</string>
     <string name="lib_empty_playlists_subtitle">Создайте свой первый плейлист, чтобы организовать фонотеку.</string>
+    <string name="lib_empty_genres_title">No genres yet</string>
+    <string name="lib_empty_genres_subtitle">Genres from your library will appear here.</string>
+    <string name="library_tab_albums">Albums</string>
+    <string name="library_tab_album_artists">Album Artists</string>
+    <string name="library_tab_liked">Liked</string>
+    <string name="library_tab_mixes">Mixes</string>
 </resources>
