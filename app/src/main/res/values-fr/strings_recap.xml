@@ -32,7 +32,7 @@
     <string name="recap_period_week">week</string>
     <string name="recap_period_day">day</string>
     <string name="recap_period_all">all-time</string>
-    <string name="recap_intro_kicker">Récap PixelPlayerOSS</string>
+    <string name="recap_intro_kicker">Récap Startune</string>
     <string name="recap_intro_title">Votre année en musique</string>
     <string name="recap_intro_title_so_far">Votre année jusqu’ici</string>
     <string name="recap_intro_title_month">Your month in music</string>
@@ -129,7 +129,7 @@
     <string name="recap_summary_top_genre">Genre n° 1</string>
     <string name="recap_summary_footer">STARTUNE MUSIC</string>
     <string name="recap_share_chooser_title">Partager votre récap</string>
-    <string name="recap_share_text">Mon année %1$d en musique, créée avec PixelPlayerOSS</string>
+    <string name="recap_share_text">Mon année %1$d en musique, créée avec Startune Music</string>
     <string name="recap_share_text_month">My %1$s in music, made with Startune Music</string>
     <string name="recap_share_text_week">My week in music, made with Startune Music</string>
     <string name="recap_share_text_day">Today in music, made with Startune Music</string>
