@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="nav_error_genre_id_missing">Ошибка: ID жанра отсутствует</string>
-    <string name="easter_egg_thank_you">Спасибо, что пользуетесь PixelPlayerOSS!</string>
+    <string name="easter_egg_thank_you">Спасибо, что пользуетесь Startune Music!</string>
     <string name="word_delimiter_section_title">Текущие разделители слов</string>
     <string name="word_delimiter_section_subtitle">Эти слова разделяют имена артистов, если окружены пробелами. Регистр не важен. Нажмите для удаления.</string>
     <string name="word_delimiter_empty">Разделители слов не настроены</string>
@@ -85,19 +85,19 @@
     <string name="manage_folders_empty_title">No folders added</string>
     <string name="manage_folders_empty_message">Without filters every folder on your device is scanned.</string>
     <string name="setup_permission_media_title">Доступ к медиа</string>
-    <string name="setup_permission_media_description">PixelPlayerOSS нужен доступ к вашим аудиофайлам, чтобы создать музыкальную медиатеку.</string>
+    <string name="setup_permission_media_description">Startune Music нужен доступ к вашим аудиофайлам, чтобы создать музыкальную медиатеку.</string>
     <string name="setup_permission_granted">Разрешено</string>
     <string name="setup_grant_media_permission">Разрешить доступ</string>
     <string name="setup_permission_notifications_title">Уведомления</string>
     <string name="setup_permission_notifications_description">Включите уведомления для управления музыкой с экрана блокировки.</string>
     <string name="setup_enable_notifications">Включить уведомления</string>
     <string name="setup_permission_alarms_title">Будильники и напоминания</string>
-    <string name="setup_permission_alarms_description">Необязательно, но рекомендуется, если вы используете таймер сна и хотите, чтобы PixelPlayerOSS останавливал воспроизведение точно вовремя.</string>
+    <string name="setup_permission_alarms_description">Необязательно, но рекомендуется, если вы используете таймер сна и хотите, чтобы Startune Music останавливал воспроизведение точно вовремя.</string>
     <string name="setup_battery_optimization_title">Оптимизация батареи</string>
     <string name="setup_battery_optimization_description">Отключите оптимизацию батареи для непрерывной работы в фоне.</string>
     <string name="setup_disable_battery_optimization">Выключить оптимизацию</string>
     <string name="setup_backup_have_title">У вас есть бэкап?</string>
-    <string name="setup_backup_have_description">Если у вас уже есть резервная копия PixelPlayerOSS, восстановите её сейчас и пропустите большую часть оставшейся настройки на этом устройстве.</string>
+    <string name="setup_backup_have_description">Если у вас уже есть резервная копия Startune Music, восстановите её сейчас и пропустите большую часть оставшейся настройки на этом устройстве.</string>
     <string name="setup_inspecting_backup">Проверка бэкапа</string>
     <string name="setup_restoring_backup">Восстановление бэкапа</string>
     <string name="setup_import_backup">Импортировать бэкап</string>
@@ -111,7 +111,7 @@
     <string name="mix_delete_confirm_body">Are you sure you want to delete this mix?</string>
     <string name="mix_remove_from_mix">Remove from mix</string>
     <string name="home_empty_placeholder_title">Пока нечего показать</string>
-    <string name="home_empty_placeholder_subtitle">Ваш микс появится здесь, когда PixelPlayerOSS найдёт треки или синхронизирует источник.</string>
+    <string name="home_empty_placeholder_subtitle">Ваш микс появится здесь, когда Startune Music найдёт треки или синхронизирует источник.</string>
     <string name="home_empty_placeholder_refresh">Обновить</string>
     <string name="cd_shuffle_play">Перемешать</string>
     <string name="cd_album_art_for_title">Обложка для %1$s</string>
@@ -153,7 +153,7 @@
     <string name="crash_report_stack_preview_label">Трассировка стека:</string>
     <string name="crash_report_clipboard_label">Лог ошибки</string>
     <string name="toast_crash_log_copied">Лог скопирован в буфер обмена</string>
-    <string name="crash_report_share_subject">Отчёт о сбое PixelPlayerOSS</string>
+    <string name="crash_report_share_subject">Отчёт о сбое Startune Music</string>
     <string name="crash_report_share_chooser">Отправить отчет</string>
     <string name="action_copy">Копировать</string>
     <string name="search_placeholder">Поиск…</string>
