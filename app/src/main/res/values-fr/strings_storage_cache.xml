@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="cache_reclaimable_title">RÉCUPÉRABLE</string>
+    <string name="cache_reclaimable_subtitle">%1$d piste(s) non lue(s) depuis assez longtemps pour être considérée(s) comme oubliée(s) selon vos règles.</string>
+    <string name="cache_storage_title">Cache et stockage de l\'application</string>
+    <string name="cache_clean_all">Tout nettoyer</string>
+    <string name="cache_clear">Effacer</string>
+    <string name="cache_stream_title">Cache de lecture en flux</string>
+    <string name="cache_stream_expired">Expiré : %1$s</string>
+    <string name="cache_artwork_title">Illustrations d\'album et d\'artiste</string>
+    <string name="cache_artwork_subtitle">Miniatures en cache</string>
+    <string name="device_capabilities_storage_available_of_total">%1$s disponibles sur %2$s au total</string>
+    <string name="cache_limit_title">Limite du cache de flux</string>
+    <string name="cache_limit_description">Quantité d\'audio en flux à conserver pour la réécoute. S\'applique immédiatement.</string>
+    <string name="cache_limit_mb">%1$d Mo</string>
+    <string name="cache_limit_gb">%1$d Go</string>
+</resources>
