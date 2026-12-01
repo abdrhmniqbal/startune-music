@@ -133,7 +133,7 @@
     <string name="presentation_batch_g_artist_case_sensitive">Case-sensitive artists</string>
     <string name="presentation_batch_g_artist_case_sensitive_sub">Artists that differ only by letter case stay separate</string>
     <string name="presentation_batch_g_artist_info_title">Tentang Penguraian Multi-Artis</string>
-    <string name="presentation_batch_g_artist_info_body">PixelPlayerOSS memisahkan tag artis menggunakan pemisah karakter (/, ;, &amp;) dan pemisah kata (feat., ft., vs., x). Pemisah kata dicocokkan tanpa peka huruf besar-kecil.
+    <string name="presentation_batch_g_artist_info_body">Startune Music memisahkan tag artis menggunakan pemisah karakter (/, ;, &amp;) dan pemisah kata (feat., ft., vs., x). Pemisah kata dicocokkan tanpa peka huruf besar-kecil.
 
 \"Ekstrak Artis dari Judul\" mendeteksi pola seperti (feat. Artis) pada judul lagu.
 
@@ -228,7 +228,7 @@ Garis miring terbalik (\) dapat digunakan untuk meloloskan pemisah karakter.</st
     <string name="presentation_batch_g_beta_sheet_report_summary">Checklist singkat sebelum membuat issue baru.</string>
     <string name="presentation_batch_g_beta_sheet_before_title">Sebelum membuat issue</string>
     <string name="presentation_batch_g_beta_sheet_before_1">Cari issue terbuka dan tertutup yang sudah ada untuk menghindari duplikat.</string>
-    <string name="presentation_batch_g_beta_sheet_before_2">Perbarui ke versi PixelPlayerOSS terbaru dan pastikan masalah tetap terjadi.</string>
+    <string name="presentation_batch_g_beta_sheet_before_2">Perbarui ke versi Startune Music terbaru dan pastikan masalah tetap terjadi.</string>
     <string name="presentation_batch_g_beta_sheet_before_3">Mulai ulang aplikasi dan pastikan masalah tetap terjadi.</string>
     <string name="presentation_batch_g_beta_sheet_before_4">Coba reproduksi masalah dan catat langkah-langkahnya secara jelas.</string>
     <string name="presentation_batch_g_beta_sheet_issue_type_title">Jenis issue apa?</string>
@@ -246,7 +246,7 @@ Garis miring terbalik (\) dapat digunakan untuk meloloskan pemisah karakter.</st
     <string name="presentation_batch_g_beta_sheet_bug_screenshot">Screenshot / video: jika tersedia.</string>
     <string name="presentation_batch_g_beta_sheet_bug_logs">Log / stack trace: jika tersedia.</string>
     <string name="presentation_batch_g_beta_sheet_env_title">Lingkungan</string>
-    <string name="presentation_batch_g_beta_sheet_env_version">Versi PixelPlayerOSS:</string>
+    <string name="presentation_batch_g_beta_sheet_env_version">Versi Startune Music:</string>
     <string name="presentation_batch_g_beta_sheet_env_source">Sumber instalasi: GitHub Release, beta build, debug build, dll.</string>
     <string name="presentation_batch_g_beta_sheet_env_android">Versi Android:</string>
     <string name="presentation_batch_g_beta_sheet_env_device">Model perangkat:</string>
