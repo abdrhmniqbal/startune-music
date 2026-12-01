@@ -9,6 +9,8 @@
     <string name="presentation_batch_f_sync_phase_processing_tracks">Traitement des pistes</string>
     <string name="presentation_batch_f_sync_phase_saving_db">Enregistrement dans la base de données</string>
     <string name="presentation_batch_f_sync_phase_scanning_lrc">Analyse des fichiers de paroles</string>
+    <string name="presentation_batch_f_sync_phase_cleaning_cache">Nettoyage du cache des pochettes d\'album</string>
+    <string name="presentation_batch_f_sync_phase_syncing_cloud">Synchronisation des sources cloud</string>
     <string name="presentation_batch_f_sync_phase_completing">Fin de la synchronisation</string>
     <string name="presentation_batch_f_sync_progress_detailed">%1$s • %2$d%% (%3$d/%4$d)</string>
     <string name="presentation_batch_f_sync_progress_indeterminate">%1$s…</string>
@@ -44,6 +46,10 @@
     <string name="mix_rule_forgotten_favorites_subtitle">Pistes favorites que vous n\'avez pas écoutées depuis un moment.</string>
     <string name="mix_rule_new_gems_title">Nouvelles pépites</string>
     <string name="mix_rule_new_gems_subtitle">Pistes récemment ajoutées avec peu d\'écoutes.</string>
+    <string name="mix_rule_artists_title">By Artists</string>
+    <string name="mix_rule_artists_subtitle">Songs from artists you pick.</string>
+    <string name="mix_rule_genres_title">By Genres</string>
+    <string name="mix_rule_genres_subtitle">Songs from genres you pick.</string>
     <string name="presentation_batch_f_palette_style_heading">Style de palette</string>
     <string name="presentation_batch_f_palette_style_subtitle">Choisissez les couleurs de l\'album pour l\'interface du lecteur.</string>
     <string name="presentation_batch_f_colors_title">Couleurs</string>
@@ -114,6 +120,23 @@
     <string name="presentation_batch_f_status_bullet_step">%1$s • %2$s</string>
     <string name="presentation_batch_f_dot_space_suffix"> · %1$s</string>
     <string name="presentation_batch_f_unknown_short">\?</string>
-    <string name="presentation_batch_f_sync_phase_cleaning_cache">Nettoyage du cache des pochettes d\'album</string>
-    <string name="presentation_batch_f_sync_phase_syncing_cloud">Synchronisation des sources cloud</string>
+    <string name="presentation_batch_f_adjust_cover_hint">Use pinch and drag gestures to find the perfect framing</string>
+    <string name="presentation_batch_f_edit_cover_title">Edit Cover</string>
+    <string name="mix_create_title">New mix</string>
+    <string name="mix_name_label">Mix name</string>
+    <string name="mix_name_placeholder">My mix</string>
+    <string name="mix_generation_mode_label">Generation Mode</string>
+    <string name="mix_playlist_size_title">Playlist size</string>
+    <string name="mix_playlist_size_subtitle">Number of songs to generate</string>
+    <string name="mix_artists_label">Artists</string>
+    <string name="mix_artists_hint">Choose one or more artists for this mix.</string>
+    <string name="mix_artists_add">Add artists</string>
+    <string name="mix_artists_search_placeholder">Search artists</string>
+    <string name="mix_artists_empty">No artists in your library yet.</string>
+    <string name="mix_genres_label">Genres</string>
+    <string name="mix_genres_placeholder">Rock, K-Pop, Jazz</string>
+    <string name="mix_genres_hint">Separate genres with commas. Recognized genres become chips.</string>
+    <string name="mix_empty_title">No mixes yet</string>
+    <string name="mix_empty_hint">Create your first mix to get started.</string>
+    <string name="mix_see_all">See all</string>
 </resources>
