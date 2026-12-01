@@ -1,11 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources xmlns:tools="http://schemas.android.com/tools">
-    <!-- Entry points. %1$d is a calendar year, e.g. 2025. -->
-    <string name="recap_card_title" tools:ignore="PluralsCandidate">你的 %1$d 年度回顾</string>
+<resources xmlns:ns0="http://schemas.android.com/tools">
+    <string name="recap_card_title" ns0:ignore="PluralsCandidate">你的 %1$d 年度回顾</string>
     <string name="recap_card_title_so_far">你的 %1$d，至今</string>
     <string name="recap_card_subtitle">重温你的音乐一年</string>
     <string name="recap_card_subtitle_so_far">看看你今年的音乐之旅进展如何</string>
-    <!-- %1$s is a month name, e.g. "November". -->
     <string name="recap_card_title_month">Your %1$s Recap</string>
     <string name="recap_card_title_month_so_far">Your %1$s so far</string>
     <string name="recap_card_subtitle_month">Relive your month in music</string>
@@ -22,32 +20,24 @@
     <string name="recap_card_title_all_so_far">Your all-time listening so far</string>
     <string name="recap_card_subtitle_all">Relive all your music</string>
     <string name="recap_card_subtitle_all_so_far">See how your all-time listening is shaping up</string>
-    <string name="recap_home_card_title" tools:ignore="PluralsCandidate">你的 %1$d 年度回顾来了</string>
+    <string name="recap_home_card_title" ns0:ignore="PluralsCandidate">你的 %1$d 年度回顾来了</string>
     <string name="recap_home_card_subtitle">重温定义你这一年的歌曲、艺人和时刻。</string>
     <string name="recap_home_card_open">打开回顾</string>
-    <string name="recap_home_card_dismiss">隐藏</string>
-    <!-- Story controls -->
     <string name="recap_cd_close">关闭回顾</string>
-    <string name="recap_cd_pause">暂停</string>
-    <string name="recap_cd_resume">继续</string>
     <string name="recap_cd_slide_progress">第 %1$d 页，共 %2$d 页</string>
     <string name="recap_action_next_slide">下一页</string>
     <string name="recap_action_previous_slide">上一页</string>
-    <string name="recap_close">关闭</string>
     <string name="recap_not_enough_title">收听记录还不够</string>
-    <!-- %1$s is the period, e.g. "2026", "November", "week", "day", "all-time". -->
     <string name="recap_not_enough_subtitle">继续听歌，你的 %1$s 年度回顾就会逐渐丰富起来。</string>
     <string name="recap_period_week">week</string>
     <string name="recap_period_day">day</string>
     <string name="recap_period_all">all-time</string>
-    <!-- Intro -->
     <string name="recap_intro_kicker">PixelPlayerOSS 年度回顾</string>
     <string name="recap_intro_title">你的音乐一年</string>
     <string name="recap_intro_title_so_far">你的一年，至今</string>
     <string name="recap_intro_title_month">Your month in music</string>
     <string name="recap_intro_title_month_so_far">Your month so far</string>
     <string name="recap_intro_title_week">Your week in music</string>
-    <string name="recap_intro_title_week_so_far">Your week so far</string>
     <string name="recap_intro_title_day">Today in music</string>
     <string name="recap_intro_title_all">All time in music</string>
     <string name="recap_intro_subtitle">回顾陪伴你这一年的歌曲、艺人和时刻。</string>
@@ -55,20 +45,16 @@
     <string name="recap_intro_subtitle_week">A look back at the songs, artists and moments that soundtracked your week.</string>
     <string name="recap_intro_subtitle_day">A look back at the songs, artists and moments that soundtracked your day.</string>
     <string name="recap_intro_subtitle_all">A look back at the songs, artists and moments that soundtracked it all.</string>
-    <!-- Hero text in the intro blob. %1$d is the ISO week number. -->
     <string name="recap_intro_hero_week">Week %1$d</string>
     <string name="recap_intro_hero_day">Today</string>
     <string name="recap_intro_hero_all">All time</string>
     <string name="recap_tap_hint">轻触继续</string>
-    <!-- Listening time -->
-    <string name="recap_minutes_kicker" tools:ignore="PluralsCandidate">%1$d 年你一共听了</string>
-    <!-- %1$s is a month name, e.g. "November". -->
+    <string name="recap_minutes_kicker" ns0:ignore="PluralsCandidate">%1$d 年你一共听了</string>
     <string name="recap_minutes_kicker_month">In %1$s you listened for</string>
     <string name="recap_minutes_kicker_week">This week you listened for</string>
     <string name="recap_minutes_kicker_day">Today you listened for</string>
     <string name="recap_minutes_kicker_all">All time you listened for</string>
-    <!-- Unit shown under the big number of minutes; the number itself is not part of the text. -->
-    <plurals name="recap_minutes_unit" tools:ignore="ImpliedQuantity">
+    <plurals name="recap_minutes_unit" ns0:ignore="ImpliedQuantity">
         <item quantity="other">分钟</item>
     </plurals>
     <plurals name="recap_minutes_days_equivalent">
@@ -79,10 +65,8 @@
     </plurals>
     <string name="recap_minutes_daily_average">日均收听</string>
     <string name="recap_minutes_active_days">有音乐的日子</string>
-    <!-- Months. %1$s is a compact duration, e.g. "32h 10m". -->
     <string name="recap_months_kicker">你收听最多的月份</string>
     <string name="recap_months_detail">收听 %1$s</string>
-    <!-- Listening clock -->
     <string name="recap_clock_kicker">你的收听时钟</string>
     <string name="recap_personality_early_bird">早起鸟</string>
     <string name="recap_personality_early_bird_desc">你用音乐开启每一天，清晨是你的黄金时段。</string>
@@ -92,17 +76,11 @@
     <string name="recap_personality_evening_desc">一天渐渐安静下来，音乐声却越来越大。</string>
     <string name="recap_personality_night_owl">夜猫子</string>
     <string name="recap_personality_night_owl_desc">夜越深，你听得越多。</string>
-    <!-- %1$s is a weekday name, e.g. "Saturday". -->
     <string name="recap_clock_favorite_day">最爱的一天：%1$s</string>
-    <!-- Screen reader text for the month and hour charts. %1$s in the chart strings is a list of
-         entries, each built from recap_cd_chart_entry: %1$s is a month or hour, %2$s a duration. -->
-    <string name="recap_cd_chart_entry">%1$s：%2$s</string>
     <string name="recap_cd_months_chart">每月收听时长：%1$s</string>
     <string name="recap_cd_clock_chart">每小时收听时长：%1$s</string>
-    <!-- Dedication -->
     <string name="recap_dedication_kicker">你最长的连续收听</string>
-    <!-- Unit shown under the big number of days; the number itself is not part of the text. -->
-    <plurals name="recap_streak_unit" tools:ignore="ImpliedQuantity">
+    <plurals name="recap_streak_unit" ns0:ignore="ImpliedQuantity">
         <item quantity="other">天连续收听</item>
     </plurals>
     <string name="recap_dedication_longest_session">最长单次收听</string>
@@ -111,14 +89,10 @@
     <string name="recap_dedication_first_song_month">First song of the month</string>
     <string name="recap_dedication_first_song_week">First song of the week</string>
     <string name="recap_dedication_first_song_all">First song ever</string>
-    <!-- Genres and decade. %1$s is a percentage, e.g. "38%". -->
     <string name="recap_genres_kicker">你最爱的流派</string>
     <string name="recap_genres_share">占你收听的 %1$s</string>
     <string name="recap_decade_kicker">你的年代</string>
-    <!-- %1$d is the first year of a decade, e.g. 1990 for "1990s". -->
-    <string name="recap_decade_value">%1$d年代</string>
     <string name="recap_decade_detail">你收听的音乐中有 %1$s 发行于这个年代。</string>
-    <!-- Top albums, artists and songs -->
     <string name="recap_albums_kicker">你最爱的专辑</string>
     <plurals name="recap_unique_albums">
         <item quantity="other">你常听的专辑有 %d 张</item>
@@ -131,7 +105,6 @@
     <plurals name="recap_unique_songs">
         <item quantity="other">你播放了 %d 首不同的歌曲</item>
     </plurals>
-    <!-- Summary -->
     <string name="recap_summary_kicker">一眼看尽你的一年</string>
     <string name="recap_summary_kicker_month">Your month at a glance</string>
     <string name="recap_summary_kicker_week">Your week at a glance</string>
@@ -139,22 +112,17 @@
     <string name="recap_summary_kicker_all">All time at a glance</string>
     <string name="recap_summary_title">我的 %1$d 音乐回顾</string>
     <string name="recap_summary_title_so_far">我的 %1$d，至今</string>
-    <!-- %1$s is a month name, e.g. "November". -->
     <string name="recap_summary_title_month">My %1$s in music</string>
     <string name="recap_summary_title_month_so_far">My %1$s so far</string>
     <string name="recap_summary_title_week">My week in music</string>
     <string name="recap_summary_title_week_so_far">My week so far</string>
-    <string name="recap_summary_title_day">Today in music</string>
-    <string name="recap_summary_title_all">All time in music</string>
     <string name="recap_summary_minutes">收听分钟数</string>
     <string name="recap_summary_top_artists">Top artists</string>
     <string name="recap_summary_top_songs">Top songs</string>
     <string name="recap_summary_top_genre">最爱流派</string>
     <string name="recap_summary_footer">STARTUNE MUSIC</string>
-    <string name="recap_share">分享</string>
     <string name="recap_share_chooser_title">分享你的回顾</string>
     <string name="recap_share_text">我的 %1$d 音乐回顾，由 PixelPlayerOSS 生成</string>
-    <!-- %1$s is a month name, e.g. "November". -->
     <string name="recap_share_text_month">My %1$s in music, made with Startune Music</string>
     <string name="recap_share_text_week">My week in music, made with Startune Music</string>
     <string name="recap_share_text_day">Today in music, made with Startune Music</string>
@@ -162,7 +130,6 @@
     <string name="recap_share_failed">无法生成回顾图片</string>
     <string name="recap_play_top_songs">播放热门歌曲</string>
     <string name="recap_top_songs_queue_name">%1$d 热门歌曲</string>
-    <!-- %1$s is a month name, e.g. "November". -->
     <string name="recap_top_songs_queue_name_month">Top songs of %1$s</string>
     <string name="recap_top_songs_queue_name_week">Top songs of the week</string>
     <string name="recap_top_songs_queue_name_day">Top songs of today</string>
