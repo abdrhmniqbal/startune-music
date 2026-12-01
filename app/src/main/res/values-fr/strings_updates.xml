@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="updates_title">Mises à jour</string>
+    <string name="updates_settings_subtitle">Vérification des versions et téléchargements</string>
+    <string name="updates_installed_version">Installée : %1$s</string>
+    <string name="updates_source_github">Versions GitHub</string>
+    <string name="updates_status_idle">Vérifiez si une version plus récente est disponible.</string>
+    <string name="updates_status_checking">Recherche de mises à jour…</string>
+    <string name="updates_status_available">La version %1$s est disponible.</string>
+    <string name="updates_status_downloading_progress">Téléchargement de %1$s… %2$d%%</string>
+    <string name="updates_status_downloaded">La version %1$s est téléchargée et prête à être installée.</string>
+    <string name="updates_status_download_failed">Le téléchargement a échoué. Essayez de vérifier à nouveau.</string>
+    <string name="updates_action_check">Rechercher des mises à jour</string>
+    <string name="updates_action_check_again">Vérifier à nouveau</string>
+    <string name="updates_action_install">Télécharger et installer</string>
+    <string name="updates_action_release_notes">Notes de version</string>
+</resources>
