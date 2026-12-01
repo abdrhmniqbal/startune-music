@@ -1,8 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name_change_title">应用已更名</string>
-    <string name="app_name_change_message">由于商标相关问题，我们已将应用名称从 Startune Music 更改为 Startune Music。继续畅听！</string>
-    <string name="do_not_show_again">不再显示</string>
     <string name="dismiss">关闭</string>
     <string name="all_files_access_title">需要特殊权限</string>
     <string name="all_files_access_description">要编辑歌曲元数据（.mp3 文件），Startune Music 需要访问所有文件的特殊权限。这样我们才能直接修改曲目标签。请在下一页授予此权限以启用元数据编辑。</string>
