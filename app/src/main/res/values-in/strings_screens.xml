@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="nav_error_genre_id_missing">Kesalahan: ID Genre hilang</string>
-    <string name="easter_egg_thank_you">Terima kasih telah menggunakan PixelPlayerOSS!</string>
+    <string name="easter_egg_thank_you">Terima kasih telah menggunakan Startune Music!</string>
     <string name="word_delimiter_section_title">Pemisah Kata Saat Ini</string>
     <string name="word_delimiter_section_subtitle">Kata kunci ini memisahkan nama artis jika dikelilingi spasi. Tidak peka huruf besar-kecil. Ketuk untuk menghapus.</string>
     <string name="word_delimiter_empty">Tidak ada pemisah kata yang dikonfigurasi</string>
@@ -85,19 +85,19 @@
     <string name="manage_folders_empty_title">No folders added</string>
     <string name="manage_folders_empty_message">Without filters every folder on your device is scanned.</string>
     <string name="setup_permission_media_title">Izin Media</string>
-    <string name="setup_permission_media_description">PixelPlayerOSS memerlukan akses ke file audio Anda untuk membangun pustaka musik Anda.</string>
+    <string name="setup_permission_media_description">Startune Music memerlukan akses ke file audio Anda untuk membangun pustaka musik Anda.</string>
     <string name="setup_permission_granted">Izin Diberikan</string>
     <string name="setup_grant_media_permission">Berikan Izin Media</string>
     <string name="setup_permission_notifications_title">Notifikasi</string>
     <string name="setup_permission_notifications_description">Aktifkan notifikasi untuk mengontrol musik Anda dari layar kunci dan panel notifikasi.</string>
     <string name="setup_enable_notifications">Aktifkan Notifikasi</string>
     <string name="setup_permission_alarms_title">Alarm &amp; Pengingat</string>
-    <string name="setup_permission_alarms_description">Opsional, tetapi disarankan jika Anda menggunakan Timer Tidur dan ingin PixelPlayerOSS menghentikan pemutaran tepat waktu.</string>
+    <string name="setup_permission_alarms_description">Opsional, tetapi disarankan jika Anda menggunakan Timer Tidur dan ingin Startune Music menghentikan pemutaran tepat waktu.</string>
     <string name="setup_battery_optimization_title">Optimalisasi Baterai</string>
     <string name="setup_battery_optimization_description">Matikan pengoptimalan baterai agar pemutaran tidak terhenti di latar belakang.</string>
     <string name="setup_disable_battery_optimization">Nonaktifkan Optimalisasi</string>
     <string name="setup_backup_have_title">Apakah Anda memiliki cadangan?</string>
-    <string name="setup_backup_have_description">Jika Anda sudah memiliki cadangan PixelPlayerOSS, pulihkan sekarang dan lewati sebagian besar penyiapan lainnya di perangkat ini.</string>
+    <string name="setup_backup_have_description">Jika Anda sudah memiliki cadangan Startune Music, pulihkan sekarang dan lewati sebagian besar penyiapan lainnya di perangkat ini.</string>
     <string name="setup_inspecting_backup">Memeriksa cadangan</string>
     <string name="setup_restoring_backup">Memulihkan cadangan</string>
     <string name="setup_import_backup">Impor cadangan</string>
@@ -111,7 +111,7 @@
     <string name="mix_delete_confirm_body">Are you sure you want to delete this mix?</string>
     <string name="mix_remove_from_mix">Remove from mix</string>
     <string name="home_empty_placeholder_title">Belum ada data untuk ditampilkan</string>
-    <string name="home_empty_placeholder_subtitle">Mix Anda akan muncul di sini saat PixelPlayerOSS menemukan lagu atau menyinkronkan sumber.</string>
+    <string name="home_empty_placeholder_subtitle">Mix Anda akan muncul di sini saat Startune Music menemukan lagu atau menyinkronkan sumber.</string>
     <string name="home_empty_placeholder_refresh">Refresh</string>
     <string name="cd_shuffle_play">Putar Acak</string>
     <string name="cd_album_art_for_title">Sampul album untuk %1$s</string>
@@ -153,7 +153,7 @@
     <string name="crash_report_stack_preview_label">Stack trace (pratinjau):</string>
     <string name="crash_report_clipboard_label">Log crash</string>
     <string name="toast_crash_log_copied">Log crash disalin ke papan klip</string>
-    <string name="crash_report_share_subject">Laporan crash PixelPlayerOSS</string>
+    <string name="crash_report_share_subject">Laporan crash Startune Music</string>
     <string name="crash_report_share_chooser">Bagikan laporan crash</string>
     <string name="action_copy">Salin</string>
     <string name="search_placeholder">Cari…</string>
