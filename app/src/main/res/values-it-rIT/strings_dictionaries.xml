@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dictionaries_title">Dictionaries</string>
+    <string name="dictionaries_empty_title">No dictionaries available</string>
+    <string name="dictionaries_empty_subtitle">Check your connection and try again.</string>
+    <string name="dictionaries_subtitle">Download dictionaries for lyric romanization</string>
+    <string name="dictionaries_downloading">Downloading… %1$d%%</string>
+    <string name="dictionaries_update">Update</string>
+    <string name="dictionaries_notification_title">Downloading dictionary</string>
+</resources>
