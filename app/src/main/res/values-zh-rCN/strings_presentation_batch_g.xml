@@ -2,6 +2,7 @@
 <resources>
     <string name="presentation_batch_g_stats_range_today">今天</string>
     <string name="presentation_batch_g_stats_range_week_to_date">本周至今</string>
+    <string name="presentation_batch_g_stats_week_label">Week %1$d</string>
     <string name="presentation_batch_g_stats_range_month_to_date">本月至今</string>
     <string name="presentation_batch_g_stats_range_year_to_date">今年至今</string>
     <string name="presentation_batch_g_stats_range_all_time">全部时间</string>
@@ -128,12 +129,14 @@
     <string name="device_capabilities_metric_hw_decoders">硬件解码器</string>
     <string name="device_capabilities_metric_local_music">本地歌曲</string>
     <string name="device_capabilities_storage_title">本地音乐存储</string>
+    <string name="device_capabilities_storage_internal">Internal storage</string>
     <string name="device_capabilities_storage_music_size">音乐大小</string>
     <string name="device_capabilities_storage_music_count">%1$d 首本地歌曲</string>
     <string name="device_capabilities_storage_available">可用</string>
     <string name="device_capabilities_storage_total">总计 %1$s</string>
     <string name="device_capabilities_storage_music_footprint">音乐占用空间</string>
     <string name="device_capabilities_storage_device_used">设备已用</string>
+    <string name="device_capabilities_storage_app_data">App Data</string>
     <string name="device_capabilities_storage_percent">%1$d%%</string>
     <string name="device_capabilities_storage_less_than_one_percent">&lt;1%</string>
     <string name="device_capabilities_storage_cloud_count">%1$d 首云端歌曲</string>
@@ -184,13 +187,19 @@
     <string name="presentation_batch_g_artist_item_word_delimiters">单词分隔符</string>
     <string name="presentation_batch_g_artist_word_none">无</string>
     <string name="presentation_batch_g_artist_word_current_prefix">当前：%1$s</string>
+    <string name="presentation_batch_g_artist_item_unsplit_artists">Artists to Never Split</string>
     <string name="presentation_batch_g_artist_word_ellipsis">……</string>
     <string name="presentation_batch_g_artist_cd_configure">配置</string>
     <string name="presentation_batch_g_artist_extract_from_title">从标题提取艺术家</string>
     <string name="presentation_batch_g_artist_extract_from_title_sub">检测歌曲标题中的 feat.、ft.、with</string>
+    <string name="presentation_batch_g_genre_section">Genres</string>
+    <string name="presentation_batch_g_genre_item_split_symbols">Genre Split Symbols</string>
+    <string name="presentation_batch_g_genre_item_unsplit_genres">Genres to Never Split</string>
     <string name="presentation_batch_g_artist_section_library_org">媒体库组织</string>
     <string name="presentation_batch_g_artist_group_by_album_artist">按专辑艺术家分组</string>
     <string name="presentation_batch_g_artist_group_by_album_artist_sub">将合作专辑显示在主艺术家名下</string>
+    <string name="presentation_batch_g_artist_case_sensitive">Case-sensitive artists</string>
+    <string name="presentation_batch_g_artist_case_sensitive_sub">Artists that differ only by letter case stay separate</string>
     <string name="presentation_batch_g_artist_info_title">关于多艺术家解析</string>
     <string name="presentation_batch_g_artist_info_body">Startune Music 会使用字符分隔符（/、;、&amp;）和单词分隔符（feat.、ft.、vs.、x）拆分艺术家标签。单词分隔符匹配时不区分大小写。
 
@@ -250,6 +259,7 @@
     <string name="presentation_batch_g_selection_cd_like">收藏所选内容</string>
     <string name="presentation_batch_g_selection_play">播放</string>
     <string name="presentation_batch_g_selection_all">全部</string>
+    <string name="selection_select_between">Select all between selected tracks</string>
     <string name="presentation_batch_g_selection_deselect">取消选择</string>
     <string name="presentation_batch_g_selection_cd_more">更多选项</string>
     <string name="presentation_batch_g_selection_options">选项</string>
@@ -290,6 +300,29 @@
     <string name="presentation_batch_g_cd_selected">已选中</string>
     <string name="presentation_batch_g_changelog_title">更新日志</string>
     <string name="presentation_batch_g_changelog_view_github">在 GitHub 上查看</string>
+    <string name="presentation_batch_g_changelog_error">Couldn\'t load the changelog. Check your connection and try again.</string>
+    <string name="presentation_batch_g_changelog_retry">Retry</string>
+    <string name="presentation_batch_g_changelog_empty">No releases yet.</string>
+    <string name="presentation_batch_g_changelog_no_release_notes">No release notes for this version.</string>
+    <string name="presentation_batch_g_changelog_prerelease">Pre-release</string>
+    <string name="update_notification_title">Startune Music update available</string>
+    <string name="update_notification_body">Version %1$s is available (you have %2$s).</string>
+    <string name="update_download_title">Downloading update</string>
+    <string name="update_downloading">Downloading\u2026 %1$d%%</string>
+    <string name="update_downloaded_title">Update downloaded</string>
+    <string name="update_downloaded_body">Tap to install Startune Music %1$s.</string>
+    <string name="update_sheet_title">Update available</string>
+    <string name="update_download_and_install">Download and install</string>
+    <string name="update_install">Install</string>
+    <string name="update_later">Later</string>
+    <string name="update_dont_remind">Don\'t remind me for this version</string>
+    <string name="update_download_failed">Download failed. Try again.</string>
+    <string name="update_up_to_date">You\'re up to date.</string>
+    <string name="update_check_failed">Couldn\'t check for updates. Try again.</string>
+    <string name="update_view_on_github">View on GitHub</string>
+    <string name="update_enable_install">Enable \"Install unknown apps\" to install the update.</string>
+    <string name="about_check_for_updates_title">Check for updates</string>
+    <string name="about_check_for_updates_subtitle">Version %1$s</string>
     <string name="presentation_batch_g_presets_saved_title">已保存预设</string>
     <string name="presentation_batch_g_presets_empty">还没有保存任何自定义预设。</string>
     <string name="presentation_batch_g_presets_cd_unpin">取消置顶</string>
@@ -309,6 +342,7 @@
     <string name="presentation_batch_g_beta_sheet_github_body">请先搜索，查看是否已有特定话题的崩溃、请求和问题报告。</string>
     <string name="presentation_batch_g_beta_sheet_open_issues">查看 GitHub 议题</string>
     <string name="presentation_batch_g_beta_sheet_report_bug">报告问题或崩溃</string>
+    <string name="presentation_batch_g_beta_sheet_report_body">分享重现步骤、预期结果、实际结果以及您的设备/操作系统详细信息。</string>
     <string name="presentation_batch_g_beta_sheet_report_title">提交方法</string>
     <string name="presentation_batch_g_beta_sheet_report_summary">开启新议题前的快速检查清单。</string>
     <string name="presentation_batch_g_beta_sheet_before_title">开启一个新的议题前</string>
@@ -355,12 +389,17 @@
     <string name="presentation_batch_g_beta_sheet_avoid_3">包含未脱敏隐私信息的日志或截图。</string>
     <string name="presentation_batch_g_beta_sheet_privacy_title">隐私提醒</string>
     <string name="presentation_batch_g_beta_sheet_privacy_body">发布日志文件、截图或录屏前，请移除个人或隐私信息。</string>
-    <string name="presentation_batch_g_beta_sheet_nightly_title">每夜测试版</string>
-    <string name="presentation_batch_g_beta_sheet_nightly_summary">每夜测试版和发行版的区别，以及报告问题时要包含哪些内容。</string>
-    <string name="presentation_batch_g_beta_sheet_nightly_body">每夜测试版根据最新的代码提交生成，可能会包含未完工的更改、临时问题或功能退化。相比官方发行版本它们通常更具实验性。</string>
-    <string name="presentation_batch_g_beta_sheet_nightly_access">如果可以，请通过仓库的 GitHub Actions 工作流获取。</string>
-    <string name="presentation_batch_g_beta_sheet_nightly_report_title">每夜测试版问题报告</string>
-    <string name="presentation_batch_g_beta_sheet_nightly_report_body">报告每夜测试版的问题时，请一定注明问题发生环境为每夜测试版而非官方发行版。如果可以，请包含版本构建日期、workflow 运行名称或编号、提交 SHA 验证码。同时也请检查同样的问题是否能够在正式版本中复现。</string>
+    <string name="presentation_batch_g_beta_sheet_beta_title">Beta builds</string>
+    <string name="presentation_batch_g_beta_sheet_beta_summary">How beta builds differ from stable releases, and what to include when they break.</string>
+    <string name="presentation_batch_g_beta_sheet_beta_body">Beta builds are published once a week from the latest changes and may contain unfinished changes, temporary bugs, or regressions. They are more experimental than stable releases.</string>
+    <string name="presentation_batch_g_beta_sheet_beta_access">Find them on the repository\'s GitHub Releases page, marked as pre-releases.</string>
+    <string name="presentation_batch_g_beta_sheet_beta_report_title">Reporting beta issues</string>
+    <string name="presentation_batch_g_beta_sheet_beta_report_body">When reporting an issue from a beta build, always mention that it happened on a beta build, not on the stable release. Include the beta version, the build date, or commit SHA if possible. Also check if the same problem happens on the latest stable release.</string>
+    <string name="presentation_batch_g_beta05_title">v1.6.08 更新</string>
+    <string name="presentation_batch_g_beta05_clean_install_title">v1.6.08 的新增功能</string>
+    <string name="presentation_batch_g_beta05_clean_install_body">•</string>
+    <string name="presentation_batch_g_beta05_if_wrong_meta_title">探索刷新</string>
+    <string name="presentation_batch_g_beta05_if_wrong_meta_body">在“探索”选项卡中享受时尚的全新 Material 3 Expressive 布局！</string>
     <string name="presentation_batch_g_beta05_dont_show">不再显示</string>
     <string name="presentation_batch_g_beta05_got_it">知道了</string>
     <string name="presentation_batch_g_album_sel_count">%1$d 张专辑</string>
@@ -400,8 +439,14 @@
     <string name="presentation_batch_g_backup_cd_select_all">全选</string>
     <string name="presentation_batch_g_backup_cd_clear_selection">清除选择</string>
     <string name="presentation_batch_g_backup_entries_will_replace">%1$d 条记录 · 将替换当前数据</string>
+    <string name="presentation_batch_g_backup_warnings_count_single">1 issue found</string>
+    <string name="presentation_batch_g_backup_warnings_count_multiple">%1$d issues found</string>
+    <string name="presentation_batch_g_backup_warnings_expand_hint">Tap to expand failed IDs and warnings</string>
+    <string name="presentation_batch_g_backup_warnings_collapse_hint">Tap to collapse</string>
+    <string name="presentation_batch_g_backup_warnings_collapse_btn">Collapse</string>
     <string name="presentation_batch_g_player_cd_cloud_stream">云端串流</string>
     <string name="presentation_batch_g_player_cd_collapse">收起播放器</string>
+    <string name="presentation_batch_g_player_playing_from">From \"%1$s\"</string>
     <string name="presentation_batch_g_player_cd_cast">投放</string>
     <string name="presentation_batch_g_player_cd_bluetooth">蓝牙</string>
     <string name="presentation_batch_g_player_cd_local_playback">本地播放</string>
@@ -463,27 +508,12 @@
     <string name="presentation_batch_g_cast_open_bluetooth">打开蓝牙</string>
     <string name="presentation_batch_g_cast_cd_disconnect_icon">断开连接</string>
     <string name="presentation_batch_g_cast_connecting_ellipsis">连接中...</string>
-
     <string name="presentation_batch_g_changelog_sec_highlights">亮点</string>
     <string name="presentation_batch_g_changelog_sec_fixes">修复</string>
     <string name="presentation_batch_g_changelog_sec_whats_new_lower">新内容</string>
     <string name="presentation_batch_g_changelog_sec_added">新增</string>
     <string name="presentation_batch_g_changelog_sec_changed">变更</string>
     <string name="presentation_batch_g_changelog_sec_fixed">修复</string>
-    <string-array name="presentation_batch_g_changelog_070_highlights">
-        <item>AI 集成改进，更聪明的播放列表生成功能。</item>
-        <item>收听数据增强，包含更深层的洞察数据和新的视觉效果。</item>
-        <item>适用于所有云服务提供商的媒体库同步流程改进。</item>
-        <item>元数据编辑体验优化，支持专辑封面。</item>
-    </string-array>
-
-    <!-- Backfilled translations -->
-    <string name="presentation_batch_g_beta_sheet_report_body">分享重现步骤、预期结果、实际结果以及您的设备/操作系统详细信息。</string>
-    <string name="presentation_batch_g_beta05_title">v1.6.08 更新</string>
-    <string name="presentation_batch_g_beta05_clean_install_title">v1.6.08 的新增功能</string>
-    <string name="presentation_batch_g_beta05_clean_install_body">•</string>
-    <string name="presentation_batch_g_beta05_if_wrong_meta_title">探索刷新</string>
-    <string name="presentation_batch_g_beta05_if_wrong_meta_body">在“探索”选项卡中享受时尚的全新 Material 3 Expressive 布局！</string>
     <string-array name="presentation_batch_g_changelog_060_whats_new">
         <item>支持 Android Auto 进行车载播放。</item>
         <item>Wear OS 支持上线，带来更出色的手表到手机播放控制。</item>
@@ -586,5 +616,11 @@
         <item>修复了播放通知未清除的错误。</item>
         <item>修复了导致应用崩溃的若干错误。</item>
     </string-array>
-
+    <string-array name="presentation_batch_g_changelog_070_highlights">
+        <item>AI 集成改进，更聪明的播放列表生成功能。</item>
+        <item>收听数据增强，包含更深层的洞察数据和新的视觉效果。</item>
+        <item>适用于所有云服务提供商的媒体库同步流程改进。</item>
+        <item>元数据编辑体验优化，支持专辑封面。</item>
+    </string-array>
+    <string name="presentation_batch_g_beta_sheet_welcome_body_stable">You\'re running the stable release build. Check the changelog to see what\'s new, and report anything that misbehaves.</string>
 </resources>
