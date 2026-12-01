@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="dictionaries_title">Dictionnaires</string>
+    <string name="dictionaries_empty_title">Aucun dictionnaire disponible</string>
+    <string name="dictionaries_empty_subtitle">Vérifiez votre connexion et réessayez.</string>
+    <string name="dictionaries_subtitle">Télécharger des dictionnaires pour la romanisation des paroles</string>
+    <string name="dictionaries_downloading">Téléchargement… %1$d%%</string>
+    <string name="dictionaries_update">Mettre à jour</string>
+    <string name="dictionaries_notification_title">Téléchargement du dictionnaire</string>
+</resources>
