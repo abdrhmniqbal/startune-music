@@ -133,7 +133,7 @@
     <string name="presentation_batch_g_artist_case_sensitive">Case-sensitive artists</string>
     <string name="presentation_batch_g_artist_case_sensitive_sub">Artists that differ only by letter case stay separate</string>
     <string name="presentation_batch_g_artist_info_title">О парсинге артистов</string>
-    <string name="presentation_batch_g_artist_info_body">PixelPlayerOSS разделяет теги исполнителей по символам-разделителям (/, ;, &amp;) и по словам-разделителям (feat., ft., vs., x). Слова-разделители сопоставляются без учёта регистра.
+    <string name="presentation_batch_g_artist_info_body">Startune Music разделяет теги исполнителей по символам-разделителям (/, ;, &amp;) и по словам-разделителям (feat., ft., vs., x). Слова-разделители сопоставляются без учёта регистра.
 
 «Извлекать исполнителей из названия» находит шаблоны вида (feat. Artist) в названиях треков.
 
@@ -212,7 +212,7 @@
     <string name="presentation_batch_g_presets_empty">Своих пресетов пока нет.</string>
     <string name="presentation_batch_g_presets_cd_unpin">Открепить</string>
     <string name="presentation_batch_g_presets_cd_pin">Закрепить</string>
-    <string name="presentation_batch_g_beta_sheet_welcome_title">Добро пожаловать в PixelPlayerOSS %1$s</string>
+    <string name="presentation_batch_g_beta_sheet_welcome_title">Добро пожаловать в Startune Music %1$s</string>
     <string name="presentation_batch_g_beta_sheet_welcome_body">Эта бета сфокусирована на стабильности, скорости и кросс-девайс воспроизведении.</string>
     <string name="presentation_batch_g_beta_sheet_expect_title">Что нового</string>
     <string name="presentation_batch_g_beta_sheet_expect_1">Быстрая работа: плавный запуск, навигация и работа плеера.</string>
@@ -228,7 +228,7 @@
     <string name="presentation_batch_g_beta_sheet_report_summary">Краткий чеклист перед созданием нового issue.</string>
     <string name="presentation_batch_g_beta_sheet_before_title">Перед созданием issue</string>
     <string name="presentation_batch_g_beta_sheet_before_1">Поищите среди открытых и закрытых задач, чтобы не создавать дубликаты.</string>
-    <string name="presentation_batch_g_beta_sheet_before_2">Обновитесь до последней версии PixelPlayerOSS и убедитесь, что проблема сохраняется.</string>
+    <string name="presentation_batch_g_beta_sheet_before_2">Обновитесь до последней версии Startune Music и убедитесь, что проблема сохраняется.</string>
     <string name="presentation_batch_g_beta_sheet_before_3">Перезапустите приложение и убедитесь, что проблема сохраняется.</string>
     <string name="presentation_batch_g_beta_sheet_before_4">Попробуйте воспроизвести ошибку и запишите точные шаги.</string>
     <string name="presentation_batch_g_beta_sheet_issue_type_title">Какой тип issue?</string>
@@ -246,7 +246,7 @@
     <string name="presentation_batch_g_beta_sheet_bug_screenshot">Скриншот / видео: если есть.</string>
     <string name="presentation_batch_g_beta_sheet_bug_logs">Логи / трассировка стека: если есть.</string>
     <string name="presentation_batch_g_beta_sheet_env_title">Окружение</string>
-    <string name="presentation_batch_g_beta_sheet_env_version">Версия PixelPlayerOSS:</string>
+    <string name="presentation_batch_g_beta_sheet_env_version">Версия Startune Music:</string>
     <string name="presentation_batch_g_beta_sheet_env_source">Источник установки: GitHub Release, debug-сборка, nightly-сборка и т.д.</string>
     <string name="presentation_batch_g_beta_sheet_env_android">Версия Android:</string>
     <string name="presentation_batch_g_beta_sheet_env_device">Модель устройства:</string>
