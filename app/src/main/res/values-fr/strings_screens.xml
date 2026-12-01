@@ -120,7 +120,7 @@
     <string name="genre_empty_subtitle">Les titres associés à ce genre apparaîtront ici.</string>
     <string name="mix_detail_empty_title">Aucun titre dans ce mix</string>
     <string name="mix_detail_empty_subtitle">Les titres ajoutés à ce mix apparaîtront ici.</string>
-    <string name="album_detail_empty_title">Aucun titre dans ce album</string>
+    <string name="album_detail_empty_title">Aucun titre dans cet album</string>
     <string name="album_detail_empty_subtitle">Les titres de cet album apparaîtront ici.</string>
     <string name="artist_detail_empty_title">Aucun titre de cet artiste</string>
     <string name="artist_detail_empty_subtitle">Les titres de cet artiste apparaîtront ici.</string>
