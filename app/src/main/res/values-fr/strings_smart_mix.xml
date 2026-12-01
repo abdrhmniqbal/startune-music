@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:ns0="http://schemas.android.com/tools">
+    <string name="mix_title">Smart Mix</string>
+    <string name="mix_tune_today">Ajuster le mix du jour</string>
+    <string name="mix_daily_subtitle">Apercevoir un changement avant de l\'utiliser aujourd\'hui</string>
+    <string name="mix_library_subtitle">Créer un mix à partir de votre bibliothèque musicale</string>
+    <string name="mix_close">Fermer le mix</string>
+    <string name="mix_request_label">Que souhaitez-vous écouter ?</string>
+    <string name="mix_request_placeholder">Un artiste, un genre, une ambiance ou une activité</string>
+    <string name="mix_moment_morning" ns0:ignore="MissingTranslation">Matinée dynamique</string>
+    <string name="mix_moment_study" ns0:ignore="MissingTranslation">Musique pour étudier</string>
+    <string name="mix_moment_workout" ns0:ignore="MissingTranslation">Entraînement</string>
+    <string name="mix_moment_feel_good" ns0:ignore="MissingTranslation">Bonne humeur</string>
+    <string name="mix_moment_chill_evening" ns0:ignore="MissingTranslation">Soirée détente</string>
+    <string name="mix_moment_late_night" ns0:ignore="MissingTranslation">Fin de soirée douce</string>
+    <string name="mix_moment_party" ns0:ignore="MissingTranslation">Soirée festive</string>
+    <string-array name="mix_decades" ns0:ignore="MissingTranslation">
+        <item>Années 50</item>
+        <item>Années 60</item>
+        <item>Années 70</item>
+        <item>Années 80</item>
+        <item>Années 90</item>
+        <item>Années 2000</item>
+        <item>Années 2010</item>
+        <item>Années 2020</item>
+    </string-array>
+    <string name="mix_suggest_recent">Recherche récente : %1$s</string>
+    <string name="mix_suggest_rediscover">Redécouvrir %1$s</string>
+    <string name="mix_back">Retour à votre demande</string>
+    <string name="mix_thinking">Réflexion…</string>
+    <string name="mix_refine">Affiner votre mix</string>
+    <string name="mix_length">Longueur de la playlist</string>
+    <string name="mix_up_to">Jusqu\'à %1$d</string>
+    <string name="mix_energy">Énergie</string>
+    <string name="mix_energy_calm">Calme</string>
+    <string name="mix_energy_steady">Régulière</string>
+    <string name="mix_energy_energetic">Énergique</string>
+    <string name="mix_refine_hint">Auto suit votre demande. Choisir l\'énergie ajoute un critère ; moins de titres peuvent correspondre.</string>
+    <string name="mix_selection_summary">Longueur : %1$s · Énergie : %2$s</string>
+    <string name="mix_edit_request">Modifier la demande</string>
+    <string name="mix_short_result">Votre bibliothèque contient moins de titres correspondants que demandé. Vos critères ont été conservés.</string>
+    <string name="mix_preview_action">Aperçu du mix</string>
+    <string name="mix_use_today">Utiliser pour aujourd\'hui</string>
+    <string name="mix_save">Enregistrer la playlist</string>
+    <string name="mix_saved">Enregistrée sous %1$s</string>
+    <string name="mix_save_failed">Impossible d\'enregistrer cette playlist. Votre aperçu est toujours disponible ; réessayez.</string>
+    <string name="mix_no_matches">Aucun titre correspondant trouvé. Modifiez votre demande ou réglez l\'énergie sur Auto.</string>
+    <string name="mix_daily_updated">Mix du jour mis à jour</string>
+    <plurals name="mix_matching_songs">
+        <item quantity="one">%1$d titre correspondant · %2$d min</item>
+        <item quantity="other">%1$d titres correspondants · %2$d min</item>
+    </plurals>
+</resources>
