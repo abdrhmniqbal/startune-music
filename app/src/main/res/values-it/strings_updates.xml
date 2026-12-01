@@ -14,5 +14,4 @@
     <string name="updates_action_check_again">Check again</string>
     <string name="updates_action_install">Download and install</string>
     <string name="updates_action_release_notes">Release notes</string>
-    <string name="updates_action_dismiss">Dismiss</string>
 </resources>
