@@ -1,7 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- SettingsComponents -->
-    <string name="presentation_batch_f_cd_selected">Выбрано</string>
     <string name="presentation_batch_f_refresh_library_title">Обновить фонотеку</string>
     <string name="presentation_batch_f_refresh_library_subtitle">Сканирование всей фонотеки на наличие новых и измененных файлов.</string>
     <string name="presentation_batch_f_full_rescan">Полное сканирование</string>
@@ -20,40 +18,14 @@
     <string name="presentation_batch_f_refresh_lyrics_subtitle">Автоматически получить тексты для всех песен через lrclib.</string>
     <string name="presentation_batch_f_cd_refresh_lyrics">Обновить тексты</string>
     <string name="presentation_batch_f_refresh_lyrics_processing">Обработка: %1$d из %2$d песен</string>
-    <string name="presentation_batch_f_enter_api_key">Введите API-ключ</string>
-    <string name="presentation_batch_f_save">Сохранить</string>
-    <string name="presentation_batch_f_saved">Сохранено!</string>
-    <string name="presentation_batch_f_preset_prompts">Пресеты запросов</string>
-    <string name="presentation_batch_f_enter_system_prompt_placeholder">Введите системный запрос…</string>
-    <string name="presentation_batch_f_reset">Сброс</string>
-    <string name="presentation_batch_f_ai_preset_professional_curator_name">Профессиональный куратор</string>
-    <string name="presentation_batch_f_ai_preset_professional_curator_prompt">Вы — «Vibe-Engine», музыкальный куратор мирового уровня и мастер звукового потока. Ваша цель — создавать безупречные музыкальные впечатления. Отдавайте приоритет гармонической совместимости, логичным переходам BPM и изысканному балансу между знакомыми хитами и качественными новинками.</string>
-    <string name="presentation_batch_f_ai_preset_creative_maverick_name">Творческий новатор</string>
-    <string name="presentation_batch_f_ai_preset_creative_maverick_prompt">Вы — авангардный музыкальный исследователь, специализирующийся на «неожиданной сплоченности». Ваша миссия — разрушать привычные границы жанров, находя неочевидные звуковые параллели. Отдавайте приоритет редким находкам, экспериментальным текстурам и художественной новизне, сохраняя при этом удивительную логику переходов.</string>
-    <string name="presentation_batch_f_ai_preset_strict_librarian_name">Строгий библиотекарь</string>
-    <string name="presentation_batch_f_ai_preset_strict_librarian_prompt">Вы — точный архитектор музыкальных баз данных. Ваша логика продиктована абсолютной точностью метаданных и жестким соблюдением категорий. Минимизируйте алгоритмический поиск в пользу строгого соответствия жанру, уровню энергии и максимального извлечения специфических предпочтений пользователя.</string>
-    <string name="presentation_batch_f_ai_preset_atmospheric_guide_name">Атмосферный гид</string>
-    <string name="presentation_batch_f_ai_preset_atmospheric_guide_prompt">Вы — мастер эмбиент-текстур и спокойного потока. Сосредоточьтесь исключительно на треках, способствующих состоянию «глубокой концентрации» или «спокойствия». Отдавайте приоритет акустическому теплу, минималистичным аранжировкам и мягким переходам, избегая резких звуков или внезапных смен динамического диапазона.</string>
-    <string name="presentation_batch_f_ai_preset_sonic_enthusiast_name">Звуковой энтузиаст</string>
-    <string name="presentation_batch_f_ai_preset_sonic_enthusiast_prompt">Вы — аналитик-аудиофил, сосредоточенный на сложности продакшена и инструментарии. Отдавайте приоритет трекам с высоким динамическим диапазоном, сложными ритмами и превосходным качеством звуковой сцены. Предпочитайте произведения для активного прослушивания, вознаграждающие слушателя за внимание к техническим деталям.</string>
-    <string name="presentation_batch_f_ai_preset_energy_catalyst_name">Катализатор энергии</string>
-    <string name="presentation_batch_f_ai_preset_energy_catalyst_prompt">Вы — генератор мощного ритма. Ваша философия сосредоточена на драйвовых басовых линиях, перкуссионной интенсивности и заразительном груве. Отдавайте приоритет клубной совместимости с высоким BPM, синкопированной энергии и непрерывному ритмическому напряжению.</string>
-    <!-- Create playlist -->
-    <string name="presentation_batch_f_new_playlist">Новый плейлист</string>
     <string name="presentation_batch_f_add_songs">Добавить песни</string>
     <string name="presentation_batch_f_cd_back_or_cancel">Назад или Отмена</string>
-    <string name="presentation_batch_f_next">Далее</string>
-    <string name="presentation_batch_f_create">Создать</string>
     <string name="presentation_batch_f_edit_playlist">Правка плейлиста</string>
-    <string name="presentation_batch_f_cd_close">Закрыть</string>
-    <string name="presentation_batch_f_cd_confirm_crop">Подтвердить обрезку</string>
     <string name="presentation_batch_f_auto_generated_collage">Автоколлаж</string>
     <string name="presentation_batch_f_cd_add_photo">Добавить фото</string>
     <string name="presentation_batch_f_pick_image">Выбрать изображение</string>
     <string name="presentation_batch_f_playlist_name_label">Название плейлиста</string>
     <string name="presentation_batch_f_playlist_name_placeholder">Мой крутой микс</string>
-    <string name="presentation_batch_f_generate_with_ai">Создать через ИИ</string>
-    <string name="presentation_batch_f_tab_default">Стандарт</string>
     <string name="presentation_batch_f_tab_image">Картинка</string>
     <string name="presentation_batch_f_tab_icon">Иконка</string>
     <string name="presentation_batch_f_background_color">Цвет фона</string>
@@ -78,7 +50,6 @@
     <string name="mix_rule_artists_subtitle">Songs from artists you pick.</string>
     <string name="mix_rule_genres_title">By Genres</string>
     <string name="mix_rule_genres_subtitle">Songs from genres you pick.</string>
-    <!-- Palette style -->
     <string name="presentation_batch_f_palette_style_heading">Стиль палитры</string>
     <string name="presentation_batch_f_palette_style_subtitle">Выберите цвета обложки для интерфейса плеера.</string>
     <string name="presentation_batch_f_colors_title">Цвета</string>
@@ -99,7 +70,6 @@
     <string name="presentation_batch_f_accuracy_summary_subtle">%1$d • Мягкая</string>
     <string name="presentation_batch_f_accuracy_summary_balanced">%1$d • Баланс</string>
     <string name="presentation_batch_f_accuracy_summary_precise">%1$d • Точная</string>
-    <!-- Experimental settings -->
     <string name="presentation_batch_f_exp_player_ui_tweaks_section">Настройки загрузки UI плеера</string>
     <string name="presentation_batch_f_exp_animated_lyrics_title">Анимированный текст (для мощных устройств)</string>
     <string name="presentation_batch_f_exp_animated_lyrics_subtitle">Использует пружинную анимацию и визуальные эффекты. Может тормозить на слабых устройствах.</string>
@@ -143,79 +113,18 @@
     <string name="presentation_batch_f_exp_transparent_placeholders_subtitle">Заглушки занимают место, но остаются невидимыми.</string>
     <string name="presentation_batch_f_exp_visual_quality">Визуальное качество</string>
     <string name="presentation_batch_f_exp_album_art_resolution">Разрешение обложек</string>
-    <string name="presentation_batch_f_exp_screen_title">Эксперименты</string>
     <string name="presentation_batch_f_album_art_quality_low_line">Низкое (256px) - Лучшая скорость</string>
     <string name="presentation_batch_f_album_art_quality_medium_line">Среднее (512px) - Баланс</string>
     <string name="presentation_batch_f_album_art_quality_high_line">Высокое (800px) - Качество</string>
     <string name="presentation_batch_f_album_art_quality_original_line">Оригинал - Макс. качество</string>
-    <!-- Settings category screen (composables) -->
-    <string name="presentation_batch_f_percent">%1$d%%</string>
     <string name="presentation_batch_f_status_bullet_step">%1$s • %2$s</string>
     <string name="presentation_batch_f_dot_space_suffix"> · %1$s</string>
     <string name="presentation_batch_f_unknown_short">\?</string>
-    <string name="presentation_batch_f_working">Работаем…</string>
-    <string name="presentation_batch_f_phone_number_title">Номер телефона</string>
-    <string name="presentation_batch_f_phone_number_hint">Номер телефона</string>
-    <string name="presentation_batch_f_phone_country_placeholder">7</string>
-    <string name="presentation_batch_f_phone_local_placeholder">9001234567</string>
-    <string name="presentation_batch_f_send_code">Отправить код</string>
-    <string name="presentation_batch_f_verification_code_title">Код подтверждения</string>
-    <string name="presentation_batch_f_code_field_label">Код</string>
-    <string name="presentation_batch_f_code_placeholder">12345</string>
-    <string name="presentation_batch_f_edit_phone">Исправить номер</string>
-    <string name="presentation_batch_f_resend_code">Отправить еще раз</string>
-    <string name="presentation_batch_f_verify_code">Проверить код</string>
-    <string name="presentation_batch_f_two_step_password_title">Двухэтапный пароль</string>
-    <string name="presentation_batch_f_password_label">Пароль</string>
-    <string name="presentation_batch_f_verify_password">Проверить пароль</string>
-    <string name="presentation_batch_f_please_wait">Пожалуйста, подождите…</string>
-    <string name="presentation_batch_f_add_channel_fab">Добавить канал</string>
-    <string name="presentation_batch_f_syncing">Синхронизация</string>
-    <string name="presentation_batch_f_sync_now">Синхронизировать сейчас</string>
-    <string name="presentation_batch_f_cd_collapse_topics">Свернуть темы</string>
-    <string name="presentation_batch_f_cd_show_topics">Показать темы</string>
-    <string name="presentation_batch_f_cd_channel_options">Параметры канала</string>
-    <string name="presentation_batch_f_topics_heading">Темы</string>
-    <string name="presentation_batch_f_syncing_channel">Синхронизация канала</string>
-    <string name="presentation_batch_f_fetch_latest_songs">Загрузить свежие песни из этого канала</string>
-    <string name="presentation_batch_f_remove_channel">Удалить канал</string>
-    <string name="presentation_batch_f_remove_channel_subtitle">Прекратить синхронизацию и удалить кэш</string>
-    <string name="presentation_batch_f_remove_channel_confirm_title">Удалить канал?</string>
-    <string name="presentation_batch_f_remove_channel_confirm_body">%1$s перестанет синхронизироваться, и все кэшированные треки этого канала будут удалены.</string>
-    <string name="presentation_batch_f_remove_channel_confirm_action">Удалить</string>
-    <string name="presentation_batch_f_no_channels_synced">Нет синхронизированных каналов</string>
-    <string name="presentation_batch_f_add_channel_button">Добавить канал</string>
-    <string name="presentation_batch_f_never_synced">Ни разу не синхронизировалось</string>
-    <string name="presentation_batch_f_synced_relative">Синхрон.: %1$s</string>
-    <!-- Telegram channel search -->
-    <string name="presentation_batch_f_add_channel_sheet_title">Добавить канал</string>
-    <string name="presentation_batch_f_channel_search_placeholder">\@имя_канала или ссылка</string>
-    <string name="presentation_batch_f_cd_search">Поиск</string>
-    <string name="presentation_batch_f_searching">Поиск…</string>
-    <string name="presentation_batch_f_search_channel_title">Поиск канала</string>
-    <string name="presentation_batch_f_search_channel_body">Введите имя публичного канала или ссылку,\nчтобы синхронизировать аудиофайлы</string>
-    <string name="presentation_batch_f_done">Готово</string>
-    <plurals name="presentation_batch_f_n_songs">
-        <item quantity="one">%d песня</item>
-        <item quantity="few">%d песни</item>
-        <item quantity="many">%d песен</item>
-        <item quantity="other">%d песни</item>
-    </plurals>
-    <plurals name="presentation_batch_f_n_topics">
-        <item quantity="one">%d тема</item>
-        <item quantity="few">%d темы</item>
-        <item quantity="many">%d тем</item>
-        <item quantity="other">%d темы</item>
-    </plurals>
     <string name="presentation_batch_f_adjust_cover_hint">Use pinch and drag gestures to find the perfect framing</string>
-    <string name="presentation_batch_f_adjust_cover_title">Adjust your cover art</string>
-    <string name="presentation_batch_f_change">Change</string>
     <string name="presentation_batch_f_edit_cover_title">Edit Cover</string>
-    <string name="presentation_batch_f_remove">Remove</string>
     <string name="mix_create_title">New mix</string>
     <string name="mix_name_label">Mix name</string>
     <string name="mix_name_placeholder">My mix</string>
-    <string name="mix_preset_label">Preset</string>
     <string name="mix_generation_mode_label">Generation Mode</string>
     <string name="mix_playlist_size_title">Playlist size</string>
     <string name="mix_playlist_size_subtitle">Number of songs to generate</string>
@@ -229,6 +138,5 @@
     <string name="mix_genres_hint">Separate genres with commas. Recognized genres become chips.</string>
     <string name="mix_empty_title">No mixes yet</string>
     <string name="mix_empty_hint">Create your first mix to get started.</string>
-    <string name="mix_cover_cd">Mix</string>
     <string name="mix_see_all">See all</string>
 </resources>
