@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="presentation_batch_e_queue_empty">La cola está vacía.</string>
+    <string name="queue_empty_subtitle">Songs you play will appear here.</string>
     <string name="presentation_batch_e_cd_queue_actions">Acciones de la cola</string>
     <string name="presentation_batch_e_action_clear_queue">Vaciar cola</string>
     <string name="presentation_batch_e_action_save_as_playlist">Guardar como lista</string>
@@ -32,6 +33,8 @@
     <string name="presentation_batch_e_new_playlist_hint">Toca el botón \'Nueva lista\' para empezar.</string>
     <string name="presentation_batch_e_create_playlist_title">Crear lista</string>
     <string name="presentation_batch_e_create_playlist_subtitle">Elige cómo quieres crearla.</string>
+    <string name="presentation_batch_e_creation_mode_manual">Manual</string>
+    <string name="presentation_batch_e_creation_mode_manual_subtitle">Design artwork, icon, shape and pick songs yourself.</string>
     <string name="presentation_batch_e_ai_era_any">Cualquier época</string>
     <string name="presentation_batch_e_reset_presets_title">Restablecer preajustes</string>
     <string name="presentation_batch_e_reset_presets_message">Se restaurará el orden y la visibilidad predeterminados de los preajustes. ¿Continuar?</string>
