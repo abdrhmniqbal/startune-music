@@ -135,7 +135,7 @@
     <string name="presentation_batch_g_artist_info_title">À propos de l\'analyse multi-artistes</string>
     <string name="presentation_batch_g_artist_info_body">Startune Music découpe les balises d\'artistes à l\'aide de délimiteurs de caractères (/, ;, &amp;) et de délimiteurs de mots (feat., ft., vs., x). Les délimiteurs de mots sont reconnus sans tenir compte de la casse.
 
-"Extract Artists from Title" detects patterns like (feat. Artist) in song titles.
+\"Extract Artists from Title\" detects patterns like (feat. Artist) in song titles.
 
 Backslash (\) can be used to escape character delimiters.</string>
     <string name="presentation_batch_g_artist_example_arrow"> → </string>
