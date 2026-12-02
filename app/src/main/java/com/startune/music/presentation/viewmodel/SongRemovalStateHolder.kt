@@ -4,6 +4,7 @@ import android.app.Activity
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.startune.music.R
 import com.startune.music.data.model.Song
+import com.startune.music.data.playlist.UserMixRefresher
 import com.startune.music.data.preferences.PlaylistPreferencesRepository
 import com.startune.music.data.repository.MusicRepository
 import dagger.hilt.android.scopes.ViewModelScoped
@@ -17,7 +18,8 @@ class SongRemovalStateHolder @Inject constructor(
     private val musicRepository: MusicRepository,
     private val metadataEditStateHolder: MetadataEditStateHolder,
     private val playlistPreferencesRepository: PlaylistPreferencesRepository,
-    private val libraryStateHolder: LibraryStateHolder
+    private val libraryStateHolder: LibraryStateHolder,
+    private val userMixRefresher: UserMixRefresher
 ) {
     suspend fun showDeleteConfirmation(activity: Activity, song: Song): Boolean {
         return withContext(Dispatchers.Main) {
@@ -64,5 +66,6 @@ class SongRemovalStateHolder @Inject constructor(
         libraryStateHolder.removeSong(song.id)
         musicRepository.deleteById(song.id.toLong())
         playlistPreferencesRepository.removeSongFromAllPlaylists(song.id)
+        userMixRefresher.requestRefresh()
     }
 }

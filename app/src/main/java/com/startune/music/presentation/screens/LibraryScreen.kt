@@ -1682,7 +1682,10 @@ fun LibraryScreen(
                                             playerViewModel = playerViewModel,
                                             bottomBarHeight = bottomBarHeightDp,
                                             isRefreshing = isRefreshing,
-                                            onRefresh = onRefresh,
+                                            onRefresh = {
+                                                onRefresh()
+                                                playlistViewModel.refreshAllMixes()
+                                            },
                                             storageFilter = playerUiState.currentStorageFilter,
                                             onMoreOptionsClick = stableOnMoreOptionsClick
                                         )

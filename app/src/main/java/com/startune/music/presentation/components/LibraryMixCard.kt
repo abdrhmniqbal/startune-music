@@ -12,16 +12,23 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
+import androidx.compose.material.icons.rounded.Shuffle
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -44,6 +51,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.flow.map
 import com.startune.music.R
+import com.startune.music.data.model.PlaybackSource
 import com.startune.music.data.model.Playlist
 import com.startune.music.data.model.Song
 import com.startune.music.presentation.components.subcomps.EnhancedSongListItem
@@ -190,38 +198,81 @@ fun LibraryMixCard(
                 }
             }
 
-            FilledTonalButton(
+            Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(start = 10.dp, end = 10.dp, top = 6.dp, bottom = 6.dp),
-                onClick = onSeeAllClick,
-                colors = ButtonDefaults.filledTonalButtonColors(
-                    containerColor = Color.Transparent
-                ),
-                shape = AbsoluteSmoothCornerShape(
-                    cornerRadiusTL = 10.dp,
-                    cornerRadiusTR = 10.dp,
-                    smoothnessAsPercentTL = 70,
-                    smoothnessAsPercentTR = 70,
-                    cornerRadiusBL = 60.dp,
-                    cornerRadiusBR = 60.dp,
-                    smoothnessAsPercentBL = 70,
-                    smoothnessAsPercentBR = 70
-                )
+                    .padding(start = 10.dp, end = 10.dp, top = 6.dp, bottom = 10.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        text = stringResource(R.string.mix_see_all),
-                        style = MaterialTheme.typography.bodyLarge,
-                        fontWeight = FontWeight.Medium
+                FilledTonalButton(
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(40.dp),
+                    enabled = allSongs.isNotEmpty(),
+                    onClick = {
+                        if (allSongs.isNotEmpty()) {
+                            playerViewModel.playSongsShuffled(
+                                songsToPlay = allSongs,
+                                queueName = playlist.name,
+                                startAtZero = true,
+                                playbackSource = PlaybackSource.Mix(playlist.id, playlist.name)
+                            )
+                        }
+                    },
+                    contentPadding = PaddingValues(horizontal = 14.dp, vertical = 0.dp),
+                    colors = ButtonDefaults.filledTonalButtonColors(
+                        containerColor = MaterialTheme.colorScheme.secondaryContainer,
+                        contentColor = MaterialTheme.colorScheme.onSecondaryContainer
+                    ),
+                    shape = AbsoluteSmoothCornerShape(
+                        cornerRadiusTL = 10.dp,
+                        cornerRadiusTR = 10.dp,
+                        smoothnessAsPercentTL = 70,
+                        smoothnessAsPercentTR = 70,
+                        cornerRadiusBL = 22.dp,
+                        cornerRadiusBR = 10.dp,
+                        smoothnessAsPercentBL = 70,
+                        smoothnessAsPercentBR = 70
                     )
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.Shuffle,
+                        contentDescription = null,
+                        modifier = Modifier.size(18.dp)
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text(
+                        text = stringResource(R.string.shortcut_shuffle_short),
+                        style = MaterialTheme.typography.labelLarge,
+                        fontWeight = FontWeight.Medium,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+                FilledTonalIconButton(
+                    modifier = Modifier
+                        .height(40.dp)
+                        .width(52.dp),
+                    onClick = onSeeAllClick,
+                    colors = IconButtonDefaults.filledTonalIconButtonColors(
+                        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                        contentColor = MaterialTheme.colorScheme.onSurface
+                    ),
+                    shape = AbsoluteSmoothCornerShape(
+                        cornerRadiusTL = 10.dp,
+                        cornerRadiusTR = 10.dp,
+                        smoothnessAsPercentTL = 70,
+                        smoothnessAsPercentTR = 70,
+                        cornerRadiusBL = 10.dp,
+                        cornerRadiusBR = 22.dp,
+                        smoothnessAsPercentBL = 70,
+                        smoothnessAsPercentBR = 70
+                    )
+                ) {
                     Icon(
                         painter = painterResource(R.drawable.rounded_arrow_forward_24),
-                        contentDescription = null,
+                        contentDescription = stringResource(R.string.mix_see_all),
                         modifier = Modifier.size(20.dp)
                     )
                 }

@@ -591,23 +591,28 @@ private fun CreateMixFormContent(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(horizontal = 22.dp)
+                        .clip(RoundedCornerShape(28.dp))
+                        .clickable { showRuleSheet = true }
                 ) {
                     OutlinedTextField(
                         value = mixRuleTitle(selectedRule),
                         onValueChange = {},
                         readOnly = true,
+                        enabled = false,
                         label = { Text(stringResource(R.string.mix_generation_mode_label)) },
                         trailingIcon = { Icon(Icons.Rounded.ArrowDropDown, contentDescription = null) },
                         shape = RoundedCornerShape(28.dp),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clickable { showRuleSheet = true },
+                        modifier = Modifier.fillMaxWidth(),
                         colors = OutlinedTextFieldDefaults.colors(
                             focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
                             unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
                             disabledContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                            disabledTextColor = MaterialTheme.colorScheme.onSurface,
+                            disabledLabelColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                            disabledTrailingIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
                             focusedBorderColor = Color.Transparent,
-                            unfocusedBorderColor = Color.Transparent
+                            unfocusedBorderColor = Color.Transparent,
+                            disabledBorderColor = Color.Transparent
                         )
                     )
                 }

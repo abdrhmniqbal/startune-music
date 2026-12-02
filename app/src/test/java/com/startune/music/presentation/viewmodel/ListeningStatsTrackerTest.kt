@@ -3,6 +3,7 @@ package com.startune.music.presentation.viewmodel
 import android.os.SystemClock
 import com.google.common.truth.Truth.assertThat
 import com.startune.music.data.DailyMixManager
+import com.startune.music.data.playlist.UserMixRefresher
 import com.startune.music.data.database.MusicDao
 import com.startune.music.data.lastfm.LastFmScrobbleManager
 import com.startune.music.data.listenbrainz.ScrobbleManager
@@ -27,6 +28,7 @@ class ListeningStatsTrackerTest {
     private val musicDao: MusicDao = mockk(relaxed = true)
     private val lastFmScrobbleManager: LastFmScrobbleManager = mockk(relaxed = true)
     private val userPreferencesRepository: UserPreferencesRepository = mockk(relaxed = true)
+    private val userMixRefresher: UserMixRefresher = mockk(relaxed = true)
 
     @BeforeEach
     fun setUp() {
@@ -46,7 +48,8 @@ class ListeningStatsTrackerTest {
             scrobbleManager = scrobbleManager,
             musicDao = musicDao,
             lastFmScrobbleManager = lastFmScrobbleManager,
-            userPreferencesRepository = userPreferencesRepository
+            userPreferencesRepository = userPreferencesRepository,
+            userMixRefresher = userMixRefresher
         )
         val song = song(
             songId = "looped-song",
@@ -71,6 +74,9 @@ class ListeningStatsTrackerTest {
             dailyMixManager.recordPlay(song.id, listenedMs, any())
         }
         coVerify(timeout = 2_000) {
+            userMixRefresher.requestRefresh(null)
+        }
+        coVerify(timeout = 2_000) {
             playbackStatsRepository.recordPlayback(song.id, listenedMs, any())
         }
     }
@@ -83,7 +89,8 @@ class ListeningStatsTrackerTest {
             scrobbleManager = scrobbleManager,
             musicDao = musicDao,
             lastFmScrobbleManager = lastFmScrobbleManager,
-            userPreferencesRepository = userPreferencesRepository
+            userPreferencesRepository = userPreferencesRepository,
+            userMixRefresher = userMixRefresher
         )
         val song = song(songId = "song-1", durationMs = 30_000L)
         val firstChunkMs = 7_000L

@@ -113,6 +113,7 @@ import com.startune.music.R
 import com.startune.music.data.model.Song
 import com.startune.music.presentation.components.CollapsibleCommonTopBar
 import com.startune.music.presentation.components.MediaDetailHero
+import com.startune.music.presentation.components.rememberSongCollectionMenuActions
 import com.startune.music.presentation.components.MiniPlayerHeight
 import com.startune.music.presentation.components.PlaylistBottomSheet
 import com.startune.music.presentation.components.SmartImage
@@ -393,8 +394,6 @@ fun MixDetailScreen(
             )
 
             if (showPlaylistBottomSheet) {
-                val playlistUiState by playlistViewModel.uiState.collectAsStateWithLifecycle()
-
                 PlaylistBottomSheet(
                     playlistUiState = playlistUiState,
                     songs = persistentListOf(song),
@@ -403,17 +402,16 @@ fun MixDetailScreen(
                     playerViewModel = playerViewModel,
                 )
             }
-            if (showAddAllToPlaylistSheet && mixSongs.isNotEmpty()) {
-                val playlistUiState by playlistViewModel.uiState.collectAsStateWithLifecycle()
+        }
 
-                PlaylistBottomSheet(
-                    playlistUiState = playlistUiState,
-                    songs = mixSongs,
-                    onDismiss = { showAddAllToPlaylistSheet = false },
-                    bottomBarHeight = bottomBarHeightDp,
-                    playerViewModel = playerViewModel,
-                )
-            }
+        if (showAddAllToPlaylistSheet && mixSongs.isNotEmpty()) {
+            PlaylistBottomSheet(
+                playlistUiState = playlistUiState,
+                songs = mixSongs,
+                onDismiss = { showAddAllToPlaylistSheet = false },
+                bottomBarHeight = bottomBarHeightDp,
+                playerViewModel = playerViewModel,
+            )
         }
 
 
@@ -450,6 +448,21 @@ fun MixDetailScreen(
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     item(key = "mix_hero") {
+                        val mixMenuActions = rememberSongCollectionMenuActions(
+                            onAddToPlaylist = { showAddAllToPlaylistSheet = true },
+                            onPlayNext = {
+                                if (mixSongs.isNotEmpty()) {
+                                    playerViewModel.addSelectedAsNext(mixSongs)
+                                    playerViewModel.sendToast(toastPlayingNext)
+                                }
+                            },
+                            onAddToQueue = {
+                                if (mixSongs.isNotEmpty()) {
+                                    playerViewModel.addSelectedToQueue(mixSongs)
+                                    playerViewModel.sendToast(toastAddedToQueue)
+                                }
+                            }
+                        )
                         MediaDetailHero(
                             title = mixTitle,
                             metaLine = mixMetaLine,
@@ -473,7 +486,7 @@ fun MixDetailScreen(
                                     )
                                 }
                             },
-                            menuActions = persistentListOf(),
+                            menuActions = mixMenuActions,
                             enabled = mixSongs.isNotEmpty()
                         )
                     }

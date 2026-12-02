@@ -3,6 +3,7 @@
 import android.os.SystemClock
 import androidx.media3.common.C
 import com.startune.music.data.DailyMixManager
+import com.startune.music.data.playlist.UserMixRefresher
 import com.startune.music.data.database.MusicDao
 import com.startune.music.data.database.toSong
 import com.startune.music.data.preferences.DEFAULT_PLAYED_THRESHOLD_PERCENT
@@ -44,7 +45,8 @@ class ListeningStatsTracker @Inject constructor(
     private val musicDao: MusicDao,
     private val scrobbleManager: ScrobbleManager,
     private val lastFmScrobbleManager: LastFmScrobbleManager,
-    private val userPreferencesRepository: UserPreferencesRepository
+    private val userPreferencesRepository: UserPreferencesRepository,
+    private val userMixRefresher: UserMixRefresher
 ) {
     @Volatile
     private var playedThresholdPercent: Int = DEFAULT_PLAYED_THRESHOLD_PERCENT
@@ -338,6 +340,7 @@ class ListeningStatsTracker @Inject constructor(
             songDurationMs = listened,
             timestamp = timestamp
         )
+        userMixRefresher.requestRefresh()
         playbackStatsRepository.recordPlayback(
             songId = songId,
             durationMs = listened,

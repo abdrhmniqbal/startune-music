@@ -1,7 +1,9 @@
 ﻿package com.startune.music.presentation.viewmodel
 
 import com.startune.music.data.DailyMixManager
+import com.startune.music.data.model.MixRule
 import com.startune.music.data.model.Song
+import com.startune.music.data.playlist.UserMixRefresher
 import com.startune.music.data.preferences.UserPreferencesRepository
 import com.startune.music.data.repository.MusicRepository
 import kotlinx.collections.immutable.ImmutableList
@@ -48,7 +50,8 @@ object MixIds {
 class DailyMixStateHolder @Inject constructor(
     private val dailyMixManager: DailyMixManager,
     private val userPreferencesRepository: UserPreferencesRepository,
-    private val musicRepository: MusicRepository
+    private val musicRepository: MusicRepository,
+    private val userMixRefresher: UserMixRefresher
 ) {
     private var scope: CoroutineScope? = null
     private var updateJob: Job? = null
@@ -320,7 +323,12 @@ class DailyMixStateHolder @Inject constructor(
      * library (e.g. the library was still empty at the day's first check). Generating ranks the
      * whole library, so finished syncs and cold starts call this rather than [updateDailyMix].
      */
+    fun refreshFavoriteMixes() {
+        userMixRefresher.requestRefresh(setOf(MixRule.FORGOTTEN_FAVORITES))
+    }
+
     fun checkAndUpdateIfNeeded(favoriteSongIdsFlow: kotlinx.coroutines.flow.Flow<Set<String>>) {
+        userMixRefresher.requestRefresh()
         checkRequested = true
         // A check already running goes again once it finishes (e.g. to see the songs of a sync
         // that ended meanwhile), rather than a second check reading the whole library while the

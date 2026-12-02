@@ -3653,6 +3653,7 @@ class PlayerViewModel @Inject constructor(
 
     private suspend fun setFavoriteStatusEverywhere(songId: String, isFavorite: Boolean) {
         musicRepository.setFavoriteStatus(songId, isFavorite)
+        dailyMixStateHolder.refreshFavoriteMixes()
     }
 
     fun toggleFavorite() {

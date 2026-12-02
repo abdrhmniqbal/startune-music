@@ -15,6 +15,7 @@ import com.startune.music.data.model.fromPlaylistSource
 import com.startune.music.data.model.isMix
 import com.startune.music.data.playlist.M3uManager
 import com.startune.music.data.playlist.MixBuilder
+import com.startune.music.data.playlist.UserMixRefresher
 import com.startune.music.data.preferences.PlaylistPreferencesRepository
 import com.startune.music.data.repository.MusicRepository
 import com.startune.music.data.stats.PlaybackStatsRepository
@@ -75,6 +76,7 @@ class PlaylistViewModel @Inject constructor(
     private val musicRepository: MusicRepository,
     private val playbackStatsRepository: PlaybackStatsRepository,
     private val dailyMixManager: DailyMixManager,
+    private val userMixRefresher: UserMixRefresher,
     private val m3uManager: M3uManager,
     @ApplicationContext private val context: Context
 ) : ViewModel() {
@@ -109,6 +111,11 @@ class PlaylistViewModel @Inject constructor(
     init {
         loadPlaylistsAndInitialSortOption()
         observePlaylistOrderModes()
+        userMixRefresher.requestRefresh()
+    }
+
+    fun refreshAllMixes() {
+        userMixRefresher.requestRefresh()
     }
 
     private fun observePlaylistOrderModes() {
@@ -133,6 +140,31 @@ class PlaylistViewModel @Inject constructor(
                     _uiState.value.currentPlaylistSortOption
                 val sortedPlaylists = sortPlaylistsList(playlists, currentSortOption)
                 _uiState.update { it.copy(playlists = sortedPlaylists.toImmutableList()) }
+
+                val openPlaylist = _uiState.value.currentPlaylistDetails
+                if (openPlaylist != null && openPlaylist.isMix) {
+                    val updatedOpenMix = playlists.find { it.id == openPlaylist.id }
+                    if (updatedOpenMix != null && updatedOpenMix.songIds != openPlaylist.songIds) {
+                        val orderMode = _uiState.value.playlistOrderModes[updatedOpenMix.id]
+                            ?: PlaylistSongsOrderMode.Manual
+                        val songsList = withContext(Dispatchers.IO) {
+                            musicRepository.getSongsByIds(updatedOpenMix.songIds).first()
+                        }
+                        val orderedSongs = when (orderMode) {
+                            is PlaylistSongsOrderMode.Sorted -> withContext(Dispatchers.Default) {
+                                applySortToSongs(songsList, orderMode.option)
+                            }
+                            PlaylistSongsOrderMode.Manual -> songsList
+                        }
+                        _uiState.update { state ->
+                            if (state.currentPlaylistDetails?.id != updatedOpenMix.id) state
+                            else state.copy(
+                                currentPlaylistDetails = updatedOpenMix,
+                                currentPlaylistSongs = orderedSongs
+                            )
+                        }
+                    }
+                }
             }
         }
         viewModelScope.launch {
@@ -463,26 +495,8 @@ class PlaylistViewModel @Inject constructor(
         )
     }
 
-    private suspend fun refreshMixIfNeeded(playlist: Playlist): Playlist {
-        val mixRule = MixRule.fromPlaylistSource(playlist.source) ?: return playlist
-        val excludedIds = playlistPreferencesRepository.getMixRemovedSongIds(playlist.id)
-        val limit = (playlist.mixSongCount ?: 60) + excludedIds.size
-        val refreshedSongIds = buildMixSongIds(
-            rule = mixRule,
-            limit = limit,
-            artistIds = playlist.mixArtistIds ?: emptyList(),
-            genres = playlist.mixGenres ?: emptyList()
-        ).filterNot { it in excludedIds }.take(limit - excludedIds.size)
-
-        if (refreshedSongIds == playlist.songIds) return playlist
-
-        val refreshedPlaylist = playlist.copy(
-            songIds = refreshedSongIds,
-            lastModified = System.currentTimeMillis()
-        )
-        playlistPreferencesRepository.updatePlaylist(refreshedPlaylist)
-        return refreshedPlaylist
-    }
+    private suspend fun refreshMixIfNeeded(playlist: Playlist): Playlist =
+        userMixRefresher.refreshMixIfNeeded(playlist)
 
 
     suspend fun saveCoverImageToInternalStorage(
