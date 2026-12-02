@@ -22,7 +22,7 @@
     <string name="presentation_batch_e_cd_remove_from_playlist">Retirer de la playlist</string>
     <string name="presentation_batch_e_more_options_for_song">Plus d\'options pour %1$s</string>
     <plurals name="presentation_batch_e_queue_tracks_lined_up">
-        <item quantity="one">1 titre en attente.</item>
+        <item quantity="one">%d titre en attente.</item>
         <item quantity="other">%d titres en attente.</item>
     </plurals>
     <plurals name="presentation_batch_e_n_songs_selected">
