@@ -111,8 +111,8 @@ fun GenreCategoriesGrid(
                 top = 8.dp,
                 bottom = 30.dp + resolveNavBarOccupiedHeight(systemNavBarHeight, navBarCompactMode) + MiniPlayerHeight
             ),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-            horizontalArrangement = Arrangement.spacedBy(12.dp)
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             items(genres, key = { it.id }) { genre ->
                 val genreSelectionIndex = selectedGenres.indexOfFirst { it.id == genre.id }
@@ -147,7 +147,7 @@ fun GenreCategoriesGrid(
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun GenreCard(
+internal fun GenreCard(
     genre: Genre,
     customIcons: Map<String, Int>,
     onClick: () -> Unit,
@@ -175,7 +175,7 @@ private fun GenreCard(
     val shape = remember(genre.id) { randomizedGenreCardShape(genre.id) }
 
     val cardModifier = if (isGridView) {
-        Modifier.aspectRatio(1.2f)
+        Modifier.aspectRatio(1.6f)
     } else {
         Modifier.fillMaxWidth().height(100.dp)
     }
@@ -236,26 +236,20 @@ private fun GenreCard(
                     .padding(start = titleStartPadding, top = 14.dp, end = titleEndPadding),
                 verticalArrangement = Arrangement.spacedBy(0.dp)
             ) {
-                Text(
+                AutoScrollingText(
                     text = titlePresentation.firstLine,
-                    style = titlePresentation.style,
-                    color = onBackgroundColor,
-                    softWrap = false,
-                    minLines = 1,
-                    maxLines = 1,
-                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                    style = titlePresentation.style.copy(color = onBackgroundColor),
+                    gradientEdgeColor = backgroundColor,
+                    gradientWidth = 16.dp,
                     modifier = Modifier.fillMaxWidth()
                 )
 
                 titlePresentation.secondLine?.let { secondLine ->
-                    Text(
+                    AutoScrollingText(
                         text = secondLine,
-                        style = titlePresentation.style,
-                        color = onBackgroundColor,
-                        softWrap = false,
-                        minLines = 1,
-                        maxLines = 1,
-                        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                        style = titlePresentation.style.copy(color = onBackgroundColor),
+                        gradientEdgeColor = backgroundColor,
+                        gradientWidth = 16.dp,
                         modifier = Modifier.fillMaxWidth(titlePresentation.secondLineWidthFraction)
                     )
                 }
@@ -312,19 +306,23 @@ private fun GenreCard(
     }
 }
 
+private val GENRE_CARD_FULL_ROUNDED = 32.dp
+private val GENRE_CARD_LESS_ROUNDED = 10.dp
+
 /**
- * One random corner radius per corner, between slightly rounded and very
- * rounded, so every genre card has its own outline like the design
- * reference. Seeded from the genre id, so a genre keeps the same shape
- * across recompositions, scrolling and restarts instead of reshuffling.
+ * Randomly assigns each corner one of two presets — full rounded (32.dp) or
+ * less rounded (10.dp) — excluding the uniform all-small (0b0000) and
+ * all-large (0b1111) combinations so every card keeps a distinct asymmetric
+ * silhouette. Seeded from [genreId] for stability across recompositions.
  */
-private fun randomizedGenreCardShape(genreId: String): RoundedCornerShape {
-    val random = Random(genreId.hashCode())
-    fun corner(): Dp = random.nextInt(8, 29).dp
+internal fun randomizedGenreCardShape(genreId: String): RoundedCornerShape {
+    val mask = Random(genreId.hashCode()).nextInt(1, 15)
+    fun corner(bit: Int): Dp =
+        if ((mask and (1 shl bit)) != 0) GENRE_CARD_FULL_ROUNDED else GENRE_CARD_LESS_ROUNDED
     return RoundedCornerShape(
-        topStart = corner(),
-        topEnd = corner(),
-        bottomEnd = corner(),
-        bottomStart = corner()
+        topStart = corner(0),
+        topEnd = corner(1),
+        bottomEnd = corner(2),
+        bottomStart = corner(3)
     )
 }

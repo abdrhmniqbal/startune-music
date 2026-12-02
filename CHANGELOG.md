@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- Genre cards now use two asymmetric corner presets and wider 1.6f cards, with long titles scrolling instead of ellipsizing.
+
 ## [2.0.2-beta] - 2026-12-02
 
 - Fixed the Hindi and Portuguese queue plurals that hardcoded '1' instead of using the track count, which failed lint because those languages treat 0 as singular.
