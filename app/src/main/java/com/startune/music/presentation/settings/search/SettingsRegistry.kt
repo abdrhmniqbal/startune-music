@@ -231,6 +231,18 @@ object SettingsRegistry {
                 onToggle = { viewModel, checked -> viewModel.setExternalArtistImagesEnabled(checked) }
             ),
             SettingSpec(
+                id = "library_external_artist_bios",
+                itemKey = "item_library_external_artist_bios",
+                titleRes = R.string.setcat_external_artist_bios_title,
+                subtitleRes = R.string.setcat_external_artist_bios_subtitle,
+                category = SettingsCategory.LIBRARY,
+                subscreenRoute = Screen.SettingsCategory.createRoute("library"),
+                type = SettingType.SWITCH,
+                keywordsStatic = listOf("lastfm", "last.fm", "artist bio", "biography", "about artist"),
+                getValue = { it.externalArtistBiosEnabled },
+                onToggle = { viewModel, checked -> viewModel.setExternalArtistBiosEnabled(checked) }
+            ),
+            SettingSpec(
                 id = "library_lyrics_source_priority",
                 itemKey = "item_library_lyrics_source_priority",
                 titleRes = R.string.setcat_lyrics_source_priority_label,

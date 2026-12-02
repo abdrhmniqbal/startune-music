@@ -384,6 +384,12 @@ fun SetupScreen(
                             navigateToPage(pagerState.currentPage + 1)
                         }
                     )
+                    SetupPage.OnlineServices -> OnlineServicesPage(
+                        uiState = uiState,
+                        onExternalLyricsChanged = setupViewModel::setExternalLyricsEnabled,
+                        onExternalArtistImagesChanged = setupViewModel::setExternalArtistImagesEnabled,
+                        onExternalArtistBiosChanged = setupViewModel::setExternalArtistBiosEnabled,
+                    )
                     SetupPage.Finish -> FinishPage()
                 }
             }
@@ -539,6 +545,7 @@ sealed class SetupPage {
     object NotificationsPermission : SetupPage()
     object AlarmsPermission : SetupPage()
     object BatteryOptimization : SetupPage()
+    object OnlineServices : SetupPage()
     object Finish : SetupPage()
 }
 
@@ -560,6 +567,7 @@ private fun buildSetupPages(sdkInt: Int): List<SetupPage> {
     }
 
     pages += SetupPage.BatteryOptimization
+    pages += SetupPage.OnlineServices
     pages += SetupPage.Finish
     return pages
 }
@@ -1046,6 +1054,112 @@ fun BackupRestorePage(
             enabled = !uiState.isRestoringBackup
         ) {
             Text(stringResource(R.string.skip_not_now), maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+    }
+}
+
+@Composable
+fun OnlineServicesPage(
+    uiState: SetupUiState,
+    onExternalLyricsChanged: (Boolean) -> Unit,
+    onExternalArtistImagesChanged: (Boolean) -> Unit,
+    onExternalArtistBiosChanged: (Boolean) -> Unit,
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = 24.dp, vertical = 24.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(16.dp)
+    ) {
+        Spacer(modifier = Modifier.height(8.dp))
+        Text(
+            text = stringResource(R.string.setcat_online_services),
+            style = MaterialTheme.typography.headlineMedium,
+            fontWeight = FontWeight.Bold,
+            textAlign = TextAlign.Center
+        )
+        Text(
+            text = stringResource(R.string.setup_online_services_description),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center
+        )
+        Spacer(modifier = Modifier.height(4.dp))
+
+        OnlineServiceToggleCard(
+            iconRes = R.drawable.rounded_lyrics_24,
+            title = stringResource(R.string.setcat_external_lyrics_title),
+            subtitle = stringResource(R.string.setcat_external_lyrics_subtitle),
+            checked = uiState.externalLyricsEnabled,
+            onCheckedChange = onExternalLyricsChanged
+        )
+        OnlineServiceToggleCard(
+            iconRes = R.drawable.rounded_artist_24,
+            title = stringResource(R.string.setcat_external_artist_images_title),
+            subtitle = stringResource(R.string.setcat_external_artist_images_subtitle),
+            checked = uiState.externalArtistImagesEnabled,
+            onCheckedChange = onExternalArtistImagesChanged
+        )
+        OnlineServiceToggleCard(
+            iconRes = R.drawable.rounded_person_24,
+            title = stringResource(R.string.setcat_external_artist_bios_title),
+            subtitle = stringResource(R.string.setcat_external_artist_bios_subtitle),
+            checked = uiState.externalArtistBiosEnabled,
+            onCheckedChange = onExternalArtistBiosChanged
+        )
+        Spacer(modifier = Modifier.height(8.dp))
+    }
+}
+
+@Composable
+private fun OnlineServiceToggleCard(
+    iconRes: Int,
+    title: String,
+    subtitle: String,
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit,
+) {
+    Surface(
+        onClick = { onCheckedChange(!checked) },
+        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+        shape = RoundedCornerShape(22.dp),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(14.dp)
+        ) {
+            Icon(
+                painter = painterResource(iconRes),
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.secondary,
+                modifier = Modifier.size(24.dp)
+            )
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(2.dp)
+            ) {
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+                Text(
+                    text = subtitle,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+            Switch(
+                checked = checked,
+                onCheckedChange = onCheckedChange
+            )
         }
     }
 }

@@ -129,6 +129,7 @@ data class SettingsUiState(
     val lyricsDuetLayoutEnabled: Boolean = DEFAULT_LYRICS_DUET_LAYOUT_ENABLED,
     val showLyricsBackgroundVocals: Boolean = DEFAULT_SHOW_LYRICS_BACKGROUND_VOCALS,
     val externalArtistImagesEnabled: Boolean = false,
+    val externalArtistBiosEnabled: Boolean = false,
     val blockedDirectories: Set<String> = emptySet(),
     val fullPlayerLoadingTweaks: FullPlayerLoadingTweaks = FullPlayerLoadingTweaks(),
     val showPlayerFileInfo: Boolean = true,
@@ -612,6 +613,12 @@ class SettingsViewModel @Inject constructor(
         viewModelScope.launch {
             userPreferencesRepository.externalArtistImagesEnabledFlow.collect { enabled ->
                 _uiState.update { it.copy(externalArtistImagesEnabled = enabled) }
+            }
+        }
+
+        viewModelScope.launch {
+            userPreferencesRepository.externalArtistBiosEnabledFlow.collect { enabled ->
+                _uiState.update { it.copy(externalArtistBiosEnabled = enabled) }
             }
         }
 
@@ -1125,6 +1132,12 @@ class SettingsViewModel @Inject constructor(
     fun setExternalArtistImagesEnabled(enabled: Boolean) {
         viewModelScope.launch {
             userPreferencesRepository.setExternalArtistImagesEnabled(enabled)
+        }
+    }
+
+    fun setExternalArtistBiosEnabled(enabled: Boolean) {
+        viewModelScope.launch {
+            userPreferencesRepository.setExternalArtistBiosEnabled(enabled)
         }
     }
 

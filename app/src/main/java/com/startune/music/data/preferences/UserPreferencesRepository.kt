@@ -287,6 +287,7 @@ constructor(
         val AUTO_SCAN_ON_LAUNCH = booleanPreferencesKey("auto_scan_on_launch")
         val EXTERNAL_LYRICS_ENABLED = booleanPreferencesKey("external_lyrics_enabled")
         val EXTERNAL_ARTIST_IMAGES_ENABLED = booleanPreferencesKey("external_artist_images_enabled")
+        val EXTERNAL_ARTIST_BIOS_ENABLED = booleanPreferencesKey("external_artist_bios_enabled")
         val USE_FOLDER_ALBUM_ART = booleanPreferencesKey("use_folder_album_art")
         val FOLDER_ALBUM_ART_CACHE_STATE = booleanPreferencesKey("folder_album_art_cache_state")
 
@@ -930,6 +931,17 @@ constructor(
     suspend fun setExternalArtistImagesEnabled(enabled: Boolean) {
         dataStore.edit { preferences ->
             preferences[PreferencesKeys.EXTERNAL_ARTIST_IMAGES_ENABLED] = enabled
+        }
+    }
+
+    val externalArtistBiosEnabledFlow: Flow<Boolean> =
+            dataStore.data.map { preferences ->
+                preferences[PreferencesKeys.EXTERNAL_ARTIST_BIOS_ENABLED] ?: false
+            }.distinctUntilChanged()
+
+    suspend fun setExternalArtistBiosEnabled(enabled: Boolean) {
+        dataStore.edit { preferences ->
+            preferences[PreferencesKeys.EXTERNAL_ARTIST_BIOS_ENABLED] = enabled
         }
     }
 

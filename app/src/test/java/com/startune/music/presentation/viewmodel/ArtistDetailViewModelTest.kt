@@ -50,8 +50,11 @@ class ArtistDetailViewModelTest {
         coEvery { getEffectiveArtistImageUrl(any(), any()) } returns null
     }
 
+    private val externalArtistBiosEnabled = MutableStateFlow(false)
+
     private val userPreferencesRepository = mockk<UserPreferencesRepository> {
         every { groupLocalAlbumsByTitleFlow } returns groupLocalAlbumsByTitle
+        every { externalArtistBiosEnabledFlow } returns externalArtistBiosEnabled
     }
 
     private val lastFmRepository = mockk<LastFmRepository>(relaxed = true)

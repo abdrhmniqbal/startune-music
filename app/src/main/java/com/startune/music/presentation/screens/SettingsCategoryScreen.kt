@@ -731,6 +731,14 @@ fun SettingsCategoryScreen(
                                     leadingIcon = { Icon(painterResource(R.drawable.rounded_artist_24), null, tint = MaterialTheme.colorScheme.secondary) },
                                     modifier = Modifier.settingHighlight("item_library_external_artist_images", highlightKey)
                                 )
+                                SwitchSettingItem(
+                                    title = stringResource(R.string.setcat_external_artist_bios_title),
+                                    subtitle = stringResource(R.string.setcat_external_artist_bios_subtitle),
+                                    checked = uiState.externalArtistBiosEnabled,
+                                    onCheckedChange = { settingsViewModel.setExternalArtistBiosEnabled(it) },
+                                    leadingIcon = { Icon(painterResource(R.drawable.rounded_person_24), null, tint = MaterialTheme.colorScheme.secondary) },
+                                    modifier = Modifier.settingHighlight("item_library_external_artist_bios", highlightKey)
+                                )
                             }
 
                             SettingsSubsection(

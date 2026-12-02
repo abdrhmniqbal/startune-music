@@ -48,7 +48,10 @@ data class SetupUiState(
     val isInspectingBackup: Boolean = false,
     val isRestoringBackup: Boolean = false,
     val restorePlan: RestorePlan? = null,
-    val backupTransferProgress: BackupTransferProgressUpdate? = null
+    val backupTransferProgress: BackupTransferProgressUpdate? = null,
+    val externalLyricsEnabled: Boolean = false,
+    val externalArtistImagesEnabled: Boolean = false,
+    val externalArtistBiosEnabled: Boolean = false
 ) {
     val allPermissionsGranted: Boolean
         get() {
@@ -127,6 +130,42 @@ class SetupViewModel @Inject constructor(
             userPreferencesRepository.allowedDirectoriesFlow.collect { allowed ->
                 _uiState.update { it.copy(allowedDirectories = allowed) }
             }
+        }
+
+        viewModelScope.launch {
+            userPreferencesRepository.externalLyricsEnabledFlow.collect { enabled ->
+                _uiState.update { it.copy(externalLyricsEnabled = enabled) }
+            }
+        }
+
+        viewModelScope.launch {
+            userPreferencesRepository.externalArtistImagesEnabledFlow.collect { enabled ->
+                _uiState.update { it.copy(externalArtistImagesEnabled = enabled) }
+            }
+        }
+
+        viewModelScope.launch {
+            userPreferencesRepository.externalArtistBiosEnabledFlow.collect { enabled ->
+                _uiState.update { it.copy(externalArtistBiosEnabled = enabled) }
+            }
+        }
+    }
+
+    fun setExternalLyricsEnabled(enabled: Boolean) {
+        viewModelScope.launch {
+            userPreferencesRepository.setExternalLyricsEnabled(enabled)
+        }
+    }
+
+    fun setExternalArtistImagesEnabled(enabled: Boolean) {
+        viewModelScope.launch {
+            userPreferencesRepository.setExternalArtistImagesEnabled(enabled)
+        }
+    }
+
+    fun setExternalArtistBiosEnabled(enabled: Boolean) {
+        viewModelScope.launch {
+            userPreferencesRepository.setExternalArtistBiosEnabled(enabled)
         }
     }
     
