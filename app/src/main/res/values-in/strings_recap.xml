@@ -1,10 +1,26 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources xmlns:ns0="http://schemas.android.com/tools">
-    <string name="recap_card_title">Rekap %1$d Kamu</string>
+    <string name="recap_card_title" ns0:ignore="PluralsCandidate">Rekap %1$d Kamu</string>
     <string name="recap_card_title_so_far">%1$d Kamu Sejauh Ini</string>
     <string name="recap_card_subtitle">Kenang lagi tahun musikmu</string>
     <string name="recap_card_subtitle_so_far">Lihat bagaimana tahun musikmu terbentuk</string>
-    <string name="recap_home_card_title">Rekap %1$d kamu sudah tiba</string>
+    <string name="recap_card_title_month">Your %1$s Recap</string>
+    <string name="recap_card_title_month_so_far">Your %1$s so far</string>
+    <string name="recap_card_subtitle_month">Relive your month in music</string>
+    <string name="recap_card_subtitle_month_so_far">See how your month in music is shaping up</string>
+    <string name="recap_card_title_week">Your Week Recap</string>
+    <string name="recap_card_title_week_so_far">Your week so far</string>
+    <string name="recap_card_subtitle_week">Relive your week in music</string>
+    <string name="recap_card_subtitle_week_so_far">See how your week in music is shaping up</string>
+    <string name="recap_card_title_day">Your Day Recap</string>
+    <string name="recap_card_title_day_so_far">Your day so far</string>
+    <string name="recap_card_subtitle_day">Relive your day in music</string>
+    <string name="recap_card_subtitle_day_so_far">See how your day in music is shaping up</string>
+    <string name="recap_card_title_all">Your All-Time Recap</string>
+    <string name="recap_card_title_all_so_far">Your all-time listening so far</string>
+    <string name="recap_card_subtitle_all">Relive all your music</string>
+    <string name="recap_card_subtitle_all_so_far">See how your all-time listening is shaping up</string>
+    <string name="recap_home_card_title" ns0:ignore="PluralsCandidate">Rekap %1$d kamu sudah tiba</string>
     <string name="recap_home_card_subtitle">Kenang lagi lagu, artis, dan momen yang mewarnai tahunmu.</string>
     <string name="recap_home_card_open">Buka rekap</string>
     <string name="recap_cd_close">Tutup rekap</string>
@@ -13,12 +29,31 @@
     <string name="recap_action_previous_slide">Slide sebelumnya</string>
     <string name="recap_not_enough_title">Belum cukup banyak mendengarkan</string>
     <string name="recap_not_enough_subtitle">Terus putar musik dan rekap %1$s kamu akan terisi.</string>
+    <string name="recap_period_week">week</string>
+    <string name="recap_period_day">day</string>
+    <string name="recap_period_all">all-time</string>
     <string name="recap_intro_kicker">Rekap Startune</string>
     <string name="recap_intro_title">Tahunmu dalam musik</string>
     <string name="recap_intro_title_so_far">Tahunmu sejauh ini</string>
+    <string name="recap_intro_title_month">Your month in music</string>
+    <string name="recap_intro_title_month_so_far">Your month so far</string>
+    <string name="recap_intro_title_week">Your week in music</string>
+    <string name="recap_intro_title_day">Today in music</string>
+    <string name="recap_intro_title_all">All time in music</string>
     <string name="recap_intro_subtitle">Kilas balik lagu, artis, dan momen yang menjadi soundtrack tahunmu.</string>
+    <string name="recap_intro_subtitle_month">A look back at the songs, artists and moments that soundtracked your month.</string>
+    <string name="recap_intro_subtitle_week">A look back at the songs, artists and moments that soundtracked your week.</string>
+    <string name="recap_intro_subtitle_day">A look back at the songs, artists and moments that soundtracked your day.</string>
+    <string name="recap_intro_subtitle_all">A look back at the songs, artists and moments that soundtracked it all.</string>
+    <string name="recap_intro_hero_week">Week %1$d</string>
+    <string name="recap_intro_hero_day">Today</string>
+    <string name="recap_intro_hero_all">All time</string>
     <string name="recap_tap_hint">Ketuk untuk lanjut</string>
-    <string name="recap_minutes_kicker">Pada %1$d kamu mendengarkan selama</string>
+    <string name="recap_minutes_kicker" ns0:ignore="PluralsCandidate">Pada %1$d kamu mendengarkan selama</string>
+    <string name="recap_minutes_kicker_month">In %1$s you listened for</string>
+    <string name="recap_minutes_kicker_week">This week you listened for</string>
+    <string name="recap_minutes_kicker_day">Today you listened for</string>
+    <string name="recap_minutes_kicker_all">All time you listened for</string>
     <plurals name="recap_minutes_unit" ns0:ignore="ImpliedQuantity">
         <item quantity="other">menit</item>
     </plurals>
@@ -51,6 +86,9 @@
     <string name="recap_dedication_longest_session">Sesi terlama</string>
     <string name="recap_dedication_biggest_day">Hari tersibuk</string>
     <string name="recap_dedication_first_song">Lagu pertama tahun ini</string>
+    <string name="recap_dedication_first_song_month">First song of the month</string>
+    <string name="recap_dedication_first_song_week">First song of the week</string>
+    <string name="recap_dedication_first_song_all">First song ever</string>
     <string name="recap_genres_kicker">Genre teratasmu</string>
     <string name="recap_genres_share">%1$s dari waktu dengarmu</string>
     <string name="recap_decade_kicker">Eramu</string>
@@ -68,14 +106,33 @@
         <item quantity="other">Kamu memutar %d lagu berbeda</item>
     </plurals>
     <string name="recap_summary_kicker">Sekilas tahunmu</string>
+    <string name="recap_summary_kicker_month">Your month at a glance</string>
+    <string name="recap_summary_kicker_week">Your week at a glance</string>
+    <string name="recap_summary_kicker_day">Your day at a glance</string>
+    <string name="recap_summary_kicker_all">All time at a glance</string>
     <string name="recap_summary_title">%1$d-ku dalam musik</string>
     <string name="recap_summary_title_so_far">%1$d-ku sejauh ini</string>
+    <string name="recap_summary_title_month">My %1$s in music</string>
+    <string name="recap_summary_title_month_so_far">My %1$s so far</string>
+    <string name="recap_summary_title_week">My week in music</string>
+    <string name="recap_summary_title_week_so_far">My week so far</string>
     <string name="recap_summary_minutes">Menit didengarkan</string>
+    <string name="recap_summary_top_artists">Top artists</string>
+    <string name="recap_summary_top_songs">Top songs</string>
     <string name="recap_summary_top_genre">Genre teratas</string>
+    <string name="recap_summary_footer">STARTUNE MUSIC</string>
     <string name="recap_share_chooser_title">Bagikan rekapmu</string>
     <string name="recap_share_text">%1$d-ku dalam musik, dibuat dengan Startune Music</string>
+    <string name="recap_share_text_month">My %1$s in music, made with Startune Music</string>
+    <string name="recap_share_text_week">My week in music, made with Startune Music</string>
+    <string name="recap_share_text_day">Today in music, made with Startune Music</string>
+    <string name="recap_share_text_all">All time in music, made with Startune Music</string>
     <string name="recap_share_failed">Gagal membuat gambar rekap</string>
     <string name="recap_play_top_songs">Putar lagu teratas</string>
     <string name="recap_top_songs_queue_name">Lagu teratas %1$d</string>
+    <string name="recap_top_songs_queue_name_month">Top songs of %1$s</string>
+    <string name="recap_top_songs_queue_name_week">Top songs of the week</string>
+    <string name="recap_top_songs_queue_name_day">Top songs of today</string>
+    <string name="recap_top_songs_queue_name_all">Top songs of all time</string>
     <string name="recap_replay">Tonton lagi</string>
 </resources>
