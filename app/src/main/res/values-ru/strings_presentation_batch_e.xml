@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="presentation_batch_e_queue_empty">Очередь пуста.</string>
+    <string name="queue_empty_subtitle">Songs you play will appear here.</string>
     <string name="presentation_batch_e_cd_queue_actions">Действия с очередью</string>
     <string name="presentation_batch_e_action_clear_queue">Очистить очередь</string>
     <string name="presentation_batch_e_action_save_as_playlist">Сохранить как плейлист</string>
@@ -36,6 +37,8 @@
     <string name="presentation_batch_e_new_playlist_hint">Нажмите кнопку «Новый плейлист», чтобы начать.</string>
     <string name="presentation_batch_e_create_playlist_title">Создать плейлист</string>
     <string name="presentation_batch_e_create_playlist_subtitle">Выберите способ создания.</string>
+    <string name="presentation_batch_e_creation_mode_manual">Manual</string>
+    <string name="presentation_batch_e_creation_mode_manual_subtitle">Design artwork, icon, shape and pick songs yourself.</string>
     <string name="presentation_batch_e_ai_era_any">Любая эпоха</string>
     <string name="presentation_batch_e_reset_presets_title">Сбросить пресеты</string>
     <string name="presentation_batch_e_reset_presets_message">Это восстановит стандартный порядок и видимость пресетов. Продолжить?</string>
