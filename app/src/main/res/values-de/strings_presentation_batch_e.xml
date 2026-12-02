@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="presentation_batch_e_queue_empty">Queue ist leer.</string>
+    <string name="queue_empty_subtitle">Songs you play will appear here.</string>
     <string name="presentation_batch_e_cd_queue_actions">Queue-Aktionen</string>
     <string name="presentation_batch_e_action_clear_queue">Queue leeren</string>
     <string name="presentation_batch_e_action_save_as_playlist">Als Playlist speichern</string>
@@ -32,6 +33,8 @@
     <string name="presentation_batch_e_new_playlist_hint">\"Neue Playlist\" antippen, um zu beginnen.</string>
     <string name="presentation_batch_e_create_playlist_title">Playlist erstellen</string>
     <string name="presentation_batch_e_create_playlist_subtitle">Wie soll die Playlist erstellt werden?</string>
+    <string name="presentation_batch_e_creation_mode_manual">Manual</string>
+    <string name="presentation_batch_e_creation_mode_manual_subtitle">Design artwork, icon, shape and pick songs yourself.</string>
     <string name="presentation_batch_e_ai_era_any">Beliebige Ära</string>
     <string name="presentation_batch_e_reset_presets_title">Presets zurücksetzen</string>
     <string name="presentation_batch_e_reset_presets_message">Reihenfolge und Sichtbarkeit der Presets zurücksetzen?</string>
