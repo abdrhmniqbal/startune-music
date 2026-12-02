@@ -119,7 +119,7 @@
     <string name="presentation_batch_f_album_art_quality_original_line">Originale - Qualité maximale</string>
     <string name="presentation_batch_f_status_bullet_step">%1$s • %2$s</string>
     <string name="presentation_batch_f_dot_space_suffix"> · %1$s</string>
-    <string name="presentation_batch_f_unknown_short">?</string>
+    <string name="presentation_batch_f_unknown_short">\?</string>
     <string name="presentation_batch_f_adjust_cover_hint">Pincez et faites glisser pour trouver le cadrage idéal</string>
     <string name="presentation_batch_f_edit_cover_title">Modifier la pochette</string>
     <string name="mix_create_title">Nouveau mix</string>
