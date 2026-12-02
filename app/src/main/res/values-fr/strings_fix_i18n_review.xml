@@ -10,7 +10,6 @@
     <string name="collage_pattern_sunny_bloom">Éclosion ensoleillée</string>
     <string name="collage_pattern_pixel_cookie">Biscuit pixel</string>
     <string name="collage_pattern_heart_garden">Jardin de cœurs</string>
-
     <plurals name="cloud_download_selected_started">
         <item quantity="one">Préparation de %1$d piste cloud pour la lecture hors ligne</item>
         <item quantity="other">Préparation de %1$d pistes cloud pour la lecture hors ligne</item>
