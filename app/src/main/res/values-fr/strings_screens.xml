@@ -173,6 +173,12 @@
     <string name="screen_about">À propos</string>
     <string name="about_maintainer_title">Mainteneur</string>
     <string name="about_maintainer_subtitle">La personne derrière Startune Music.</string>
+    <string name="about_contributor_title">Contributors</string>
+    <string name="about_contributor_subtitle">Community members who contribute code and translations.</string>
+    <string name="about_role_contributor">Contributor</string>
+    <string name="about_role_translator">Translator</string>
+    <string name="about_role_contributor_and_translator">Contributor and Translator</string>
+    <string name="cd_open_profile">Open profile</string>
     <string name="about_signal_open_source">Open source</string>
     <string name="about_signal_community_first">Communauté d\'abord</string>
     <string name="about_signal_material3">Material 3 Expressive</string>
