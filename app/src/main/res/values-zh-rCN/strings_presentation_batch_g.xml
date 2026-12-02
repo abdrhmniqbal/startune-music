@@ -84,6 +84,7 @@
     <string name="device_capabilities_storage_title">本地音乐存储</string>
     <string name="device_capabilities_storage_music_count">%1$d 首本地歌曲</string>
     <string name="device_capabilities_storage_music_footprint">音乐占用空间</string>
+    <string name="device_capabilities_storage_app_data">App Data</string>
     <string name="device_capabilities_storage_less_than_one_percent">&lt;1%</string>
     <string name="device_capabilities_storage_cloud_count">%1$d 首云端歌曲</string>
     <string name="device_capabilities_storage_unavailable_count">%1$d 个文件无法读取</string>
@@ -127,7 +128,10 @@
     <string name="presentation_batch_g_artist_cd_configure">配置</string>
     <string name="presentation_batch_g_artist_extract_from_title">从标题提取艺术家</string>
     <string name="presentation_batch_g_artist_extract_from_title_sub">检测歌曲标题中的 feat.、ft.、with</string>
+    <string name="presentation_batch_g_genre_item_split_symbols">Genre Split Symbols</string>
     <string name="presentation_batch_g_artist_section_library_org">媒体库组织</string>
+    <string name="presentation_batch_g_artist_case_sensitive">Case-sensitive artists</string>
+    <string name="presentation_batch_g_artist_case_sensitive_sub">Artists that differ only by letter case stay separate</string>
     <string name="presentation_batch_g_artist_info_title">关于多艺术家解析</string>
     <string name="presentation_batch_g_artist_info_body">Startune Music 会使用字符分隔符（/、;、&amp;）和单词分隔符（feat.、ft.、vs.、x）拆分艺术家标签。单词分隔符匹配时不区分大小写。
 
@@ -170,6 +174,7 @@
     <string name="presentation_batch_g_selection_n_songs">已选择歌曲</string>
     <string name="presentation_batch_g_selection_cd_share">分享所选内容</string>
     <string name="presentation_batch_g_selection_cd_like">收藏所选内容</string>
+    <string name="selection_select_between">Select all between selected tracks</string>
     <string name="presentation_batch_g_selection_deselect">取消选择</string>
     <string name="presentation_batch_g_selection_cd_more">更多选项</string>
     <string name="presentation_batch_g_selection_overflow_count">+%1$d</string>
@@ -183,6 +188,26 @@
     <string name="presentation_batch_g_lyrics_offset_zero">0s</string>
     <string name="presentation_batch_g_lyrics_offset_seconds_fmt">%1$+.1fs</string>
     <string name="presentation_batch_g_changelog_title">更新日志</string>
+    <string name="presentation_batch_g_changelog_error">Couldn\'t load the changelog. Check your connection and try again.</string>
+    <string name="presentation_batch_g_changelog_empty">No releases yet.</string>
+    <string name="presentation_batch_g_changelog_no_release_notes">No release notes for this version.</string>
+    <string name="presentation_batch_g_changelog_prerelease">Pre-release</string>
+    <string name="update_notification_title">Startune Music update available</string>
+    <string name="update_notification_body">Version %1$s is available (you have %2$s).</string>
+    <string name="update_download_title">Downloading update</string>
+    <string name="update_downloading">Downloading\u2026 %1$d%%</string>
+    <string name="update_downloaded_title">Update downloaded</string>
+    <string name="update_downloaded_body">Tap to install Startune Music %1$s.</string>
+    <string name="update_sheet_title">Update available</string>
+    <string name="update_install">Install</string>
+    <string name="update_later">Later</string>
+    <string name="update_dont_remind">Don\'t remind me for this version</string>
+    <string name="update_download_failed">Download failed. Try again.</string>
+    <string name="update_up_to_date">You\'re up to date.</string>
+    <string name="update_check_failed">Couldn\'t check for updates. Try again.</string>
+    <string name="update_view_on_github">View on GitHub</string>
+    <string name="update_enable_install">Enable \"Install unknown apps\" to install the update.</string>
+    <string name="about_check_for_updates_subtitle">Version %1$s</string>
     <string name="presentation_batch_g_presets_saved_title">已保存预设</string>
     <string name="presentation_batch_g_presets_empty">还没有保存任何自定义预设。</string>
     <string name="presentation_batch_g_presets_cd_unpin">取消置顶</string>
@@ -245,6 +270,12 @@
     <string name="presentation_batch_g_beta_sheet_avoid_3">包含未脱敏隐私信息的日志或截图。</string>
     <string name="presentation_batch_g_beta_sheet_privacy_title">隐私提醒</string>
     <string name="presentation_batch_g_beta_sheet_privacy_body">发布日志文件、截图或录屏前，请移除个人或隐私信息。</string>
+    <string name="presentation_batch_g_beta_sheet_beta_title">Beta builds</string>
+    <string name="presentation_batch_g_beta_sheet_beta_summary">How beta builds differ from stable releases, and what to include when they break.</string>
+    <string name="presentation_batch_g_beta_sheet_beta_body">Beta builds are published once a week from the latest changes and may contain unfinished changes, temporary bugs, or regressions. They are more experimental than stable releases.</string>
+    <string name="presentation_batch_g_beta_sheet_beta_access">Find them on the repository\'s GitHub Releases page, marked as pre-releases.</string>
+    <string name="presentation_batch_g_beta_sheet_beta_report_title">Reporting beta issues</string>
+    <string name="presentation_batch_g_beta_sheet_beta_report_body">When reporting an issue from a beta build, always mention that it happened on a beta build, not on the stable release. Include the beta version, the build date, or commit SHA if possible. Also check if the same problem happens on the latest stable release.</string>
     <string name="presentation_batch_g_album_sel_count">%1$d 张专辑</string>
     <string name="presentation_batch_g_album_sel_queue_hint">加入队列并播放会遵循你的选择顺序。</string>
     <string name="presentation_batch_g_album_sel_limit">限制：每次最多选择 %1$d 张专辑。</string>
@@ -273,6 +304,7 @@
     <string name="presentation_batch_g_backup_unknown">未知</string>
     <string name="presentation_batch_g_player_cd_cloud_stream">云端串流</string>
     <string name="presentation_batch_g_player_cd_collapse">收起播放器</string>
+    <string name="presentation_batch_g_player_playing_from">From \"%1$s\"</string>
     <string name="presentation_batch_g_player_cd_queue">队列</string>
     <string name="presentation_batch_g_cast_subtitle_session">投放会话</string>
     <string name="presentation_batch_g_cast_connecting">连接中</string>
@@ -305,4 +337,5 @@
     <string name="presentation_batch_g_cast_wifi">Wi‑Fi</string>
     <string name="presentation_batch_g_cast_bluetooth">蓝牙</string>
     <string name="presentation_batch_g_cast_connecting_ellipsis">连接中...</string>
+    <string name="presentation_batch_g_beta_sheet_welcome_body_stable">You\'re running the stable release build. Check the changelog to see what\'s new, and report anything that misbehaves.</string>
 </resources>
