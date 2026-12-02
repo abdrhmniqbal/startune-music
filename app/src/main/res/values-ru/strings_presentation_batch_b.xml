@@ -15,6 +15,12 @@
     <string name="presentation_batch_b_playlist_empty_folder_body">В этой папке нет песен.</string>
     <string name="presentation_batch_b_playlist_empty_add_hint">Нажмите «Добавить песни», чтобы начать.</string>
     <string name="presentation_batch_b_playlist_options_title">Параметры плейлиста</string>
+    <string name="presentation_batch_b_artist_options_title">Artist options</string>
+    <string name="artist_choose_artist">Choose artist</string>
+    <string name="artist_choose_artist_empty">No matching artists found</string>
+    <string name="presentation_batch_b_album_options_title">Album options</string>
+    <string name="presentation_batch_b_genre_options_title">Genre options</string>
+    <string name="presentation_batch_b_mix_options_title">Mix options</string>
     <string name="presentation_batch_b_edit_playlist">Редактировать плейлист</string>
     <string name="presentation_batch_b_delete_playlist">Удалить плейлист</string>
     <string name="presentation_batch_b_set_default_transition">Переход по умолчанию</string>
@@ -48,4 +54,5 @@
         <item quantity="many">%1$d песен • %2$s</item>
         <item quantity="other">%1$d песни • %2$s</item>
     </plurals>
+    <string name="presentation_batch_b_playlist_empty_mix_body">No songs match this mix yet.</string>
 </resources>
