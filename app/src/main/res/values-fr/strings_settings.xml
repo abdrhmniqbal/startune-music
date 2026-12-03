@@ -417,6 +417,9 @@
     <string name="setcat_audio_visualizer_title">Visualiseur audio</string>
     <string name="setcat_external_artist_images_subtitle">Autoriser la récupération des images d\'artistes manquantes depuis Deezer et leur mise en cache locale.</string>
     <string name="setcat_external_artist_images_title">Illustration d\'artiste depuis Deezer</string>
+    <string name="setcat_external_artist_bios_subtitle">Permettre la récupération des biographies d\'artistes manquantes depuis Last.fm et leur mise en cache locale.</string>
+    <string name="setcat_external_artist_bios_title">Biographie de l\'artiste tirée de Last.fm</string>
+    <string name="setup_online_services_description">Startune Music fonctionne hors ligne par défaut. Activez les services optionnels que vous souhaitez utiliser ; vous pouvez les modifier à tout moment dans les Paramètres.</string>
     <string name="setcat_external_lyrics_subtitle">Autoriser les recherches et récupérations manuelles depuis lrclib.net lorsque les paroles manquent localement.</string>
     <string name="setcat_external_lyrics_title">Paroles en ligne depuis LRCLIB</string>
     <string name="setcat_full_player">Lecteur complet</string>
