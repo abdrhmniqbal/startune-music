@@ -1,5 +1,8 @@
 ﻿package com.startune.music.presentation.screens
 
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
 import com.startune.music.presentation.navigation.navigateSafely
 import com.startune.music.data.offline.CloudOfflineRepository
 import com.startune.music.presentation.components.rememberModalSheetState
@@ -1208,6 +1211,8 @@ fun GenreDetailOptionsSheet(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
+                .navigationBarsPadding()
                 .padding(horizontal = 20.dp)
                 .padding(bottom = 24.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)

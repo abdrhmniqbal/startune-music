@@ -17,6 +17,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Redesigned Manage Folders and the folder picker with Material 3 Expressive multi-select and reliable backup restore.
 - Fixed SD card remount auto-rescan and reactive folder filter refresh without restarting the app.
 - Improved color scheme palettes and redesigned the scheme picker and editor.
+- Made action bottom sheets scrollable and balanced the mix card action pills.
 
 ## [2.0.2-beta] - 2026-12-02
 

@@ -1,5 +1,6 @@
 package com.startune.music.presentation.components
 
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
@@ -26,9 +27,7 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -202,13 +201,11 @@ fun LibraryMixCard(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(start = 10.dp, end = 10.dp, top = 6.dp, bottom = 10.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 FilledTonalButton(
-                    modifier = Modifier
-                        .weight(1f)
-                        .height(40.dp),
+                    modifier = Modifier.height(40.dp),
                     enabled = allSongs.isNotEmpty(),
                     onClick = {
                         if (allSongs.isNotEmpty()) {
@@ -220,21 +217,12 @@ fun LibraryMixCard(
                             )
                         }
                     },
-                    contentPadding = PaddingValues(horizontal = 14.dp, vertical = 0.dp),
+                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 0.dp),
                     colors = ButtonDefaults.filledTonalButtonColors(
                         containerColor = MaterialTheme.colorScheme.secondaryContainer,
                         contentColor = MaterialTheme.colorScheme.onSecondaryContainer
                     ),
-                    shape = AbsoluteSmoothCornerShape(
-                        cornerRadiusTL = 10.dp,
-                        cornerRadiusTR = 10.dp,
-                        smoothnessAsPercentTL = 70,
-                        smoothnessAsPercentTR = 70,
-                        cornerRadiusBL = 22.dp,
-                        cornerRadiusBR = 10.dp,
-                        smoothnessAsPercentBL = 70,
-                        smoothnessAsPercentBR = 70
-                    )
+                    shape = CircleShape
                 ) {
                     Icon(
                         imageVector = Icons.Rounded.Shuffle,
@@ -250,30 +238,28 @@ fun LibraryMixCard(
                         overflow = TextOverflow.Ellipsis
                     )
                 }
-                FilledTonalIconButton(
-                    modifier = Modifier
-                        .height(40.dp)
-                        .width(52.dp),
+                FilledTonalButton(
+                    modifier = Modifier.height(40.dp),
                     onClick = onSeeAllClick,
-                    colors = IconButtonDefaults.filledTonalIconButtonColors(
+                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 0.dp),
+                    colors = ButtonDefaults.filledTonalButtonColors(
                         containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
                         contentColor = MaterialTheme.colorScheme.onSurface
                     ),
-                    shape = AbsoluteSmoothCornerShape(
-                        cornerRadiusTL = 10.dp,
-                        cornerRadiusTR = 10.dp,
-                        smoothnessAsPercentTL = 70,
-                        smoothnessAsPercentTR = 70,
-                        cornerRadiusBL = 10.dp,
-                        cornerRadiusBR = 22.dp,
-                        smoothnessAsPercentBL = 70,
-                        smoothnessAsPercentBR = 70
-                    )
+                    shape = CircleShape
                 ) {
+                    Text(
+                        text = stringResource(R.string.mix_see_all),
+                        style = MaterialTheme.typography.labelLarge,
+                        fontWeight = FontWeight.Medium,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    Spacer(modifier = Modifier.width(6.dp))
                     Icon(
                         painter = painterResource(R.drawable.rounded_arrow_forward_24),
-                        contentDescription = stringResource(R.string.mix_see_all),
-                        modifier = Modifier.size(20.dp)
+                        contentDescription = null,
+                        modifier = Modifier.size(18.dp)
                     )
                 }
             }

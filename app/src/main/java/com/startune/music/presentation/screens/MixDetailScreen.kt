@@ -1,5 +1,8 @@
 ﻿package com.startune.music.presentation.screens
 
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
 import com.startune.music.presentation.navigation.navigateSafely
 
 import androidx.compose.foundation.background
@@ -730,6 +733,8 @@ fun MixDetailScreen(
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
+                        .verticalScroll(rememberScrollState())
+                        .navigationBarsPadding()
                         .padding(vertical = 12.dp)
                 ) {
                     Column(

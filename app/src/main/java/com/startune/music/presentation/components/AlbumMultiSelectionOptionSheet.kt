@@ -1,5 +1,8 @@
 ﻿package com.startune.music.presentation.components
 
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
@@ -65,6 +68,8 @@ fun AlbumMultiSelectionOptionSheet(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
+                .navigationBarsPadding()
                 .animateContentSize(animationSpec = tween(durationMillis = 200))
                 .padding(horizontal = 16.dp, vertical = 8.dp)
         ) {
