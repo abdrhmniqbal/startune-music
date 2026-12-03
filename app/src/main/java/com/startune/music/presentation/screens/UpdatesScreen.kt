@@ -19,8 +19,11 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.rounded.NotificationsActive
 import androidx.compose.material.icons.rounded.SystemUpdate
+import androidx.compose.material.icons.rounded.Update
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Button
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.FilledTonalIconButton
@@ -70,6 +73,8 @@ fun UpdatesScreen(
 ) {
     val pendingUpdate by viewModel.pendingUpdate.collectAsStateWithLifecycle()
     val downloadState by viewModel.downloadState.collectAsStateWithLifecycle()
+    val checkUpdatesOnStartup by viewModel.checkUpdatesOnStartup.collectAsStateWithLifecycle()
+    val appUpdateNotificationsEnabled by viewModel.appUpdateNotificationsEnabled.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val coroutineScope = rememberCoroutineScope()
     var isChecking by remember { mutableStateOf(false) }
@@ -159,11 +164,15 @@ fun UpdatesScreen(
                                     isChecking -> stringResource(R.string.updates_status_checking)
                                     downloadState is AppUpdateManager.DownloadState.Downloading -> {
                                         val progress = (downloadState as AppUpdateManager.DownloadState.Downloading).progress
-                                        stringResource(
-                                            R.string.updates_status_downloading_progress,
-                                            info?.newVersion ?: "",
-                                            (progress * 100).toInt()
-                                        )
+                                        if (progress != null) {
+                                            stringResource(
+                                                R.string.updates_status_downloading_progress,
+                                                info?.newVersion ?: "",
+                                                (progress * 100).toInt().coerceIn(0, 100)
+                                            )
+                                        } else {
+                                            stringResource(R.string.update_downloading_indeterminate)
+                                        }
                                     }
                                     downloadState is AppUpdateManager.DownloadState.Downloaded -> stringResource(
                                         R.string.updates_status_downloaded,
@@ -181,7 +190,15 @@ fun UpdatesScreen(
 
                             when (val state = downloadState) {
                                 is AppUpdateManager.DownloadState.Downloading -> {
-                                    LinearProgressIndicator(progress = { state.progress }, modifier = Modifier.fillMaxWidth())
+                                    if (state.progress != null) {
+                                        LinearProgressIndicator(progress = { state.progress }, modifier = Modifier.fillMaxWidth())
+                                    } else {
+                                        LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+                                    }
+                                    OutlinedButton(
+                                        onClick = { viewModel.cancelDownload() },
+                                        modifier = Modifier.fillMaxWidth()
+                                    ) { Text(stringResource(R.string.cancel)) }
                                 }
                                 is AppUpdateManager.DownloadState.Downloaded -> {
                                     Button(
@@ -223,6 +240,92 @@ fun UpdatesScreen(
                                         }
                                     }
                                 }
+                            }
+                        }
+                    }
+                }
+
+                item(key = "preferences") {
+                    Surface(
+                        color = MaterialTheme.colorScheme.surfaceContainer,
+                        shape = RoundedCornerShape(24.dp),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(horizontal = 20.dp, vertical = 16.dp),
+                            verticalArrangement = Arrangement.spacedBy(14.dp)
+                        ) {
+                            Text(
+                                text = stringResource(R.string.updates_preferences_header),
+                                style = MaterialTheme.typography.titleSmall,
+                                fontWeight = FontWeight.SemiBold,
+                                color = MaterialTheme.colorScheme.primary
+                            )
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(14.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.Update,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.secondary,
+                                    modifier = Modifier.size(24.dp)
+                                )
+                                Column(
+                                    modifier = Modifier.weight(1f),
+                                    verticalArrangement = Arrangement.spacedBy(2.dp)
+                                ) {
+                                    Text(
+                                        text = stringResource(R.string.updates_check_on_startup_title),
+                                        style = MaterialTheme.typography.titleMedium,
+                                        fontWeight = FontWeight.Medium
+                                    )
+                                    Text(
+                                        text = stringResource(R.string.updates_check_on_startup_subtitle),
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
+                                Switch(
+                                    checked = checkUpdatesOnStartup,
+                                    onCheckedChange = { viewModel.setCheckUpdatesOnStartup(it) }
+                                )
+                            }
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(14.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.NotificationsActive,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.secondary,
+                                    modifier = Modifier.size(24.dp)
+                                )
+                                Column(
+                                    modifier = Modifier.weight(1f),
+                                    verticalArrangement = Arrangement.spacedBy(2.dp)
+                                ) {
+                                    Text(
+                                        text = stringResource(R.string.setcat_app_update_notifications_title),
+                                        style = MaterialTheme.typography.titleMedium,
+                                        fontWeight = FontWeight.Medium
+                                    )
+                                    Text(
+                                        text = if (appUpdateNotificationsEnabled) {
+                                            stringResource(R.string.setcat_app_update_notifications_enabled)
+                                        } else {
+                                            stringResource(R.string.setcat_app_update_notifications_disabled)
+                                        },
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
+                                Switch(
+                                    checked = appUpdateNotificationsEnabled,
+                                    onCheckedChange = { viewModel.setAppUpdateNotificationsEnabled(it) }
+                                )
                             }
                         }
                     }

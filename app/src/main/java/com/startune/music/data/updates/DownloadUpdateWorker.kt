@@ -1,12 +1,20 @@
-﻿package com.startune.music.data.updates
+package com.startune.music.data.updates
 
+import android.Manifest
 import android.content.Context
+import android.content.pm.PackageManager
+import android.content.pm.ServiceInfo
+import android.os.Build
+import androidx.core.app.NotificationCompat
+import androidx.core.app.NotificationManagerCompat
+import androidx.core.content.ContextCompat
 import androidx.hilt.work.HiltWorker
 import androidx.work.CoroutineWorker
-import androidx.work.Data
 import androidx.work.ForegroundInfo
+import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import androidx.work.workDataOf
+import kotlinx.coroutines.CancellationException
 import com.startune.music.R
 import com.startune.music.data.preferences.UserPreferencesRepository
 import com.startune.music.utils.AppFolders
@@ -20,13 +28,11 @@ import okhttp3.Request
 import timber.log.Timber
 import java.io.File
 import java.io.IOException
-import androidx.core.app.NotificationCompat
-import androidx.core.app.NotificationManagerCompat
 
 /**
- * Downloads an update APK in the background with a progress notification.
- * The file lands in cacheDir/updates/; the manager posts a tap-to-install
- * notification when it finishes.
+ * Downloads an update APK in the background with a live progress bar notification.
+ * Streams into a temporary `.part` file first and renames on completion so partial
+ * downloads never overwrite a valid APK.
  */
 @HiltWorker
 class DownloadUpdateWorker @AssistedInject constructor(
@@ -43,109 +49,207 @@ class DownloadUpdateWorker @AssistedInject constructor(
         if (url.isBlank() || version.isBlank() || fileName.isBlank()) {
             return Result.failure()
         }
-        setForeground(createForegroundInfo(0f))
+
+        // Start foreground service when permitted; fall back to standard progress
+        // notifications if the OS restricts foreground promotion.
+        runCatching {
+            setForeground(createForegroundInfo(version = version, progress = null))
+        }.onFailure { throwable ->
+            Timber.w(throwable, "Foreground promotion skipped for update download; using standard notification")
+            postProgressNotification(version = version, progress = null)
+        }
+
         return withContext(Dispatchers.IO) {
+            var tempFile: File? = null
             try {
                 val dataRoot = userPreferencesRepository.dataStorageRootFlow.first()
                 val updatesDir = AppFolders.apkDownloadDir(applicationContext, dataRoot)
                 val targetFile = File(updatesDir, fileName)
-                val request = Request.Builder().url(url).build()
+                tempFile = File(updatesDir, "$fileName.part")
+                if (tempFile.exists()) tempFile.delete()
+
+                val request = Request.Builder()
+                    .url(url)
+                    .header("Accept", "application/octet-stream")
+                    .header("User-Agent", "Startune-Music")
+                    .build()
+
                 okHttpClient.newCall(request).execute().use { response ->
                     if (!response.isSuccessful) {
                         throw IOException("Update download failed: ${response.code}")
                     }
                     val body = response.body
-                        ?: throw IOException("Empty update download response")
                     val totalBytes = body.contentLength()
                     var downloadedBytes = 0L
                     var lastNotifiedAt = 0L
+                    var lastPercent = -1
+
+                    setProgress(
+                        workDataOf(
+                            PROGRESS_BYTES to 0L,
+                            PROGRESS_TOTAL to totalBytes
+                        )
+                    )
+                    postProgressNotification(
+                        version = version,
+                        progress = if (totalBytes > 0L) 0f else null
+                    )
+
                     body.byteStream().use { input ->
-                        targetFile.outputStream().use { output ->
+                        tempFile.outputStream().use { output ->
                             val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
                             var read: Int
                             while (input.read(buffer).also { read = it } != -1) {
+                                if (isStopped) throw CancellationException("Update download cancelled")
                                 output.write(buffer, 0, read)
                                 downloadedBytes += read
                                 val now = System.currentTimeMillis()
-                                if (totalBytes > 0 && now - lastNotifiedAt >= NOTIFY_THROTTLE_MS) {
+                                val currentPercent = if (totalBytes > 0L) {
+                                    ((downloadedBytes * 100L) / totalBytes).toInt().coerceIn(0, 100)
+                                } else {
+                                    -1
+                                }
+                                val shouldNotify = now - lastNotifiedAt >= NOTIFY_THROTTLE_MS ||
+                                    (currentPercent in 0..100 && currentPercent != lastPercent && currentPercent == 100)
+                                if (shouldNotify) {
                                     lastNotifiedAt = now
-                                    val progress =
-                                        downloadedBytes.toFloat() / totalBytes.toFloat()
+                                    lastPercent = currentPercent
+                                    val progressFraction = if (totalBytes > 0L) {
+                                        (downloadedBytes.toFloat() / totalBytes.toFloat()).coerceIn(0f, 1f)
+                                    } else {
+                                        null
+                                    }
                                     setProgress(
                                         workDataOf(
                                             PROGRESS_BYTES to downloadedBytes,
                                             PROGRESS_TOTAL to totalBytes
                                         )
                                     )
-                                    updateNotification(progress)
+                                    postProgressNotification(
+                                        version = version,
+                                        progress = progressFraction
+                                    )
                                 }
                             }
                             output.flush()
                         }
                     }
                 }
+
+                if (targetFile.exists()) targetFile.delete()
+                if (!tempFile.renameTo(targetFile)) {
+                    tempFile.copyTo(targetFile, overwrite = true)
+                    tempFile.delete()
+                }
+
+                val finalLength = targetFile.length()
                 setProgress(
                     workDataOf(
-                        PROGRESS_BYTES to targetFile.length(),
-                        PROGRESS_TOTAL to targetFile.length()
+                        PROGRESS_BYTES to finalLength,
+                        PROGRESS_TOTAL to finalLength
                     )
                 )
                 Result.success(workDataOf(KEY_FILE_PATH to targetFile.absolutePath))
+            } catch (e: CancellationException) {
+                tempFile?.delete()
+                cancelDownloadNotification()
+                throw e
             } catch (e: Exception) {
                 Timber.e(e, "Update download failed")
+                tempFile?.delete()
+                postFailureNotification()
                 Result.failure()
             }
         }
     }
 
-    private fun createForegroundInfo(progress: Float): ForegroundInfo {
-        val notification = NotificationCompat.Builder(
+    private fun buildProgressNotification(version: String, progress: Float?): android.app.Notification {
+        val cancelIntent = WorkManager.getInstance(applicationContext).createCancelPendingIntent(id)
+        return NotificationCompat.Builder(
             applicationContext,
             AppUpdateManager.UPDATES_CHANNEL_ID
         )
             .setSmallIcon(R.mipmap.ic_launcher_monochrome)
             .setContentTitle(applicationContext.getString(R.string.update_download_title))
             .setContentText(
-                applicationContext.getString(
-                    R.string.update_downloading,
-                    (progress * 100).toInt()
-                )
+                if (progress != null) {
+                    applicationContext.getString(
+                        R.string.updates_status_downloading_progress,
+                        version,
+                        (progress * 100).toInt().coerceIn(0, 100)
+                    )
+                } else {
+                    applicationContext.getString(R.string.update_downloading_indeterminate)
+                }
             )
-            .setProgress(100, (progress * 100).toInt(), false)
+            .setProgress(
+                100,
+                if (progress != null) (progress * 100).toInt().coerceIn(0, 100) else 0,
+                progress == null
+            )
+            .addAction(0, applicationContext.getString(R.string.cancel), cancelIntent)
             .setOngoing(true)
             .setOnlyAlertOnce(true)
+            .setSilent(true)
             .setCategory(NotificationCompat.CATEGORY_PROGRESS)
             .build()
+    }
+
+    private fun cancelDownloadNotification() {
+        runCatching {
+            NotificationManagerCompat.from(applicationContext).cancel(DOWNLOAD_NOTIFICATION_ID)
+        }
+    }
+
+    private fun createForegroundInfo(version: String, progress: Float?): ForegroundInfo {
         return ForegroundInfo(
             DOWNLOAD_NOTIFICATION_ID,
-            notification,
-            android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC
+            buildProgressNotification(version, progress),
+            ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC
         )
     }
 
-    private fun updateNotification(progress: Float) {
+    private fun hasNotificationPermission(): Boolean {
+        return Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
+            ContextCompat.checkSelfPermission(
+                applicationContext,
+                Manifest.permission.POST_NOTIFICATIONS
+            ) == PackageManager.PERMISSION_GRANTED
+    }
+
+    private fun postProgressNotification(version: String, progress: Float?) {
+        if (!hasNotificationPermission()) return
         try {
+            val manager = NotificationManagerCompat.from(applicationContext)
+            if (!manager.areNotificationsEnabled()) return
+            manager.notify(DOWNLOAD_NOTIFICATION_ID, buildProgressNotification(version, progress))
+        } catch (e: SecurityException) {
+            Timber.w(e, "Notification permission missing while updating download progress")
+        } catch (e: Exception) {
+            Timber.e(e, "Failed to update download notification")
+        }
+    }
+
+    private fun postFailureNotification() {
+        if (!hasNotificationPermission()) return
+        try {
+            val manager = NotificationManagerCompat.from(applicationContext)
+            if (!manager.areNotificationsEnabled()) return
             val notification = NotificationCompat.Builder(
                 applicationContext,
                 AppUpdateManager.UPDATES_CHANNEL_ID
             )
                 .setSmallIcon(R.mipmap.ic_launcher_monochrome)
                 .setContentTitle(applicationContext.getString(R.string.update_download_title))
-                .setContentText(
-                    applicationContext.getString(
-                        R.string.update_downloading,
-                        (progress * 100).toInt()
-                    )
-                )
-                .setProgress(100, (progress * 100).toInt(), false)
-                .setOngoing(true)
-                .setOnlyAlertOnce(true)
-                .setCategory(NotificationCompat.CATEGORY_PROGRESS)
+                .setContentText(applicationContext.getString(R.string.update_download_failed))
+                .setOngoing(false)
+                .setAutoCancel(true)
                 .build()
-            NotificationManagerCompat.from(applicationContext)
-                .notify(DOWNLOAD_NOTIFICATION_ID, notification)
+            manager.notify(DOWNLOAD_NOTIFICATION_ID, notification)
+        } catch (e: SecurityException) {
+            Timber.w(e, "Notification permission missing while posting download failure")
         } catch (e: Exception) {
-            Timber.e(e, "Failed to update download notification")
+            Timber.w(e, "Failed to post download failure notification")
         }
     }
 
@@ -157,6 +261,6 @@ class DownloadUpdateWorker @AssistedInject constructor(
         const val PROGRESS_BYTES = "update_download_bytes"
         const val PROGRESS_TOTAL = "update_download_total"
         const val DOWNLOAD_NOTIFICATION_ID = 2003
-        const val NOTIFY_THROTTLE_MS = 500L
+        const val NOTIFY_THROTTLE_MS = 350L
     }
 }

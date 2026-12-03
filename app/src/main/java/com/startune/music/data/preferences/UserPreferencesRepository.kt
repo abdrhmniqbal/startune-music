@@ -175,6 +175,8 @@ constructor(
         val KEEP_PLAYING_IN_BACKGROUND = booleanPreferencesKey("keep_playing_in_background")
         val RESTORE_LAST_POSITION = booleanPreferencesKey("restore_last_position")
         val APP_UPDATE_NOTIFICATIONS_ENABLED = booleanPreferencesKey("app_update_notifications_enabled")
+        val CHECK_UPDATES_ON_STARTUP = booleanPreferencesKey("check_updates_on_startup")
+        val LAST_SEEN_APP_VERSION = stringPreferencesKey("last_seen_app_version")
         val INCLUDE_PRERELEASES = booleanPreferencesKey("include_prereleases")
         val INDEXER_NOTIFICATIONS_ENABLED = booleanPreferencesKey("indexer_notifications_enabled")
         val LAST_NOTIFIED_UPDATE_VERSION = stringPreferencesKey("last_notified_update_version")
@@ -1299,6 +1301,16 @@ constructor(
                 preferences[PreferencesKeys.APP_UPDATE_NOTIFICATIONS_ENABLED] ?: true
             }
 
+    val checkUpdatesOnStartupFlow: Flow<Boolean> =
+            dataStore.data.map { preferences ->
+                preferences[PreferencesKeys.CHECK_UPDATES_ON_STARTUP] ?: true
+            }
+
+    val lastSeenAppVersionFlow: Flow<String> =
+            dataStore.data.map { preferences ->
+                preferences[PreferencesKeys.LAST_SEEN_APP_VERSION] ?: ""
+            }
+
     val includePrereleasesFlow: Flow<Boolean> =
             dataStore.data.map { preferences ->
                 preferences[PreferencesKeys.INCLUDE_PRERELEASES] ?: false
@@ -2034,6 +2046,18 @@ constructor(
     suspend fun setAppUpdateNotificationsEnabled(enabled: Boolean) {
         dataStore.edit { preferences ->
             preferences[PreferencesKeys.APP_UPDATE_NOTIFICATIONS_ENABLED] = enabled
+        }
+    }
+
+    suspend fun setCheckUpdatesOnStartup(enabled: Boolean) {
+        dataStore.edit { preferences ->
+            preferences[PreferencesKeys.CHECK_UPDATES_ON_STARTUP] = enabled
+        }
+    }
+
+    suspend fun setLastSeenAppVersion(version: String) {
+        dataStore.edit { preferences ->
+            preferences[PreferencesKeys.LAST_SEEN_APP_VERSION] = version
         }
     }
 

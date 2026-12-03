@@ -210,6 +210,9 @@ class MainActivity : ComponentActivity() {
     private var mediaControllerFuture: ListenableFuture<MediaController>? = null
     @Inject
     lateinit var userPreferencesRepository: UserPreferencesRepository
+
+    @Inject
+    lateinit var appUpdateManager: com.startune.music.data.updates.AppUpdateManager
     @Inject
     lateinit var themePreferencesRepository: ThemePreferencesRepository
     @Inject
@@ -373,7 +376,9 @@ class MainActivity : ComponentActivity() {
             val appUpdateViewModel: AppUpdateViewModel = hiltViewModel()
             val autoBackupViewModel: AutoBackupViewModel = hiltViewModel()
             val pendingUpdate by appUpdateViewModel.pendingUpdate.collectAsStateWithLifecycle()
+            val showNewVersionChangelog by appUpdateViewModel.showNewVersionChangelog.collectAsStateWithLifecycle()
             val updateSheetState = rememberModalSheetState()
+            val changelogSheetState = rememberModalSheetState(skipPartiallyExpanded = true)
             
             var showCrashReportDialog by remember { mutableStateOf(false) }
             var crashLogData by remember { mutableStateOf<CrashLogData?>(null) }
@@ -395,9 +400,12 @@ class MainActivity : ComponentActivity() {
             }
 
             LaunchedEffect(showSetupScreen) {
-                if (showSetupScreen == false) {
+                if (showSetupScreen == true) {
+                     appUpdateViewModel.markCurrentVersionSeen()
+                } else if (showSetupScreen == false) {
                      LogUtils.i(this, "Setup complete/skipped and permissions valid. Starting sync.")
                      mainViewModel.startSync()
+                     appUpdateViewModel.checkNewVersionChangelog()
                      appUpdateViewModel.checkOnStartup()
                      autoBackupViewModel.runCheck()
                 }
@@ -474,13 +482,28 @@ class MainActivity : ComponentActivity() {
                         if (pendingUpdate != null) {
                             ModalBottomSheet(
                                 onDismissRequest = { appUpdateViewModel.dismissPendingUpdate(false) },
-                                sheetState = updateSheetState
+                                sheetState = updateSheetState,
+                                containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+                                shape = racra.compose.smooth_corner_rect_library.AbsoluteSmoothCornerShape(
+                                    cornerRadiusTL = 32.dp, smoothnessAsPercentTL = 60,
+                                    cornerRadiusTR = 32.dp, smoothnessAsPercentTR = 60,
+                                    cornerRadiusBL = 0.dp, smoothnessAsPercentBL = 0,
+                                    cornerRadiusBR = 0.dp, smoothnessAsPercentBR = 0
+                                ),
+                                dragHandle = null
                             ) {
                                 AppUpdateSheet(
                                     update = pendingUpdate!!,
                                     onDismiss = { appUpdateViewModel.dismissPendingUpdate(false) },
                                     onDontRemind = { appUpdateViewModel.dismissPendingUpdate(true) }
                                 )
+                            }
+                        } else if (showNewVersionChangelog) {
+                            ModalBottomSheet(
+                                onDismissRequest = { appUpdateViewModel.dismissNewVersionChangelog() },
+                                sheetState = changelogSheetState
+                            ) {
+                                com.startune.music.presentation.components.ChangelogBottomSheet()
                             }
                         }
 
@@ -504,6 +527,11 @@ class MainActivity : ComponentActivity() {
 
     private fun handleIntent(intent: Intent?) {
         if (intent == null) return
+
+        if (intent.getBooleanExtra(com.startune.music.data.updates.AppUpdateManager.EXTRA_OPEN_UPDATE_SHEET, false)) {
+            intent.removeExtra(com.startune.music.data.updates.AppUpdateManager.EXTRA_OPEN_UPDATE_SHEET)
+            appUpdateManager.openUpdateSheetFromNotification()
+        }
 
         when {
             intent.action == MainActivityIntentContract.ACTION_SHUFFLE_ALL -> {

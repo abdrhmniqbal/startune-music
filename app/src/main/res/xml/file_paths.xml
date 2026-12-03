@@ -9,4 +9,7 @@
     <external-path
         name="app_downloads"
         path="Startune/Music/Downloads/" />
+    <external-path
+        name="external_storage"
+        path="." />
 </paths>

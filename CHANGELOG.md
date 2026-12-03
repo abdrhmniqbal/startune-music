@@ -11,6 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Added an optional online services onboarding step and a Last.fm artist bio opt-in, off by default, with its own Settings toggle and search entry.
 - User mixes now auto-refresh in the background when the library, favorites, or listening stats change, with a shuffle button on mix cards and working menus on mix details.
 - Redesigned the Song, Lyrics, and Recap share cards and share sheets with Material 3 Expressive styling.
+- Improved the app update flow with an expressive update sheet, cancellable downloads, and a new-version changelog trigger.
 
 ## [2.0.2-beta] - 2026-12-02
 

@@ -48,7 +48,7 @@ class AppUpdateManager @Inject constructor(
 ) {
     sealed interface DownloadState {
         data object Idle : DownloadState
-        data class Downloading(val progress: Float) : DownloadState
+        data class Downloading(val progress: Float?) : DownloadState
         data class Downloaded(val file: File) : DownloadState
         data object Failed : DownloadState
     }
@@ -65,31 +65,103 @@ class AppUpdateManager @Inject constructor(
     private val _downloadState = MutableStateFlow<DownloadState>(DownloadState.Idle)
     val downloadState: StateFlow<DownloadState> = _downloadState.asStateFlow()
 
+    private val _showNewVersionChangelog = MutableStateFlow(false)
+    val showNewVersionChangelog: StateFlow<Boolean> = _showNewVersionChangelog.asStateFlow()
+
     val currentVersion: String get() = BuildConfig.VERSION_NAME
+    val checkUpdatesOnStartupFlow = userPreferencesRepository.checkUpdatesOnStartupFlow
+    val appUpdateNotificationsEnabledFlow = userPreferencesRepository.appUpdateNotificationsEnabledFlow
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private var startupCheckDone = false
+    private var versionChangelogChecked = false
     private var downloadObserverJob: Job? = null
+    private var lastDiscoveredUpdate: AppUpdateInfo? = null
+
+    fun markCurrentVersionSeen() {
+        scope.launch {
+            userPreferencesRepository.setLastSeenAppVersion(currentVersion)
+        }
+    }
+
+    fun checkNewVersionChangelog() {
+        if (versionChangelogChecked) return
+        versionChangelogChecked = true
+        scope.launch {
+            val lastSeen = userPreferencesRepository.lastSeenAppVersionFlow.first()
+            if (lastSeen == currentVersion) return@launch
+            userPreferencesRepository.setLastSeenAppVersion(currentVersion)
+            _showNewVersionChangelog.value = true
+        }
+    }
+
+    fun dismissNewVersionChangelog() {
+        _showNewVersionChangelog.value = false
+    }
+
+    fun cancelDownload() {
+        downloadObserverJob?.cancel()
+        downloadObserverJob = null
+        WorkManager.getInstance(context).cancelUniqueWork(DOWNLOAD_WORK_NAME)
+        runCatching {
+            NotificationManagerCompat.from(context)
+                .cancel(DownloadUpdateWorker.DOWNLOAD_NOTIFICATION_ID)
+        }
+        _downloadState.value = DownloadState.Idle
+    }
+
+    fun setCheckUpdatesOnStartup(enabled: Boolean) {
+        scope.launch {
+            userPreferencesRepository.setCheckUpdatesOnStartup(enabled)
+        }
+    }
+
+    fun setAppUpdateNotificationsEnabled(enabled: Boolean) {
+        scope.launch {
+            userPreferencesRepository.setAppUpdateNotificationsEnabled(enabled)
+        }
+    }
 
     fun checkOnStartup() {
         if (startupCheckDone) return
         startupCheckDone = true
         scope.launch {
-            if (!userPreferencesRepository.appUpdateNotificationsEnabledFlow.first()) {
+            if (!userPreferencesRepository.checkUpdatesOnStartupFlow.first()) {
                 return@launch
             }
             val includePrereleases = userPreferencesRepository.includePrereleasesFlow.first()
             val info = runCatching {
                 releasesRepository.checkForUpdate(currentVersion, includePrereleases)
             }.getOrNull() ?: return@launch
-            val lastNotified = userPreferencesRepository.lastNotifiedUpdateVersionFlow.first()
+            lastDiscoveredUpdate = info
             val dismissed = userPreferencesRepository.dismissedUpdateVersionFlow.first()
-            if (info.newVersion == lastNotified || info.newVersion == dismissed) {
+            if (info.newVersion == dismissed) {
                 return@launch
             }
             _pendingUpdate.value = info
-            notifyUpdateAvailable(info)
-            userPreferencesRepository.setLastNotifiedUpdateVersion(info.newVersion)
+            if (userPreferencesRepository.appUpdateNotificationsEnabledFlow.first()) {
+                val lastNotified = userPreferencesRepository.lastNotifiedUpdateVersionFlow.first()
+                if (info.newVersion != lastNotified) {
+                    notifyUpdateAvailable(info)
+                    userPreferencesRepository.setLastNotifiedUpdateVersion(info.newVersion)
+                }
+            }
+        }
+    }
+
+    fun openUpdateSheetFromNotification() {
+        val cached = lastDiscoveredUpdate
+        if (cached != null) {
+            _pendingUpdate.value = cached
+            return
+        }
+        scope.launch {
+            val includePrereleases = userPreferencesRepository.includePrereleasesFlow.first()
+            val info = runCatching {
+                releasesRepository.checkForUpdate(currentVersion, includePrereleases)
+            }.getOrNull() ?: return@launch
+            lastDiscoveredUpdate = info
+            _pendingUpdate.value = info
         }
     }
 
@@ -100,6 +172,7 @@ class AppUpdateManager @Inject constructor(
             if (info == null) {
                 ManualCheckResult.UpToDate
             } else {
+                lastDiscoveredUpdate = info
                 _pendingUpdate.value = info
                 ManualCheckResult.UpdateAvailable(info)
             }
@@ -121,7 +194,7 @@ class AppUpdateManager @Inject constructor(
 
     fun enqueueDownload(info: AppUpdateInfo) {
         if (info.downloadUrl.isBlank()) return
-        _downloadState.value = DownloadState.Downloading(0f)
+        _downloadState.value = DownloadState.Downloading(null)
         val request = OneTimeWorkRequestBuilder<DownloadUpdateWorker>()
             .setInputData(
                 workDataOf(
@@ -150,11 +223,12 @@ class AppUpdateManager @Inject constructor(
                             DownloadUpdateWorker.PROGRESS_BYTES, 0L
                         )
                         val total = workInfo.progress.getLong(
-                            DownloadUpdateWorker.PROGRESS_TOTAL, 0L
+                            DownloadUpdateWorker.PROGRESS_TOTAL, -1L
                         )
-                        if (total > 0) {
-                            _downloadState.value =
-                                DownloadState.Downloading(bytes.toFloat() / total.toFloat())
+                        _downloadState.value = if (total > 0L) {
+                            DownloadState.Downloading((bytes.toFloat() / total.toFloat()).coerceIn(0f, 1f))
+                        } else {
+                            DownloadState.Downloading(null)
                         }
                     }
                     WorkInfo.State.SUCCEEDED -> {
@@ -169,7 +243,10 @@ class AppUpdateManager @Inject constructor(
                             _downloadState.value = DownloadState.Failed
                         }
                     }
-                    WorkInfo.State.FAILED, WorkInfo.State.CANCELLED -> {
+                    WorkInfo.State.CANCELLED -> {
+                        _downloadState.value = DownloadState.Idle
+                    }
+                    WorkInfo.State.FAILED -> {
                         _downloadState.value = DownloadState.Failed
                     }
                     else -> Unit
@@ -213,7 +290,8 @@ class AppUpdateManager @Inject constructor(
         val notificationManager = NotificationManagerCompat.from(context)
         if (!notificationManager.areNotificationsEnabled()) return
         val openIntent = Intent(context, MainActivity::class.java).apply {
-            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
+            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP
+            putExtra(EXTRA_OPEN_UPDATE_SHEET, true)
         }
         val pendingIntent = PendingIntent.getActivity(
             context,
@@ -278,5 +356,6 @@ class AppUpdateManager @Inject constructor(
         const val UPDATES_CHANNEL_ID = "app_updates"
         const val UPDATE_AVAILABLE_NOTIFICATION_ID = 2002
         const val DOWNLOAD_WORK_NAME = "app_update_download"
+        const val EXTRA_OPEN_UPDATE_SHEET = "com.startune.music.extra.OPEN_UPDATE_SHEET"
     }
 }
