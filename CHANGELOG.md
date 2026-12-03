@@ -13,6 +13,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Redesigned the Song, Lyrics, and Recap share cards and share sheets with Material 3 Expressive styling.
 - Improved the app update flow with an expressive update sheet, cancellable downloads, and a new-version changelog trigger.
 - Improved data storage, auto-backup reliability, backup and download notifications, and storage cleanup.
+- Fixed the OGG file extension detection for downloads served as application/ogg.
 
 ## [2.0.2-beta] - 2026-12-02
 

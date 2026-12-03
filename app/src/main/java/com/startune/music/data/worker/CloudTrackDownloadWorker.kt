@@ -376,7 +376,7 @@ class CloudTrackDownloadWorker @AssistedInject constructor(
                 ?: fallbackType?.substringBefore(';')?.trim()?.lowercase()
             return when (type) {
                 "audio/flac", "audio/x-flac", "application/x-flac" -> "flac"
-                "audio/ogg", "audio/ogg", "video/ogg" -> "ogg"
+                "audio/ogg", "application/ogg", "video/ogg" -> "ogg"
                 "audio/opus" -> "opus"
                 "audio/mp4", "audio/m4a", "audio/x-m4a", "application/mp4", "video/mp4" -> "m4a"
                 "audio/aac", "audio/aacp" -> "aac"
