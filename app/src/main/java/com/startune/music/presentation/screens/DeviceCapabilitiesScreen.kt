@@ -47,7 +47,10 @@ import androidx.compose.material.icons.rounded.Memory
 import androidx.compose.material.icons.rounded.MusicNote
 import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material.icons.rounded.Speaker
+import androidx.compose.material.icons.rounded.FolderDelete
+import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.Storage
+import androidx.compose.material.icons.rounded.SystemUpdate
 import androidx.compose.material.icons.rounded.Warning
 import androidx.compose.material3.ContainedLoadingIndicator
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -511,6 +514,7 @@ private fun VolumeStorageSection(
 @Composable
 fun ReclaimableCard(
     cacheSummary: CacheStorageSummary,
+    onCleanReclaimable: (() -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
@@ -546,7 +550,7 @@ fun ReclaimableCard(
                         )
                     }
                 }
-                Column {
+                Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = stringResource(R.string.cache_reclaimable_title),
                         style = MaterialTheme.typography.labelLarge.copy(letterSpacing = 2.sp),
@@ -559,12 +563,25 @@ fun ReclaimableCard(
                         color = MaterialTheme.colorScheme.onSurface
                     )
                 }
+                if (onCleanReclaimable != null) {
+                    FilledTonalButton(
+                        onClick = onCleanReclaimable,
+                        enabled = cacheSummary.reclaimableBytes > 0L,
+                        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 0.dp)
+                    ) {
+                        Text(text = stringResource(R.string.cache_clean))
+                    }
+                }
             }
             Text(
-                text = stringResource(
-                    R.string.cache_reclaimable_subtitle,
-                    cacheSummary.expiredTrackCount
-                ),
+                text = if (cacheSummary.reclaimableBytes > 0L) {
+                    stringResource(
+                        R.string.cache_reclaimable_summary,
+                        cacheSummary.expiredTrackCount
+                    )
+                } else {
+                    stringResource(R.string.cache_reclaimable_clean)
+                },
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -577,6 +594,9 @@ fun AppCacheStorageCard(
     cacheSummary: CacheStorageSummary,
     onClearStream: () -> Unit,
     onClearArtwork: () -> Unit,
+    onClearTemp: () -> Unit,
+    onClearUpdateApks: () -> Unit,
+    onClearOldBackups: () -> Unit,
     onCleanAll: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -589,6 +609,15 @@ fun AppCacheStorageCard(
     }
     val artworkSize = remember(cacheSummary.artworkBytes) {
         Formatter.formatShortFileSize(context, cacheSummary.artworkBytes)
+    }
+    val tempSize = remember(cacheSummary.tempBytes) {
+        Formatter.formatShortFileSize(context, cacheSummary.tempBytes)
+    }
+    val updateApkSize = remember(cacheSummary.updateApkBytes) {
+        Formatter.formatShortFileSize(context, cacheSummary.updateApkBytes)
+    }
+    val oldBackupsSize = remember(cacheSummary.oldBackupsBytes) {
+        Formatter.formatShortFileSize(context, cacheSummary.oldBackupsBytes)
     }
 
     Surface(
@@ -642,6 +671,39 @@ fun AppCacheStorageCard(
                 canClear = cacheSummary.artworkBytes > 0L,
                 onClear = onClearArtwork
             )
+            CacheRow(
+                icon = Icons.Rounded.FolderDelete,
+                title = stringResource(R.string.cache_temp_title),
+                subtitle = stringResource(R.string.cache_temp_subtitle),
+                size = tempSize,
+                canClear = cacheSummary.tempBytes > 0L,
+                onClear = onClearTemp
+            )
+            CacheRow(
+                icon = Icons.Rounded.SystemUpdate,
+                title = stringResource(R.string.cache_update_apks_title),
+                subtitle = if (cacheSummary.updateApkCount > 0) {
+                    stringResource(R.string.cache_update_apks_subtitle, cacheSummary.updateApkCount)
+                } else {
+                    stringResource(R.string.cache_update_apks_empty)
+                },
+                size = updateApkSize,
+                canClear = cacheSummary.updateApkBytes > 0L,
+                onClear = onClearUpdateApks
+            )
+            CacheRow(
+                icon = Icons.Rounded.History,
+                title = stringResource(R.string.cache_old_backups_title),
+                subtitle = if (cacheSummary.oldBackupsCount > 0) {
+                    stringResource(R.string.cache_old_backups_subtitle, cacheSummary.oldBackupsCount)
+                } else {
+                    stringResource(R.string.cache_old_backups_empty)
+                },
+                size = oldBackupsSize,
+                canClear = cacheSummary.oldBackupsCount > 0,
+                actionLabel = stringResource(R.string.cache_trim),
+                onClear = onClearOldBackups
+            )
         }
     }
 }
@@ -654,6 +716,7 @@ private fun CacheRow(
     size: String,
     canClear: Boolean,
     onClear: () -> Unit,
+    actionLabel: String = stringResource(R.string.cache_clear),
     modifier: Modifier = Modifier
 ) {
     Row(
@@ -700,7 +763,7 @@ private fun CacheRow(
             enabled = canClear,
             contentPadding = PaddingValues(horizontal = 16.dp, vertical = 0.dp)
         ) {
-            Text(text = stringResource(R.string.cache_clear))
+            Text(text = actionLabel)
         }
     }
 }

@@ -1,12 +1,17 @@
 package com.startune.music.data.dictionary
 
+import android.Manifest
 import android.content.Context
+import android.content.pm.PackageManager
 import android.content.pm.ServiceInfo
+import android.os.Build
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
+import androidx.core.content.ContextCompat
 import androidx.hilt.work.HiltWorker
 import androidx.work.CoroutineWorker
 import androidx.work.ForegroundInfo
+import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import androidx.work.workDataOf
 import com.startune.music.R
@@ -19,7 +24,10 @@ import java.io.FileInputStream
 import java.io.IOException
 import java.security.MessageDigest
 import java.util.zip.ZipInputStream
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
 import okhttp3.Request
@@ -27,9 +35,9 @@ import timber.log.Timber
 
 /**
  * Downloads one dictionary pack in the background with a progress
- * notification, verifies its sha256, extracts it to internal storage, and
- * records the installed version. The zip is deleted after extraction; a
- * failed download leaves no partial pack behind.
+ * notification (determinate when content length is known, indeterminate
+ * otherwise) and a Cancel action, verifies its sha256, extracts it to internal
+ * storage, and records the installed version.
  */
 @HiltWorker
 class DictionaryDownloadWorker @AssistedInject constructor(
@@ -47,13 +55,15 @@ class DictionaryDownloadWorker @AssistedInject constructor(
         if (packId.isBlank() || url.isBlank() || sha256.isBlank() || version <= 0) {
             return Result.failure()
         }
-        setForeground(createForegroundInfo(0f))
+        runCatching { setForeground(createForegroundInfo(null)) }
         return withContext(Dispatchers.IO) {
             val tmpZip = File(applicationContext.cacheDir, "dict-$packId.zip")
             val tmpDir = File(applicationContext.filesDir, "dictionaries/$packId.tmp")
             try {
                 downloadZip(url, tmpZip)
+                currentCoroutineContext().ensureActive()
                 verifySha256(tmpZip, sha256)
+                currentCoroutineContext().ensureActive()
                 extractZip(tmpZip, tmpDir)
                 val missing = DictionaryManager.DICTIONARY_FILE_NAMES
                     .filter { !File(tmpDir, it).isFile }
@@ -71,6 +81,9 @@ class DictionaryDownloadWorker @AssistedInject constructor(
                 }
                 setProgress(workDataOf(PROGRESS_BYTES to tmpZip.length(), PROGRESS_TOTAL to tmpZip.length()))
                 Result.success()
+            } catch (cancelled: CancellationException) {
+                tmpDir.deleteRecursively()
+                throw cancelled
             } catch (e: Exception) {
                 Timber.e(e, "Dictionary download failed: $packId")
                 tmpDir.deleteRecursively()
@@ -89,7 +102,7 @@ class DictionaryDownloadWorker @AssistedInject constructor(
             if (!response.isSuccessful) {
                 throw IOException("Dictionary download failed: ${response.code}")
             }
-            val body = response.body ?: throw IOException("Empty dictionary download response")
+            val body = response.body
             val totalBytes = body.contentLength()
             var downloadedBytes = 0L
             var lastNotifiedAt = 0L
@@ -98,12 +111,17 @@ class DictionaryDownloadWorker @AssistedInject constructor(
                     val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
                     var read: Int
                     while (input.read(buffer).also { read = it } != -1) {
+                        currentCoroutineContext().ensureActive()
                         output.write(buffer, 0, read)
                         downloadedBytes += read
                         val now = System.currentTimeMillis()
-                        if (totalBytes > 0 && now - lastNotifiedAt >= NOTIFY_THROTTLE_MS) {
+                        if (now - lastNotifiedAt >= NOTIFY_THROTTLE_MS) {
                             lastNotifiedAt = now
-                            val progress = downloadedBytes.toFloat() / totalBytes.toFloat()
+                            val progress = if (totalBytes > 0L) {
+                                (downloadedBytes.toFloat() / totalBytes.toFloat()).coerceIn(0f, 1f)
+                            } else {
+                                null
+                            }
                             setProgress(
                                 workDataOf(
                                     PROGRESS_BYTES to downloadedBytes,
@@ -155,52 +173,49 @@ class DictionaryDownloadWorker @AssistedInject constructor(
         }
     }
 
-    private fun createForegroundInfo(progress: Float): ForegroundInfo {
-        val notification = NotificationCompat.Builder(
+    private fun buildNotification(progress: Float?): android.app.Notification {
+        val determinate = progress != null
+        val percent = ((progress ?: 0f) * 100).toInt().coerceIn(0, 100)
+        val contentText = if (determinate) {
+            applicationContext.getString(R.string.dictionaries_downloading, percent)
+        } else {
+            applicationContext.getString(R.string.dictionaries_downloading_indeterminate)
+        }
+        val cancelIntent = WorkManager.getInstance(applicationContext).createCancelPendingIntent(id)
+        return NotificationCompat.Builder(
             applicationContext,
             DictionaryManager.DICTIONARIES_CHANNEL_ID
         )
             .setSmallIcon(R.mipmap.ic_launcher_monochrome)
             .setContentTitle(applicationContext.getString(R.string.dictionaries_notification_title))
-            .setContentText(
-                applicationContext.getString(
-                    R.string.dictionaries_downloading,
-                    (progress * 100).toInt()
-                )
-            )
-            .setProgress(100, (progress * 100).toInt(), false)
+            .setContentText(contentText)
+            .setProgress(if (determinate) 100 else 0, if (determinate) percent else 0, !determinate)
             .setOngoing(true)
             .setOnlyAlertOnce(true)
+            .setSilent(true)
             .setCategory(NotificationCompat.CATEGORY_PROGRESS)
+            .addAction(0, applicationContext.getString(R.string.cancel), cancelIntent)
             .build()
+    }
+
+    private fun createForegroundInfo(progress: Float?): ForegroundInfo {
         return ForegroundInfo(
             DOWNLOAD_NOTIFICATION_ID,
-            notification,
+            buildNotification(progress),
             ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC
         )
     }
 
-    private fun updateNotification(progress: Float) {
-        try {
-            val notification = NotificationCompat.Builder(
+    private fun updateNotification(progress: Float?) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            ContextCompat.checkSelfPermission(
                 applicationContext,
-                DictionaryManager.DICTIONARIES_CHANNEL_ID
-            )
-                .setSmallIcon(R.mipmap.ic_launcher_monochrome)
-                .setContentTitle(applicationContext.getString(R.string.dictionaries_notification_title))
-                .setContentText(
-                    applicationContext.getString(
-                        R.string.dictionaries_downloading,
-                        (progress * 100).toInt()
-                    )
-                )
-                .setProgress(100, (progress * 100).toInt(), false)
-                .setOngoing(true)
-                .setOnlyAlertOnce(true)
-                .setCategory(NotificationCompat.CATEGORY_PROGRESS)
-                .build()
+                Manifest.permission.POST_NOTIFICATIONS
+            ) != PackageManager.PERMISSION_GRANTED
+        ) return
+        try {
             NotificationManagerCompat.from(applicationContext)
-                .notify(DOWNLOAD_NOTIFICATION_ID, notification)
+                .notify(DOWNLOAD_NOTIFICATION_ID, buildNotification(progress))
         } catch (e: Exception) {
             Timber.e(e, "Failed to update dictionary download notification")
         }

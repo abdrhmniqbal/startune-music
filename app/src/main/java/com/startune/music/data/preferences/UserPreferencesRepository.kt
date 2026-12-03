@@ -186,6 +186,7 @@ constructor(
         val AUTO_BACKUP_LAST_RUN_MS = longPreferencesKey("auto_backup_last_run_ms")
         val AUTO_BACKUP_NOTIFICATIONS_ENABLED = booleanPreferencesKey("auto_backup_notifications_enabled")
         val DATA_STORAGE_ROOT = stringPreferencesKey("data_storage_root")
+        val DATA_STORAGE_TREE_URI = stringPreferencesKey("data_storage_tree_uri")
         val INSTALLED_DICTIONARIES_JSON = stringPreferencesKey("installed_dictionaries_json")
         val RESUME_AFTER_CALL = booleanPreferencesKey("resume_after_call")
         val RESUME_ON_START = booleanPreferencesKey("resume_on_start")
@@ -1356,6 +1357,11 @@ constructor(
                 preferences[PreferencesKeys.DATA_STORAGE_ROOT] ?: ""
             }
 
+    val dataStorageTreeUriFlow: Flow<String> =
+            dataStore.data.map { preferences ->
+                preferences[PreferencesKeys.DATA_STORAGE_TREE_URI] ?: ""
+            }
+
     val resumeAfterCallFlow: Flow<Boolean> =
             dataStore.data.map { preferences ->
                 preferences[PreferencesKeys.RESUME_AFTER_CALL] ?: true
@@ -2112,6 +2118,12 @@ constructor(
     suspend fun setDataStorageRoot(path: String) {
         dataStore.edit { preferences ->
             preferences[PreferencesKeys.DATA_STORAGE_ROOT] = path
+        }
+    }
+
+    suspend fun setDataStorageTreeUri(treeUri: String) {
+        dataStore.edit { preferences ->
+            preferences[PreferencesKeys.DATA_STORAGE_TREE_URI] = treeUri
         }
     }
 

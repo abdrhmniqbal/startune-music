@@ -27,8 +27,13 @@ import com.startune.music.data.database.SourceType
 import com.startune.music.data.service.player.ActiveDecoderInfo
 import com.startune.music.data.service.player.DualPlayerEngine
 import com.startune.music.data.service.player.HiFiCapabilityChecker
+import android.text.format.Formatter
+import com.startune.music.utils.AlbumArtCacheManager
 import com.startune.music.utils.AppFolders
 import com.startune.music.utils.AudioMetaUtils
+import com.startune.music.utils.StorageCleanupHelper
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.asSharedFlow
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.io.File
@@ -122,14 +127,19 @@ data class CacheStorageSummary(
     val streamBytes: Long,
     val streamExpiredBytes: Long,
     val expiredTrackCount: Int,
-    val artworkBytes: Long
+    val artworkBytes: Long,
+    val tempBytes: Long = 0L,
+    val updateApkBytes: Long = 0L,
+    val updateApkCount: Int = 0,
+    val oldBackupsBytes: Long = 0L,
+    val oldBackupsCount: Int = 0
 ) {
-    /** Bytes that belong to streams unplayed long enough to count as forgotten. */
+    /** Bytes safe to reclaim without affecting active cache or backups. */
     val reclaimableBytes: Long
-        get() = streamExpiredBytes
+        get() = streamExpiredBytes + tempBytes + updateApkBytes
 
     val totalCacheBytes: Long
-        get() = streamBytes + artworkBytes
+        get() = streamBytes + artworkBytes + tempBytes + updateApkBytes
 }
 
 data class PlaybackCompatibilitySummary(
@@ -189,6 +199,9 @@ class DeviceCapabilitiesViewModel @Inject constructor(
 
     private val _state = MutableStateFlow(DeviceCapabilitiesState())
     val state = _state.asStateFlow()
+
+    private val _cleanupFeedback = MutableSharedFlow<String>(extraBufferCapacity = 4)
+    val cleanupFeedback = _cleanupFeedback.asSharedFlow()
 
     init {
         loadCapabilities()
@@ -320,10 +333,18 @@ class DeviceCapabilitiesViewModel @Inject constructor(
             songCountByVolume[index] += 1
         }
 
-        // App Data is everything the app itself stores: the whole Data Storage
-        // root folder (Startune/Music) plus the dictionaries in filesDir.
+        // App Data is everything the app itself stores: the Data Storage root
+        // folder, any app-managed fallback backup/download directories, and
+        // installed dictionaries (deduplicated by canonical path).
         val dataRoot = AppFolders.resolveRoot(userPreferencesRepository.dataStorageRootFlow.first())
-        val appDataBytes = folderSize(dataRoot) + folderSize(dictionaryManager.dictionariesDir())
+        val appDataDirs = listOfNotNull(
+            dataRoot,
+            context.getExternalFilesDir(AppFolders.AUTOBACKUP_DIR_NAME),
+            File(context.filesDir, AppFolders.AUTOBACKUP_DIR_NAME),
+            File(context.filesDir, "cloud_downloads"),
+            dictionaryManager.dictionariesDir()
+        ).distinctBy { runCatching { it.canonicalPath }.getOrDefault(it.absolutePath) }
+        val appDataBytes = appDataDirs.sumOf { folderSize(it) }
 
         return LocalMusicStorageSummary(
             cloudSongCount = cloudCount,
@@ -580,42 +601,124 @@ class DeviceCapabilitiesViewModel @Inject constructor(
         )
     }
 
-    private fun getCacheStorageSummary(): CacheStorageSummary {
+    private suspend fun getCacheStorageSummary(): CacheStorageSummary {
         val streamStats = streamPlaybackCache.stats()
+        val dataRoot = userPreferencesRepository.dataStorageRootFlow.first()
+        val treeUri = userPreferencesRepository.dataStorageTreeUriFlow.first()
+        val localArtBytes = AlbumArtCacheManager.getCacheSizeBytes(context)
+        val tempStats = StorageCleanupHelper.tempFilesStats(context.cacheDir)
+        val apkStats = StorageCleanupHelper.updateApkStats(context, dataRoot, treeUri)
+        val oldBackupsStats = StorageCleanupHelper.oldAutoBackupsStats(context, dataRoot, treeUri)
         return CacheStorageSummary(
             streamBytes = streamStats.totalBytes,
             streamExpiredBytes = streamStats.expiredBytes,
             expiredTrackCount = streamStats.expiredTrackCount,
-            artworkBytes = imageCacheManager.artworkCacheSizeBytes()
+            artworkBytes = imageCacheManager.artworkCacheSizeBytes() + localArtBytes,
+            tempBytes = tempStats.bytes,
+            updateApkBytes = apkStats.bytes,
+            updateApkCount = apkStats.count,
+            oldBackupsBytes = oldBackupsStats.bytes,
+            oldBackupsCount = oldBackupsStats.count
         )
+    }
+
+    fun clearReclaimable() {
+        viewModelScope.launch(Dispatchers.IO) {
+            val dataRoot = userPreferencesRepository.dataStorageRootFlow.first()
+            val treeUri = userPreferencesRepository.dataStorageTreeUriFlow.first()
+            val freed = streamPlaybackCache.clearExpired() +
+                StorageCleanupHelper.clearTempFiles(context.cacheDir) +
+                StorageCleanupHelper.clearUpdateApks(context, dataRoot, treeUri)
+            refreshStorageAndCacheSummary()
+            emitFreedFeedback(freed)
+        }
     }
 
     fun clearStreamPlaybackCache() {
         viewModelScope.launch(Dispatchers.IO) {
+            val before = streamPlaybackCache.stats().totalBytes
             streamPlaybackCache.clear()
-            refreshCacheSummary()
+            refreshStorageAndCacheSummary()
+            emitFreedFeedback(before)
         }
     }
 
     fun clearArtworkCache() {
         viewModelScope.launch(Dispatchers.IO) {
+            val before = imageCacheManager.artworkCacheSizeBytes() +
+                AlbumArtCacheManager.getCacheSizeBytes(context)
             imageCacheManager.clearAllCoverArtCaches()
             imageCacheManager.clearRemoteArtworkCache()
-            refreshCacheSummary()
+            AlbumArtCacheManager.clearAllCache(context)
+            refreshStorageAndCacheSummary()
+            emitFreedFeedback(before)
+        }
+    }
+
+    fun clearTempFiles() {
+        viewModelScope.launch(Dispatchers.IO) {
+            val freed = StorageCleanupHelper.clearTempFiles(context.cacheDir)
+            refreshStorageAndCacheSummary()
+            emitFreedFeedback(freed)
+        }
+    }
+
+    fun clearUpdateApks() {
+        viewModelScope.launch(Dispatchers.IO) {
+            val dataRoot = userPreferencesRepository.dataStorageRootFlow.first()
+            val treeUri = userPreferencesRepository.dataStorageTreeUriFlow.first()
+            val freed = StorageCleanupHelper.clearUpdateApks(context, dataRoot, treeUri)
+            refreshStorageAndCacheSummary()
+            emitFreedFeedback(freed)
+        }
+    }
+
+    fun clearOldAutoBackups() {
+        viewModelScope.launch(Dispatchers.IO) {
+            val dataRoot = userPreferencesRepository.dataStorageRootFlow.first()
+            val treeUri = userPreferencesRepository.dataStorageTreeUriFlow.first()
+            val freed = StorageCleanupHelper.clearOldAutoBackups(context, dataRoot, treeUri)
+            refreshStorageAndCacheSummary()
+            emitFreedFeedback(freed)
         }
     }
 
     fun clearAllCaches() {
         viewModelScope.launch(Dispatchers.IO) {
+            val before = _state.value.cacheSummary?.totalCacheBytes ?: 0L
+            val dataRoot = userPreferencesRepository.dataStorageRootFlow.first()
+            val treeUri = userPreferencesRepository.dataStorageTreeUriFlow.first()
             streamPlaybackCache.clear()
             imageCacheManager.clearAllCoverArtCaches()
             imageCacheManager.clearRemoteArtworkCache()
-            refreshCacheSummary()
+            AlbumArtCacheManager.clearAllCache(context)
+            StorageCleanupHelper.clearTempFiles(context.cacheDir)
+            StorageCleanupHelper.clearUpdateApks(context, dataRoot, treeUri)
+            refreshStorageAndCacheSummary()
+            emitFreedFeedback(before)
         }
     }
 
-    private fun refreshCacheSummary() {
-        _state.value = _state.value.copy(cacheSummary = getCacheStorageSummary())
+    private suspend fun refreshStorageAndCacheSummary() {
+        val cache = getCacheStorageSummary()
+        val libraryRows = musicDao.getDeviceCapabilitySongRows()
+        val storage = getLocalMusicStorageSummary(libraryRows)
+        _state.value = _state.value.copy(
+            cacheSummary = cache,
+            storageSummary = storage
+        )
+    }
+
+    private fun emitFreedFeedback(freedBytes: Long) {
+        val message = if (freedBytes > 0L) {
+            context.getString(
+                R.string.cache_freed_toast,
+                Formatter.formatShortFileSize(context, freedBytes)
+            )
+        } else {
+            context.getString(R.string.cache_already_clean_toast)
+        }
+        _cleanupFeedback.tryEmit(message)
     }
 }
 

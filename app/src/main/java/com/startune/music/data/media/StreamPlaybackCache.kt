@@ -1,6 +1,7 @@
 package com.startune.music.data.media
 
 import android.content.Context
+import androidx.annotation.OptIn
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.DefaultHttpDataSource
 import androidx.media3.datasource.cache.CacheDataSource
@@ -120,6 +121,21 @@ class StreamPlaybackCache @Inject constructor(
             }
         }
         return StreamCacheStats(totalBytes, expiredBytes, expiredTrackCount)
+    }
+
+    /** Removes only cached streams whose spans are all expired. Call off the main thread. */
+    fun clearExpired(): Long {
+        val expiryThreshold = System.currentTimeMillis() - expiryMillis
+        var freed = 0L
+        for (key in simpleCache.keys.toList()) {
+            val spans = simpleCache.getCachedSpans(key)
+            if (spans.isNotEmpty() && spans.all { it.lastTouchTimestamp < expiryThreshold }) {
+                val keyBytes = spans.sumOf { it.length }
+                simpleCache.removeResource(key)
+                freed += keyBytes
+            }
+        }
+        return freed
     }
 
     /** Removes every cached stream. Call off the main thread. */

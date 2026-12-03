@@ -164,6 +164,13 @@ class StartuneApplication : Application(), ImageLoaderFactory, Configuration.Pro
                     NotificationManager.IMPORTANCE_LOW
                 ).apply { description = "Dictionary download progress" }
             )
+            notificationManager.createNotificationChannel(
+                NotificationChannel(
+                    com.startune.music.data.offline.CloudDownloadNotifications.PROGRESS_CHANNEL_ID,
+                    getString(R.string.cloud_download_progress_channel),
+                    NotificationManager.IMPORTANCE_LOW
+                )
+            )
         }
 
         ProcessLifecycleOwner.get().lifecycle.addObserver(appLifecycleObserver)

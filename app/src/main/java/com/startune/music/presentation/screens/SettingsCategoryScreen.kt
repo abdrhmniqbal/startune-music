@@ -343,12 +343,7 @@ fun SettingsCategoryScreen(
         contract = ActivityResultContracts.OpenDocumentTree()
     ) { uri ->
         if (uri != null) {
-            val path = AppFolders.pathFromTreeUri(uri)
-            if (path != null) {
-                settingsViewModel.setDataStorageRoot(path)
-            } else {
-                Toast.makeText(context, context.getString(R.string.auto_backup_folder_unusable), Toast.LENGTH_SHORT).show()
-            }
+            settingsViewModel.setDataStorageFolder(uri)
         }
     }
 
@@ -1646,12 +1641,21 @@ fun SettingsCategoryScreen(
                         }
                         SettingsCategory.DATA_STORAGE -> {
                             val deviceCapabilitiesState by deviceCapabilitiesViewModel.state.collectAsStateWithLifecycle()
-                            val dataRoot = AppFolders.resolveRoot(uiState.dataStorageRoot)
+                            val dataStorageLabel = remember(
+                                uiState.dataStorageRoot,
+                                uiState.dataStorageTreeUri
+                            ) {
+                                AppFolders.displayLocation(
+                                    context = context,
+                                    dataRoot = uiState.dataStorageRoot,
+                                    treeUriString = uiState.dataStorageTreeUri
+                                )
+                            }
 
                             SettingsSubsection(title = stringResource(R.string.data_storage_section_location)) {
                                 ActionSettingsItem(
                                     title = stringResource(R.string.data_storage_location_title),
-                                    subtitle = dataRoot.absolutePath,
+                                    subtitle = dataStorageLabel,
                                     icon = {
                                         Icon(
                                             painter = painterResource(R.drawable.rounded_folder_24),
@@ -1669,14 +1673,28 @@ fun SettingsCategoryScreen(
                                 LocalMusicStorageCard(storageSummary = storage)
                             }
 
+                            LaunchedEffect(deviceCapabilitiesViewModel, lifecycleOwner) {
+                                lifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+                                    deviceCapabilitiesViewModel.cleanupFeedback.collectLatest { message ->
+                                        Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
+                                    }
+                                }
+                            }
+
                             deviceCapabilitiesState.cacheSummary?.let { cache ->
                                 Spacer(modifier = Modifier.height(10.dp))
-                                ReclaimableCard(cacheSummary = cache)
+                                ReclaimableCard(
+                                    cacheSummary = cache,
+                                    onCleanReclaimable = { deviceCapabilitiesViewModel.clearReclaimable() }
+                                )
                                 Spacer(modifier = Modifier.height(10.dp))
                                 AppCacheStorageCard(
                                     cacheSummary = cache,
                                     onClearStream = { deviceCapabilitiesViewModel.clearStreamPlaybackCache() },
                                     onClearArtwork = { deviceCapabilitiesViewModel.clearArtworkCache() },
+                                    onClearTemp = { deviceCapabilitiesViewModel.clearTempFiles() },
+                                    onClearUpdateApks = { deviceCapabilitiesViewModel.clearUpdateApks() },
+                                    onClearOldBackups = { deviceCapabilitiesViewModel.clearOldAutoBackups() },
                                     onCleanAll = { deviceCapabilitiesViewModel.clearAllCaches() }
                                 )
                                 Spacer(modifier = Modifier.height(10.dp))
@@ -1776,22 +1794,27 @@ fun SettingsCategoryScreen(
                                     },
                                     modifier = Modifier.settingHighlight("item_backup_auto_interval", highlightKey)
                                 )
-                                SettingsItem(
+                                ActionSettingsItem(
                                     title = stringResource(R.string.auto_backup_last_backup),
                                     subtitle = if (uiState.autoBackupLastRunMs > 0) {
                                         formatAutoBackupDate(uiState.autoBackupLastRunMs)
                                     } else {
                                         stringResource(R.string.auto_backup_never_backed_up)
                                     },
-                                    leadingIcon = {
+                                    icon = {
                                         Icon(
                                             imageVector = Icons.Rounded.History,
                                             contentDescription = null,
                                             tint = MaterialTheme.colorScheme.secondary
                                         )
                                     },
-                                    modifier = Modifier.settingHighlight("item_backup_auto_last", highlightKey),
-                                    onClick = {}
+                                    primaryActionLabel = stringResource(
+                                        if (uiState.isAutoBackupRunning) R.string.auto_backup_running
+                                        else R.string.auto_backup_run_now
+                                    ),
+                                    onPrimaryAction = { settingsViewModel.runAutoBackupNow() },
+                                    enabled = !uiState.isAutoBackupRunning && !uiState.isDataTransferInProgress,
+                                    modifier = Modifier.settingHighlight("item_backup_auto_last", highlightKey)
                                 )
                             }
 

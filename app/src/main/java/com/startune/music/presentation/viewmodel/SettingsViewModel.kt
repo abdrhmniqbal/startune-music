@@ -50,6 +50,7 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import com.startune.music.di.AppScope
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
@@ -107,6 +108,8 @@ data class SettingsUiState(
     val folderFilterRescanRequired: Boolean = false,
     val useArtworkColorForDetails: Boolean = true,
     val dataStorageRoot: String = "",
+    val dataStorageTreeUri: String = "",
+    val isAutoBackupRunning: Boolean = false,
     val keepScreenAwakeWhilePlaying: Boolean = false,
     val resumeOnHeadsetReconnect: Boolean = false,
     val showQueueHistory: Boolean = true,
@@ -256,6 +259,7 @@ class SettingsViewModel @Inject constructor(
     private val musicRepository: MusicRepository,
     private val backupManager: BackupManager,
     private val autoBackupManager: com.startune.music.data.backup.AutoBackupManager,
+    private val backupNotificationHelper: com.startune.music.data.backup.BackupNotificationHelper,
     private val searchStateHolder: SearchStateHolder,
     private val playbackStatsRepository: PlaybackStatsRepository,
     private val musicDao: MusicDao,
@@ -565,6 +569,18 @@ class SettingsViewModel @Inject constructor(
         viewModelScope.launch {
             userPreferencesRepository.smartCrossfadeEnabledFlow.collect { enabled ->
                 _uiState.update { it.copy(smartCrossfadeEnabled = enabled) }
+            }
+        }
+
+        viewModelScope.launch {
+            userPreferencesRepository.dataStorageTreeUriFlow.collect { treeUri ->
+                _uiState.update { it.copy(dataStorageTreeUri = treeUri) }
+            }
+        }
+
+        viewModelScope.launch {
+            autoBackupManager.isRunning.collect { running ->
+                _uiState.update { it.copy(isAutoBackupRunning = running) }
             }
         }
 
@@ -972,8 +988,26 @@ class SettingsViewModel @Inject constructor(
             userPreferencesRepository.setAutoBackupEnabled(intervalHours > 0)
             if (intervalHours > 0) {
                 userPreferencesRepository.setAutoBackupIntervalHours(intervalHours)
+                val root = userPreferencesRepository.dataStorageRootFlow.first()
+                val treeUri = userPreferencesRepository.dataStorageTreeUriFlow.first()
+                withContext(Dispatchers.IO) {
+                    com.startune.music.utils.AppFolders.ensureSubfolders(context, root, treeUri)
+                }
             }
             autoBackupManager.ensureScheduled()
+        }
+    }
+
+    fun runAutoBackupNow() {
+        if (_uiState.value.isAutoBackupRunning || _uiState.value.isDataTransferInProgress) return
+        viewModelScope.launch {
+            val ok = autoBackupManager.runCheck(force = true)
+            _dataTransferEvents.send(
+                context.getString(
+                    if (ok) R.string.auto_backup_completed_toast
+                    else R.string.auto_backup_failed_toast
+                )
+            )
         }
     }
 
@@ -986,6 +1020,41 @@ class SettingsViewModel @Inject constructor(
     fun setDataStorageRoot(path: String) {
         viewModelScope.launch {
             userPreferencesRepository.setDataStorageRoot(path)
+            withContext(Dispatchers.IO) {
+                com.startune.music.utils.AppFolders.ensureSubfolders(context, path)
+            }
+        }
+    }
+
+    fun setDataStorageFolder(treeUri: Uri) {
+        viewModelScope.launch {
+            val saved = withContext(Dispatchers.IO) {
+                val flags = android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION or
+                    android.content.Intent.FLAG_GRANT_WRITE_URI_PERMISSION
+                runCatching {
+                    context.contentResolver.takePersistableUriPermission(treeUri, flags)
+                }
+                val doc = androidx.documentfile.provider.DocumentFile.fromTreeUri(context, treeUri)
+                if (doc == null || !doc.isDirectory || !doc.canWrite()) {
+                    return@withContext false
+                }
+                val resolvedPath = com.startune.music.utils.AppFolders.pathFromTreeUri(treeUri)
+                    ?: doc.name.orEmpty()
+                userPreferencesRepository.setDataStorageTreeUri(treeUri.toString())
+                userPreferencesRepository.setDataStorageRoot(resolvedPath)
+                com.startune.music.utils.AppFolders.ensureSubfolders(
+                    context = context,
+                    dataRoot = resolvedPath,
+                    treeUriString = treeUri.toString()
+                )
+                true
+            }
+            _dataTransferEvents.send(
+                context.getString(
+                    if (saved) R.string.data_storage_folder_updated
+                    else R.string.auto_backup_folder_unusable
+                )
+            )
         }
     }
 
@@ -1436,18 +1505,51 @@ class SettingsViewModel @Inject constructor(
                 title = context.getString(R.string.backup_preparing_title),
                 detail = context.getString(R.string.backup_progress_starting_backup_task),
             )
+            val notificationsEnabled = userPreferencesRepository.autoBackupNotificationsEnabledFlow.first()
+            if (notificationsEnabled) {
+                backupNotificationHelper.showProgress(
+                    notificationId = com.startune.music.data.backup.BackupNotificationHelper.MANUAL_BACKUP_NOTIFICATION_ID,
+                    title = context.getString(R.string.backup_notification_export_title),
+                    detail = context.getString(R.string.backup_progress_starting_backup_task)
+                )
+            }
             val result = backupManager.export(uri, sections, passphrase) { progress ->
                 _dataTransferProgress.value = progress
+                if (notificationsEnabled) {
+                    backupNotificationHelper.showProgress(
+                        notificationId = com.startune.music.data.backup.BackupNotificationHelper.MANUAL_BACKUP_NOTIFICATION_ID,
+                        title = context.getString(R.string.backup_notification_export_title),
+                        detail = progress.title,
+                        step = progress.step,
+                        totalSteps = progress.totalSteps
+                    )
+                }
             }
             result.fold(
-                onSuccess = { _dataTransferEvents.send(context.getString(R.string.data_exported_successfully)) },
+                onSuccess = {
+                    val msg = context.getString(R.string.data_exported_successfully)
+                    _dataTransferEvents.send(msg)
+                    if (notificationsEnabled) {
+                        backupNotificationHelper.showResult(
+                            notificationId = com.startune.music.data.backup.BackupNotificationHelper.MANUAL_BACKUP_NOTIFICATION_ID,
+                            title = context.getString(R.string.backup_complete_title),
+                            detail = msg
+                        )
+                    }
+                },
                 onFailure = {
-                    _dataTransferEvents.send(
-                        context.getString(
-                            R.string.export_failed_format,
-                            it.localizedMessage ?: context.getString(R.string.error_unknown),
-                        ),
+                    val msg = context.getString(
+                        R.string.export_failed_format,
+                        it.localizedMessage ?: context.getString(R.string.error_unknown),
                     )
+                    _dataTransferEvents.send(msg)
+                    if (notificationsEnabled) {
+                        backupNotificationHelper.showResult(
+                            notificationId = com.startune.music.data.backup.BackupNotificationHelper.MANUAL_BACKUP_NOTIFICATION_ID,
+                            title = context.getString(R.string.auto_backup_notification_failed_title),
+                            detail = msg
+                        )
+                    }
                 },
             )
             delay(300)
@@ -1536,25 +1638,64 @@ class SettingsViewModel @Inject constructor(
                 title = context.getString(R.string.backup_restore_preparing_title),
                 detail = context.getString(R.string.backup_progress_starting_task),
             )
+            val notificationsEnabled = userPreferencesRepository.autoBackupNotificationsEnabledFlow.first()
+            if (notificationsEnabled) {
+                backupNotificationHelper.showProgress(
+                    notificationId = com.startune.music.data.backup.BackupNotificationHelper.MANUAL_BACKUP_NOTIFICATION_ID,
+                    title = context.getString(R.string.backup_notification_restore_title),
+                    detail = context.getString(R.string.backup_progress_starting_task)
+                )
+            }
             val result = backupManager.restore(uri, plan) { progress ->
                 _dataTransferProgress.value = progress
+                if (notificationsEnabled) {
+                    backupNotificationHelper.showProgress(
+                        notificationId = com.startune.music.data.backup.BackupNotificationHelper.MANUAL_BACKUP_NOTIFICATION_ID,
+                        title = context.getString(R.string.backup_notification_restore_title),
+                        detail = progress.title,
+                        step = progress.step,
+                        totalSteps = progress.totalSteps
+                    )
+                }
             }
             when (result) {
                 is RestoreResult.Success -> {
-                    _dataTransferEvents.send(context.getString(R.string.data_restored_successfully))
+                    val msg = context.getString(R.string.data_restored_successfully)
+                    _dataTransferEvents.send(msg)
+                    if (notificationsEnabled) {
+                        backupNotificationHelper.showResult(
+                            notificationId = com.startune.music.data.backup.BackupNotificationHelper.MANUAL_BACKUP_NOTIFICATION_ID,
+                            title = context.getString(R.string.backup_restore_complete_title),
+                            detail = msg
+                        )
+                    }
                     syncManager.sync()
                 }
                 is RestoreResult.PartialFailure -> {
                     val failedNames = result.failed.entries.joinToString { "${context.getString(it.key.labelRes)}: ${it.value}" }
-                    _dataTransferEvents.send(
-                        context.getString(R.string.restore_partial_unresolved_format, failedNames),
-                    )
+                    val msg = context.getString(R.string.restore_partial_unresolved_format, failedNames)
+                    _dataTransferEvents.send(msg)
+                    if (notificationsEnabled) {
+                        backupNotificationHelper.showResult(
+                            notificationId = com.startune.music.data.backup.BackupNotificationHelper.MANUAL_BACKUP_NOTIFICATION_ID,
+                            title = context.getString(R.string.backup_restore_complete_title),
+                            detail = msg
+                        )
+                    }
                     if (result.succeeded.isNotEmpty() || !result.rolledBack) {
                         syncManager.sync()
                     }
                 }
                 is RestoreResult.TotalFailure -> {
-                    _dataTransferEvents.send(context.getString(R.string.restore_failed_format, result.error))
+                    val msg = context.getString(R.string.restore_failed_format, result.error)
+                    _dataTransferEvents.send(msg)
+                    if (notificationsEnabled) {
+                        backupNotificationHelper.showResult(
+                            notificationId = com.startune.music.data.backup.BackupNotificationHelper.MANUAL_BACKUP_NOTIFICATION_ID,
+                            title = context.getString(R.string.auto_backup_notification_failed_title),
+                            detail = msg
+                        )
+                    }
                 }
             }
             delay(300)

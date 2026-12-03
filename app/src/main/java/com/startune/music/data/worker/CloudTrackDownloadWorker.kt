@@ -1,9 +1,11 @@
-﻿package com.startune.music.data.worker
+package com.startune.music.data.worker
 
 import android.content.Context
+import android.content.pm.ServiceInfo
 import androidx.core.net.toUri
 import androidx.hilt.work.HiltWorker
 import androidx.work.CoroutineWorker
+import androidx.work.ForegroundInfo
 import androidx.work.WorkerParameters
 import androidx.work.workDataOf
 import com.startune.music.R
@@ -83,6 +85,28 @@ class CloudTrackDownloadWorker @AssistedInject constructor(
             updatedAt = now
         ) == 0) return@withContext Result.success()
 
+        runCatching {
+            val notification = CloudDownloadNotifications.buildProgress(
+                context = applicationContext,
+                workId = id,
+                trackTitle = entity.title,
+                progressPercent = null
+            )
+            setForeground(
+                ForegroundInfo(
+                    CloudDownloadNotifications.PROGRESS_ID,
+                    notification,
+                    ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC
+                )
+            )
+        }
+        CloudDownloadNotifications.showProgress(
+            context = applicationContext,
+            workId = id,
+            trackTitle = entity.title,
+            progressPercent = null
+        )
+
         val dataRoot = userPreferencesRepository.dataStorageRootFlow.first()
         val tempFile = CloudOfflineRepository.downloadDirectory(applicationContext, dataRoot)
             .resolve("${CloudOfflineRepository.attemptFileStem(downloadId, attemptId)}.part")
@@ -115,6 +139,7 @@ class CloudTrackDownloadWorker @AssistedInject constructor(
                     )
                 var copied = 0L
                 var lastPublished = 0L
+                var lastNotifiedAt = 0L
 
                 body.byteStream().use { input ->
                     tempFile.outputStream().buffered().use { output ->
@@ -131,6 +156,18 @@ class CloudTrackDownloadWorker @AssistedInject constructor(
                             if (copied - lastPublished >= PROGRESS_STEP_BYTES) {
                                 publishProgress(downloadId, attemptId, copied, total)
                                 lastPublished = copied
+                            }
+                            val currentTime = System.currentTimeMillis()
+                            if (currentTime - lastNotifiedAt >= NOTIFY_THROTTLE_MS) {
+                                lastNotifiedAt = currentTime
+                                val percent = total?.takeIf { it > 0L }
+                                    ?.let { ((copied * 100L) / it).toInt().coerceIn(0, 100) }
+                                CloudDownloadNotifications.showProgress(
+                                    context = applicationContext,
+                                    workId = id,
+                                    trackTitle = entity.title,
+                                    progressPercent = percent
+                                )
                             }
                         }
                     }
@@ -170,6 +207,22 @@ class CloudTrackDownloadWorker @AssistedInject constructor(
         } catch (cancelled: CancellationException) {
             tempFile.delete()
             finalizedFile?.delete()
+            // If cancelled via notification Cancel button, the DAO row still exists
+            // for this attempt; mark it FAILED so it does not stay stuck in DOWNLOADING.
+            // If cancelled via CloudOfflineRepository.remove(), the row is already deleted
+            // so updateState is a safe no-op.
+            withContext(NonCancellable) {
+                dao.updateState(
+                    downloadId = downloadId,
+                    attemptId = attemptId,
+                    state = OfflineDownloadStatus.FAILED.storageValue,
+                    bytesDownloaded = 0L,
+                    totalBytes = null,
+                    localPath = null,
+                    errorMessage = applicationContext.getString(R.string.cloud_download_cancelled),
+                    updatedAt = System.currentTimeMillis()
+                )
+            }
             throw cancelled
         } catch (_: StaleDownloadAttemptException) {
             tempFile.delete()
@@ -206,6 +259,8 @@ class CloudTrackDownloadWorker @AssistedInject constructor(
                     Result.failure(workDataOf(KEY_ERROR to (error.message ?: "Download failed")))
                 }
             }
+        } finally {
+            CloudDownloadNotifications.cancelProgress(applicationContext)
         }
         completedFile?.let { file -> finishExport(entity, file, resumeInterruptedCopy = false) }
         result
@@ -313,6 +368,7 @@ class CloudTrackDownloadWorker @AssistedInject constructor(
         const val KEY_TOTAL_BYTES = "total_bytes"
         const val KEY_ERROR = "error"
         private const val PROGRESS_STEP_BYTES = 512L * 1024L
+        private const val NOTIFY_THROTTLE_MS = 500L
         private const val MAX_RETRIES = 3
 
         internal fun extensionFor(responseType: String?, fallbackType: String?): String {
@@ -320,7 +376,7 @@ class CloudTrackDownloadWorker @AssistedInject constructor(
                 ?: fallbackType?.substringBefore(';')?.trim()?.lowercase()
             return when (type) {
                 "audio/flac", "audio/x-flac", "application/x-flac" -> "flac"
-                "audio/ogg", "application/ogg", "video/ogg" -> "ogg"
+                "audio/ogg", "audio/ogg", "video/ogg" -> "ogg"
                 "audio/opus" -> "opus"
                 "audio/mp4", "audio/m4a", "audio/x-m4a", "application/mp4", "video/mp4" -> "m4a"
                 "audio/aac", "audio/aacp" -> "aac"
