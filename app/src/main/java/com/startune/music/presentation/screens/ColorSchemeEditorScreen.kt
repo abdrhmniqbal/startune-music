@@ -1,6 +1,8 @@
 package com.startune.music.presentation.screens
 
 import android.widget.Toast
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -9,11 +11,14 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
@@ -21,8 +26,17 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.ExpandLess
+import androidx.compose.material.icons.rounded.ExpandMore
+import androidx.compose.material.icons.rounded.MusicNote
+import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.Shuffle
+import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButtonDefaults
@@ -48,7 +62,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import com.startune.music.R
@@ -58,10 +74,12 @@ import com.startune.music.data.preferences.SchemeRoles
 import com.startune.music.presentation.components.ExpressiveScrollBar
 import com.startune.music.presentation.components.HsvColorPicker
 import com.startune.music.presentation.components.MiniPlayerHeight
+import com.startune.music.presentation.components.ToggleSegmentButton
 import com.startune.music.presentation.utils.getSegmentedItemShape
 import com.startune.music.presentation.viewmodel.ColorSchemeViewModel
 import com.startune.music.presentation.viewmodel.EditorInitial
 import com.startune.music.ui.theme.LocalStartuneDarkTheme
+import com.startune.music.ui.theme.RoundedSans
 import com.startune.music.ui.theme.colorToHex
 import com.startune.music.ui.theme.hexToColor
 import com.startune.music.ui.theme.isValidHex
@@ -79,12 +97,6 @@ private enum class ColorRole(val labelRes: Int) {
     ERROR(R.string.error)
 }
 
-/**
- * An overridable (advanced) role: a Material3 ColorScheme property that the
- * six base roles only guess at. Setting one stores an explicit value in
- * SchemeRoles.overrides; clearing it returns the role to its auto-derived
- * value.
- */
 private data class AdvancedRole(val key: String, val labelRes: Int)
 
 private data class AdvancedGroup(val headerRes: Int, val roles: List<AdvancedRole>)
@@ -174,7 +186,6 @@ private sealed interface PickerTarget {
     val labelRes: Int
     val hex: String
 
-    /** A base role (one of the six); no reset, it always has a value. */
     data class Base(
         override val isDark: Boolean,
         val role: ColorRole,
@@ -183,7 +194,6 @@ private sealed interface PickerTarget {
         override val labelRes: Int get() = role.labelRes
     }
 
-    /** An advanced role; clearing it returns the role to auto-derived. */
     data class Override(
         override val isDark: Boolean,
         val key: String,
@@ -191,10 +201,6 @@ private sealed interface PickerTarget {
         override val hex: String
     ) : PickerTarget
 
-    /** A rainbow slot (one of the 8 colorful colors); clearing it returns
-     * the whole rainbow to auto-derived (the theme's official palette or
-     * the derived fallback). The label is "Rainbow N", built at the
-     * call site, so labelRes is unused here. */
     data class Rainbow(
         override val isDark: Boolean,
         val index: Int,
@@ -237,21 +243,14 @@ private fun SchemeRoles.withOverride(key: String, hex: String): SchemeRoles =
 private fun SchemeRoles.withoutOverride(key: String): SchemeRoles =
     copy(overrides = overrides - key)
 
-/**
- * Stores [hex] at rainbow slot [index], padding shorter stored lists
- * with the effective (stored or derived) palette so indices stay stable.
- * The effective palette comes from the roles' own derivation.
- */
 private fun SchemeRoles.withRainbow(index: Int, hex: String, isDark: Boolean): SchemeRoles {
-    val effective = rainbowColors(isDark)
-        .map { colorToHex(it.container) }
+    val effective = rainbowColors(isDark).map { colorToHex(it.container) }
     val padded = effective.toMutableList()
     while (padded.size <= index) padded.add(effective.getOrElse(padded.size) { "#000000" })
     padded[index] = hex
     return copy(rainbow = padded)
 }
 
-/** Clears the stored rainbow; the palette returns to auto-derived. */
 private fun SchemeRoles.withoutRainbow(): SchemeRoles = copy(rainbow = emptyList())
 
 @Composable
@@ -278,34 +277,62 @@ fun ColorSchemeEditorScreen(
         return
     }
 
-    var name by remember(loaded) { mutableStateOf(loaded.name) }
-    var light by remember(loaded) { mutableStateOf(loaded.light) }
-    var dark by remember(loaded) { mutableStateOf(loaded.dark) }
-    var pickerTarget by remember { mutableStateOf<PickerTarget?>(null) }
-
-    fun save() {
-        if (name.isBlank()) {
+    ColorSchemeEditorContent(
+        loaded = loaded,
+        initialDarkTab = LocalStartuneDarkTheme.current,
+        onBack = onBack,
+        onSave = { scheme ->
+            viewModel.saveCustomScheme(scheme)
+            onBack()
+        },
+        newSchemeId = viewModel::newSchemeId,
+        onShowNameRequired = {
             Toast.makeText(
                 context,
                 context.getString(R.string.color_scheme_name_required),
                 Toast.LENGTH_SHORT
             ).show()
+        }
+    )
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun ColorSchemeEditorContent(
+    loaded: EditorInitial,
+    initialDarkTab: Boolean,
+    onBack: () -> Unit,
+    onSave: (AppColorScheme) -> Unit,
+    newSchemeId: () -> String,
+    onShowNameRequired: () -> Unit
+) {
+    var name by remember(loaded) { mutableStateOf(loaded.name) }
+    var light by remember(loaded) { mutableStateOf(loaded.light) }
+    var dark by remember(loaded) { mutableStateOf(loaded.dark) }
+    var editingDark by remember { mutableStateOf(initialDarkTab) }
+    var showAdvanced by remember { mutableStateOf(false) }
+    var pickerTarget by remember { mutableStateOf<PickerTarget?>(null) }
+
+    val activeRoles = if (editingDark) dark else light
+    val lazyListState = rememberLazyListState()
+
+    fun handleSave() {
+        if (name.isBlank()) {
+            onShowNameRequired()
             return
         }
-        viewModel.saveCustomScheme(
+        onSave(
             AppColorScheme(
-                id = loaded.id ?: viewModel.newSchemeId(),
+                id = loaded.id ?: newSchemeId(),
                 name = name.trim(),
                 light = light,
                 dark = dark
             )
         )
-        onBack()
     }
 
-    val lazyListState = rememberLazyListState()
-
     Scaffold(
+        containerColor = MaterialTheme.colorScheme.background,
         topBar = {
             TopAppBar(
                 title = {
@@ -314,12 +341,14 @@ fun ColorSchemeEditorScreen(
                             if (loaded.id == null) R.string.color_scheme_new
                             else R.string.color_scheme_edit_title
                         ),
+                        fontFamily = RoundedSans,
                         fontWeight = FontWeight.Bold
                     )
                 },
                 navigationIcon = {
                     FilledTonalIconButton(
                         onClick = onBack,
+                        modifier = Modifier.padding(start = 6.dp),
                         colors = IconButtonDefaults.filledTonalIconButtonColors(
                             containerColor = MaterialTheme.colorScheme.surfaceContainerHighest
                         )
@@ -331,20 +360,26 @@ fun ColorSchemeEditorScreen(
                     }
                 },
                 actions = {
-                    FilledTonalIconButton(
-                        onClick = ::save,
-                        colors = IconButtonDefaults.filledTonalIconButtonColors(
-                            containerColor = MaterialTheme.colorScheme.surfaceContainerHighest
-                        )
+                    Button(
+                        onClick = ::handleSave,
+                        shape = CircleShape,
+                        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+                        modifier = Modifier.padding(end = 8.dp)
                     ) {
                         Icon(
                             Icons.Rounded.Check,
-                            contentDescription = stringResource(R.string.color_scheme_save)
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text(
+                            text = stringResource(R.string.action_save),
+                            fontWeight = FontWeight.SemiBold
                         )
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.surfaceContainerLow
+                    containerColor = MaterialTheme.colorScheme.background
                 )
             )
         }
@@ -357,209 +392,223 @@ fun ColorSchemeEditorScreen(
                     .background(MaterialTheme.colorScheme.background),
                 contentPadding = PaddingValues(
                     start = 16.dp,
-                    top = scaffoldPadding.calculateTopPadding() + 12.dp,
+                    top = scaffoldPadding.calculateTopPadding() + 8.dp,
                     end = 16.dp,
                     bottom = MiniPlayerHeight + ListExtraBottomGap
                 ),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
+                verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
-                item {
+                item(key = "live_preview") {
+                    LiveThemePreviewCard(
+                        themeName = name.ifBlank { stringResource(R.string.color_scheme_name_placeholder) },
+                        roles = activeRoles,
+                        isDark = editingDark
+                    )
+                }
+
+                item(key = "mode_toggle") {
+                    Surface(
+                        shape = CircleShape,
+                        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(4.dp),
+                            horizontalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
+                            ToggleSegmentButton(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .height(42.dp),
+                                active = !editingDark,
+                                activeColor = MaterialTheme.colorScheme.primary,
+                                inactiveColor = Color.Transparent,
+                                activeContentColor = MaterialTheme.colorScheme.onPrimary,
+                                inactiveContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                                activeCornerRadius = 50.dp,
+                                onClick = { editingDark = false },
+                                text = stringResource(R.string.color_scheme_light)
+                            )
+                            ToggleSegmentButton(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .height(42.dp),
+                                active = editingDark,
+                                activeColor = MaterialTheme.colorScheme.primary,
+                                inactiveColor = Color.Transparent,
+                                activeContentColor = MaterialTheme.colorScheme.onPrimary,
+                                inactiveContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                                activeCornerRadius = 50.dp,
+                                onClick = { editingDark = true },
+                                text = stringResource(R.string.color_scheme_dark)
+                            )
+                        }
+                    }
+                }
+
+                item(key = "name_field") {
                     OutlinedTextField(
                         value = name,
                         onValueChange = { name = it },
                         label = { Text(stringResource(R.string.color_scheme_name_label)) },
                         placeholder = { Text(stringResource(R.string.color_scheme_name_placeholder)) },
-                        shape = RoundedCornerShape(16.dp),
+                        leadingIcon = {
+                            Icon(
+                                imageVector = Icons.Rounded.Palette,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.primary
+                            )
+                        },
+                        shape = RoundedCornerShape(20.dp),
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth(),
                         colors = OutlinedTextFieldDefaults.colors(
-                            focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                            unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                            disabledContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                            focusedBorderColor = Color.Transparent,
+                            focusedContainerColor = MaterialTheme.colorScheme.surfaceContainer,
+                            unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainer,
+                            focusedBorderColor = MaterialTheme.colorScheme.primary,
                             unfocusedBorderColor = Color.Transparent
                         )
                     )
                 }
-                item {
-                    Text(
-                        text = stringResource(R.string.color_scheme_preview),
-                        style = MaterialTheme.typography.titleSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(top = 12.dp)
-                    )
-                }
-                item {
-                    val isDark = LocalStartuneDarkTheme.current
-                    val draftRoles = if (isDark) dark else light
-                    MaterialTheme(colorScheme = draftRoles.toColorScheme(dark = isDark)) {
-                        Surface(
-                            shape = RoundedCornerShape(28.dp),
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
+
+                item(key = "core_colors") {
+                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Text(
+                            text = stringResource(R.string.color_scheme_core_colors),
+                            fontFamily = RoundedSans,
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.onSurface,
+                            modifier = Modifier.padding(horizontal = 4.dp)
+                        )
+                        val rows = ColorRole.entries.chunked(2)
+                        rows.forEach { pair ->
                             Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                modifier = Modifier.padding(16.dp).fillMaxWidth()
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(10.dp)
                             ) {
-                                Box(
-                                    modifier = Modifier
-                                        .size(48.dp)
-                                        .clip(CircleShape)
-                                        .background(MaterialTheme.colorScheme.primary),
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    Icon(
-                                        Icons.Rounded.PlayArrow,
-                                        contentDescription = null,
-                                        tint = MaterialTheme.colorScheme.onPrimary,
-                                        modifier = Modifier.size(28.dp)
-                                    )
-                                }
-                                Column(
-                                    modifier = Modifier
-                                        .weight(1f)
-                                        .padding(start = 16.dp)
-                                ) {
-                                    Text(
-                                        text = name.ifBlank { stringResource(R.string.color_scheme_name_placeholder) },
-                                        style = MaterialTheme.typography.titleMedium,
-                                        fontWeight = FontWeight.Bold,
-                                        color = MaterialTheme.colorScheme.onSurface
-                                    )
-                                    Text(
-                                        text = stringResource(
-                                            if (isDark) R.string.color_scheme_dark
-                                            else R.string.color_scheme_light
-                                        ),
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                pair.forEach { role ->
+                                    val hex = activeRoles.roleHex(role)
+                                    CoreColorSwatchCard(
+                                        label = stringResource(role.labelRes),
+                                        hex = hex,
+                                        onClick = {
+                                            pickerTarget = PickerTarget.Base(
+                                                isDark = editingDark,
+                                                role = role,
+                                                hex = hex
+                                            )
+                                        },
+                                        modifier = Modifier.weight(1f)
                                     )
                                 }
                             }
                         }
                     }
                 }
-                item {
-                    Text(
-                        text = stringResource(R.string.color_scheme_light),
-                        style = MaterialTheme.typography.titleSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(top = 12.dp)
+
+                item(key = "rainbow_strip") {
+                    RainbowStripCard(
+                        roles = activeRoles,
+                        isDark = editingDark,
+                        onPick = { index, hex ->
+                            pickerTarget = PickerTarget.Rainbow(
+                                isDark = editingDark,
+                                index = index,
+                                hex = hex
+                            )
+                        },
+                        onReset = {
+                            if (editingDark) dark = dark.withoutRainbow()
+                            else light = light.withoutRainbow()
+                        }
                     )
                 }
-                item {
-                    Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                        ColorRole.entries.forEachIndexed { index, role ->
-                            ColorRoleRow(
-                                label = stringResource(role.labelRes),
-                                hex = light.roleHex(role),
-                                shape = getSegmentedItemShape(index, ColorRole.entries.size),
-                                onClick = { pickerTarget = PickerTarget.Base(isDark = false, role = role, hex = light.roleHex(role)) }
-                            )
+
+                item(key = "advanced_section") {
+                    val overrideCount = activeRoles.overrides.size
+                    Surface(
+                        shape = RoundedCornerShape(24.dp),
+                        color = MaterialTheme.colorScheme.surfaceContainer,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Column(modifier = Modifier.fillMaxWidth()) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clickable { showAdvanced = !showAdvanced }
+                                    .padding(horizontal = 16.dp, vertical = 14.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(12.dp)
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(40.dp)
+                                        .clip(RoundedCornerShape(13.dp))
+                                        .background(MaterialTheme.colorScheme.secondaryContainer),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.Tune,
+                                        contentDescription = null,
+                                        tint = MaterialTheme.colorScheme.onSecondaryContainer,
+                                        modifier = Modifier.size(20.dp)
+                                    )
+                                }
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(
+                                        text = stringResource(R.string.color_scheme_advanced),
+                                        fontFamily = RoundedSans,
+                                        style = MaterialTheme.typography.titleMedium,
+                                        fontWeight = FontWeight.Bold,
+                                        color = MaterialTheme.colorScheme.onSurface
+                                    )
+                                    Text(
+                                        text = if (overrideCount > 0) {
+                                            stringResource(R.string.color_scheme_advanced_customized, overrideCount)
+                                        } else {
+                                            stringResource(R.string.color_scheme_advanced_auto)
+                                        },
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
+                                Icon(
+                                    imageVector = if (showAdvanced) Icons.Rounded.ExpandLess
+                                    else Icons.Rounded.ExpandMore,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+
+                            AnimatedVisibility(visible = showAdvanced) {
+                                Column(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(start = 12.dp, end = 12.dp, bottom = 14.dp),
+                                    verticalArrangement = Arrangement.spacedBy(14.dp)
+                                ) {
+                                    AdvancedRolesSection(
+                                        roles = activeRoles,
+                                        isDark = editingDark,
+                                        onPick = { key, labelRes, hex ->
+                                            pickerTarget = PickerTarget.Override(
+                                                isDark = editingDark,
+                                                key = key,
+                                                labelRes = labelRes,
+                                                hex = hex
+                                            )
+                                        }
+                                    )
+                                }
+                            }
                         }
                     }
-                }
-                item {
-                    Text(
-                        text = stringResource(R.string.color_scheme_dark),
-                        style = MaterialTheme.typography.titleSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(top = 12.dp)
-                    )
-                }
-                item {
-                    Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                        ColorRole.entries.forEachIndexed { index, role ->
-                            ColorRoleRow(
-                                label = stringResource(role.labelRes),
-                                hex = dark.roleHex(role),
-                                shape = getSegmentedItemShape(index, ColorRole.entries.size),
-                                onClick = { pickerTarget = PickerTarget.Base(isDark = true, role = role, hex = dark.roleHex(role)) }
-                            )
-                        }
-                    }
-                }
-                item {
-                    Text(
-                        text = stringResource(R.string.color_scheme_advanced),
-                        style = MaterialTheme.typography.titleSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(top = 12.dp)
-                    )
-                }
-                item {
-                    Text(
-                        text = stringResource(R.string.color_scheme_light),
-                        style = MaterialTheme.typography.titleSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-                item {
-                    AdvancedRolesSection(
-                        roles = light,
-                        isDark = false,
-                        onPick = { key, labelRes, hex ->
-                            pickerTarget = PickerTarget.Override(isDark = false, key = key, labelRes = labelRes, hex = hex)
-                        }
-                    )
-                }
-                item {
-                    Text(
-                        text = stringResource(R.string.color_scheme_dark),
-                        style = MaterialTheme.typography.titleSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-                item {
-                    AdvancedRolesSection(
-                        roles = dark,
-                        isDark = true,
-                        onPick = { key, labelRes, hex ->
-                            pickerTarget = PickerTarget.Override(isDark = true, key = key, labelRes = labelRes, hex = hex)
-                        }
-                    )
-                }
-                item {
-                    Text(
-                        text = stringResource(R.string.color_scheme_rainbow),
-                        style = MaterialTheme.typography.titleSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(top = 12.dp)
-                    )
-                }
-                item {
-                    Text(
-                        text = stringResource(R.string.color_scheme_light),
-                        style = MaterialTheme.typography.titleSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-                item {
-                    RainbowSection(
-                        roles = light,
-                        isDark = false,
-                        onPick = { index, hex ->
-                            pickerTarget = PickerTarget.Rainbow(isDark = false, index = index, hex = hex)
-                        }
-                    )
-                }
-                item {
-                    Text(
-                        text = stringResource(R.string.color_scheme_dark),
-                        style = MaterialTheme.typography.titleSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-                item {
-                    RainbowSection(
-                        roles = dark,
-                        isDark = true,
-                        onPick = { index, hex ->
-                            pickerTarget = PickerTarget.Rainbow(isDark = true, index = index, hex = hex)
-                        }
-                    )
                 }
             }
+
             ExpressiveScrollBar(
                 listState = lazyListState,
                 modifier = Modifier
@@ -567,67 +616,60 @@ fun ColorSchemeEditorScreen(
                     .padding(
                         top = scaffoldPadding.calculateTopPadding() + 12.dp,
                         bottom = MiniPlayerHeight + 24.dp,
-                        end = 14.dp
+                        end = 10.dp
                     )
             )
         }
     }
 
     pickerTarget?.let { target ->
-        val title = if (target is PickerTarget.Rainbow) {
-            stringResource(R.string.color_scheme_rainbow_slot, target.index + 1)
-        } else {
-            stringResource(target.labelRes)
+        val pickerTitle = when (target) {
+            is PickerTarget.Rainbow -> stringResource(R.string.color_scheme_rainbow_slot, target.index + 1)
+            else -> stringResource(target.labelRes)
+        }
+        val showReset = when (target) {
+            is PickerTarget.Base -> false
+            is PickerTarget.Override -> {
+                val roles = if (target.isDark) dark else light
+                roles.overrides.containsKey(target.key)
+            }
+            is PickerTarget.Rainbow -> {
+                val roles = if (target.isDark) dark else light
+                roles.rainbow.isNotEmpty()
+            }
         }
         ColorPickerDialog(
-            title = title,
+            title = pickerTitle,
             currentHex = target.hex,
-            showResetToAuto = target is PickerTarget.Override || target is PickerTarget.Rainbow,
+            showResetToAuto = showReset,
             onResetToAuto = {
                 when (target) {
                     is PickerTarget.Override -> {
-                        if (target.isDark) {
-                            dark = dark.withoutOverride(target.key)
-                        } else {
-                            light = light.withoutOverride(target.key)
-                        }
+                        if (target.isDark) dark = dark.withoutOverride(target.key)
+                        else light = light.withoutOverride(target.key)
                     }
                     is PickerTarget.Rainbow -> {
-                        // Reset clears the whole stored rainbow for this
-                        // variant, so every slot returns to auto-derived.
-                        if (target.isDark) {
-                            dark = dark.withoutRainbow()
-                        } else {
-                            light = light.withoutRainbow()
-                        }
+                        if (target.isDark) dark = dark.withoutRainbow()
+                        else light = light.withoutRainbow()
                     }
                     is PickerTarget.Base -> Unit
                 }
                 pickerTarget = null
             },
             onDismiss = { pickerTarget = null },
-            onConfirm = { hex ->
+            onConfirm = { pickedHex ->
                 when (target) {
                     is PickerTarget.Base -> {
-                        if (target.isDark) {
-                            dark = dark.withRole(target.role, hex)
-                        } else {
-                            light = light.withRole(target.role, hex)
-                        }
+                        if (target.isDark) dark = dark.withRole(target.role, pickedHex)
+                        else light = light.withRole(target.role, pickedHex)
                     }
                     is PickerTarget.Override -> {
-                        if (target.isDark) {
-                            dark = dark.withOverride(target.key, hex)
-                        } else {
-                            light = light.withOverride(target.key, hex)
-                        }
+                        if (target.isDark) dark = dark.withOverride(target.key, pickedHex)
+                        else light = light.withOverride(target.key, pickedHex)
                     }
                     is PickerTarget.Rainbow -> {
-                        if (target.isDark) {
-                            dark = dark.withRainbow(target.index, hex, isDark = true)
-                        } else {
-                            light = light.withRainbow(target.index, hex, isDark = false)
-                        }
+                        if (target.isDark) dark = dark.withRainbow(target.index, pickedHex, isDark = true)
+                        else light = light.withRainbow(target.index, pickedHex, isDark = false)
                     }
                 }
                 pickerTarget = null
@@ -636,30 +678,259 @@ fun ColorSchemeEditorScreen(
     }
 }
 
-/**
- * The rainbow (colorful elements: genre cards, Settings icons): 8 slots.
- * Each row shows the effective color and an Auto badge when that slot is
- * not stored, i.e. it comes from the derived palette. Tapping a slot
- * opens the picker; confirming stores that slot.
- */
 @Composable
-private fun RainbowSection(
+private fun LiveThemePreviewCard(
+    themeName: String,
+    roles: SchemeRoles,
+    isDark: Boolean
+) {
+    val previewScheme = remember(roles, isDark) { roles.toColorScheme(dark = isDark) }
+    MaterialTheme(colorScheme = previewScheme) {
+        Surface(
+            shape = RoundedCornerShape(26.dp),
+            color = MaterialTheme.colorScheme.background,
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)),
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                // Mini Library header + action pill
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Column {
+                        Text(
+                            text = themeName,
+                            fontFamily = RoundedSans,
+                            style = MaterialTheme.typography.titleLarge,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.primary,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                        Text(
+                            text = stringResource(
+                                if (isDark) R.string.color_scheme_dark
+                                else R.string.color_scheme_light
+                            ),
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                    Surface(
+                        shape = CircleShape,
+                        color = MaterialTheme.colorScheme.tertiaryContainer
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.Shuffle,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.onTertiaryContainer,
+                                modifier = Modifier.size(15.dp)
+                            )
+                            Text(
+                                text = stringResource(R.string.color_scheme_preview_shuffle),
+                                style = MaterialTheme.typography.labelMedium,
+                                fontWeight = FontWeight.SemiBold,
+                                color = MaterialTheme.colorScheme.onTertiaryContainer
+                            )
+                        }
+                    }
+                }
+
+                // Mini song row card
+                Surface(
+                    shape = RoundedCornerShape(18.dp),
+                    color = MaterialTheme.colorScheme.surfaceContainer,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 12.dp, vertical = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(40.dp)
+                                .clip(RoundedCornerShape(12.dp))
+                                .background(MaterialTheme.colorScheme.secondaryContainer),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.MusicNote,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.onSecondaryContainer,
+                                modifier = Modifier.size(20.dp)
+                            )
+                        }
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = stringResource(R.string.color_scheme_preview_track),
+                                style = MaterialTheme.typography.titleSmall,
+                                fontWeight = FontWeight.SemiBold,
+                                color = MaterialTheme.colorScheme.onSurface,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                            Text(
+                                text = stringResource(R.string.color_scheme_preview_artist),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                        Box(
+                            modifier = Modifier
+                                .size(36.dp)
+                                .clip(CircleShape)
+                                .background(MaterialTheme.colorScheme.primary),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.PlayArrow,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.onPrimary,
+                                modifier = Modifier.size(20.dp)
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun CoreColorSwatchCard(
+    label: String,
+    hex: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Surface(
+        modifier = modifier,
+        shape = RoundedCornerShape(20.dp),
+        color = MaterialTheme.colorScheme.surfaceContainer,
+        onClick = onClick
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 12.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(36.dp)
+                    .clip(CircleShape)
+                    .background(hexToColor(hex))
+                    .border(
+                        width = 1.5.dp,
+                        color = MaterialTheme.colorScheme.outlineVariant,
+                        shape = CircleShape
+                    )
+            )
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = label,
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Text(
+                    text = hex,
+                    style = MaterialTheme.typography.labelSmall.copy(fontFamily = FontFamily.Monospace),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun RainbowStripCard(
     roles: SchemeRoles,
     isDark: Boolean,
-    onPick: (index: Int, hex: String) -> Unit
+    onPick: (Int, String) -> Unit,
+    onReset: () -> Unit
 ) {
-    val effective = remember(roles, isDark) { roles.rainbowColors(isDark) }
-    Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
-        effective.forEachIndexed { index, themeColor ->
-            val isAuto = index >= roles.rainbow.size
-            val hex = colorToHex(themeColor.container)
-            AdvancedRoleRow(
-                label = stringResource(R.string.color_scheme_rainbow_slot, index + 1),
-                hex = hex,
-                isAuto = isAuto,
-                shape = getSegmentedItemShape(index, effective.size),
-                onClick = { onPick(index, hex) }
-            )
+    val palette = remember(roles, isDark) { roles.rainbowColors(isDark) }
+    Surface(
+        shape = RoundedCornerShape(24.dp),
+        color = MaterialTheme.colorScheme.surfaceContainer,
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = stringResource(R.string.color_scheme_rainbow),
+                        fontFamily = RoundedSans,
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                    Text(
+                        text = stringResource(R.string.color_scheme_rainbow_subtitle),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                if (roles.rainbow.isNotEmpty()) {
+                    TextButton(
+                        onClick = onReset,
+                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 0.dp)
+                    ) {
+                        Text(text = stringResource(R.string.color_scheme_reset_auto))
+                    }
+                }
+            }
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                palette.forEachIndexed { index, genreColor ->
+                    val hex = colorToHex(genreColor.container)
+                    Box(
+                        modifier = Modifier
+                            .size(34.dp)
+                            .clip(CircleShape)
+                            .background(genreColor.container)
+                            .border(
+                                width = 1.dp,
+                                color = MaterialTheme.colorScheme.outlineVariant,
+                                shape = CircleShape
+                            )
+                            .clickable { onPick(index, hex) }
+                    )
+                }
+            }
         }
     }
 }
@@ -675,8 +946,10 @@ private fun AdvancedRolesSection(
         ADVANCED_GROUPS.forEach { group ->
             Text(
                 text = stringResource(group.headerRes),
-                style = MaterialTheme.typography.titleSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+                style = MaterialTheme.typography.labelLarge,
+                fontWeight = FontWeight.SemiBold,
+                color = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.padding(start = 4.dp)
             )
             Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
                 group.roles.forEachIndexed { index, role ->
@@ -696,52 +969,6 @@ private fun AdvancedRolesSection(
 }
 
 @Composable
-private fun ColorRoleRow(
-    label: String,
-    hex: String,
-    shape: Shape,
-    onClick: () -> Unit
-) {
-    Surface(
-        color = MaterialTheme.colorScheme.surfaceContainer,
-        shape = shape,
-        modifier = Modifier
-            .fillMaxWidth()
-            .defaultMinSize(minHeight = 72.dp)
-            .clickable(onClick = onClick)
-    ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier.padding(16.dp).fillMaxWidth()
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(40.dp)
-                    .clip(CircleShape)
-                    .background(hexToColor(hex))
-                    .border(
-                        width = 1.dp,
-                        color = MaterialTheme.colorScheme.outlineVariant,
-                        shape = CircleShape
-                    )
-            )
-            Text(
-                text = label,
-                style = MaterialTheme.typography.titleMedium,
-                modifier = Modifier
-                    .weight(1f)
-                    .padding(start = 16.dp)
-            )
-            Text(
-                text = hex,
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-        }
-    }
-}
-
-@Composable
 private fun AdvancedRoleRow(
     label: String,
     hex: String,
@@ -750,20 +977,22 @@ private fun AdvancedRoleRow(
     onClick: () -> Unit
 ) {
     Surface(
-        color = MaterialTheme.colorScheme.surfaceContainer,
+        color = MaterialTheme.colorScheme.surfaceContainerHigh,
         shape = shape,
         modifier = Modifier
             .fillMaxWidth()
-            .defaultMinSize(minHeight = 72.dp)
+            .defaultMinSize(minHeight = 58.dp)
             .clickable(onClick = onClick)
     ) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier.padding(16.dp).fillMaxWidth()
+            modifier = Modifier
+                .padding(horizontal = 14.dp, vertical = 10.dp)
+                .fillMaxWidth()
         ) {
             Box(
                 modifier = Modifier
-                    .size(40.dp)
+                    .size(32.dp)
                     .clip(CircleShape)
                     .background(hexToColor(hex))
                     .border(
@@ -774,22 +1003,23 @@ private fun AdvancedRoleRow(
             )
             Text(
                 text = label,
-                style = MaterialTheme.typography.titleMedium,
+                style = MaterialTheme.typography.bodyMedium,
+                fontWeight = FontWeight.Medium,
                 modifier = Modifier
                     .weight(1f)
-                    .padding(start = 16.dp)
+                    .padding(start = 12.dp)
             )
             if (isAuto) {
                 Text(
                     text = stringResource(R.string.color_scheme_auto),
-                    style = MaterialTheme.typography.bodySmall,
+                    style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(end = 8.dp)
                 )
             }
             Text(
                 text = hex,
-                style = MaterialTheme.typography.bodyMedium,
+                style = MaterialTheme.typography.labelMedium.copy(fontFamily = FontFamily.Monospace),
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
@@ -810,7 +1040,7 @@ private fun ColorPickerDialog(
     val valid = isValidHex(normalized)
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(title) },
+        title = { Text(title, fontFamily = RoundedSans, fontWeight = FontWeight.Bold) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
                 Row(

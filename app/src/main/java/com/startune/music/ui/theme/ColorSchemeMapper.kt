@@ -190,6 +190,28 @@ internal fun withLightness(color: Color, targetLightness: Float): Color {
     return hslToColor(hsl)
 }
 
+internal fun withLightnessAndMaxSaturation(
+    color: Color,
+    targetLightness: Float,
+    maxSaturation: Float
+): Color {
+    val hsl = FloatArray(3)
+    rgbToHsl(color.toArgb(), hsl)
+    hsl[1] = hsl[1].coerceAtMost(maxSaturation.coerceIn(0f, 1f))
+    hsl[2] = targetLightness.coerceIn(0.02f, 0.98f)
+    return hslToColor(hsl)
+}
+
+internal fun blendColorsPure(color1: Color, color2: Color, ratio: Float): Color {
+    val t = ratio.coerceIn(0f, 1f)
+    val inv = 1f - t
+    return Color(
+        red = (color1.red * inv + color2.red * t).coerceIn(0f, 1f),
+        green = (color1.green * inv + color2.green * t).coerceIn(0f, 1f),
+        blue = (color1.blue * inv + color2.blue * t).coerceIn(0f, 1f)
+    )
+}
+
 internal fun lightnessOf(color: Color): Float {
     val hsl = FloatArray(3)
     rgbToHsl(color.toArgb(), hsl)
@@ -269,25 +291,19 @@ internal fun hslToColor(hsl: FloatArray): Color {
  */
 fun ColorScheme.withDerivedRoles(dark: Boolean): ColorScheme {
     val bgLightness = lightnessOf(background) * 100f
-    val surfaceLightness = lightnessOf(surface) * 100f
     val (lowestTarget, lowTarget, containerTarget, highTarget, highestTarget) = if (dark) {
-        val lowest = bgLightness - 12f
-        // The surface anchor must meet the same 7-point separation the
-        // background anchor promises: with only +2, a custom scheme whose
-        // surface sits near its background (and whose light primary lifts
-        // the gradient background) derives a surfaceContainerLow that
-        // lands on -- or below -- the page behind the card.
-        val low = maxOf(bgLightness + 7f, surfaceLightness + 7f)
-        val container = maxOf(bgLightness + 11f, low + 3f)
-        val high = maxOf(bgLightness + 16f, container + 3f)
-        val highest = maxOf(bgLightness + 22f, high + 3f)
+        val lowest = (bgLightness - 4f).coerceAtLeast(3f)
+        val low = (bgLightness + 3.5f).coerceAtMost(32f)
+        val container = (bgLightness + 6.5f).coerceAtMost(36f)
+        val high = (bgLightness + 10.5f).coerceAtMost(40f)
+        val highest = (bgLightness + 15f).coerceAtMost(45f)
         listOf(lowest, low, container, high, highest)
     } else {
-        val lowest = bgLightness + 5f
-        val low = minOf(bgLightness - 5f, surfaceLightness - 5f)
-        val container = minOf(bgLightness - 9f, low - 3f)
-        val high = minOf(bgLightness - 14f, container - 3f)
-        val highest = minOf(bgLightness - 20f, high - 3f)
+        val lowest = (bgLightness + 4f).coerceAtMost(99f)
+        val low = (bgLightness - 2.5f).coerceAtLeast(70f)
+        val container = (bgLightness - 5.5f).coerceAtLeast(66f)
+        val high = (bgLightness - 9f).coerceAtLeast(62f)
+        val highest = (bgLightness - 13f).coerceAtLeast(58f)
         listOf(lowest, low, container, high, highest)
     }
     val containerLowest = withLightness(surface, lowestTarget / 100f)
@@ -301,22 +317,20 @@ fun ColorScheme.withDerivedRoles(dark: Boolean): ColorScheme {
         surfaceContainer = container,
         surfaceContainerHigh = containerHigh,
         surfaceContainerHighest = containerHighest,
-        tertiaryContainer = Color(ColorUtils.blendARGB(tertiary.toArgb(), background.toArgb(), 0.80f)),
-        onTertiaryContainer = Color(ColorUtils.blendARGB(tertiary.toArgb(), onBackground.toArgb(), 0.55f)),
         surfaceDim = withLightness(
             surface,
-            ((if (dark) bgLightness - 6f else bgLightness - 12f) / 100f)
+            ((if (dark) bgLightness - 4f else bgLightness - 10f) / 100f)
         ),
         surfaceBright = withLightness(
             surface,
-            ((if (dark) bgLightness + 28f else bgLightness + 2f) / 100f)
+            ((if (dark) bgLightness + 20f else bgLightness + 2f) / 100f)
         ),
-        inverseSurface = Color(ColorUtils.blendARGB(onBackground.toArgb(), background.toArgb(), 0.08f)),
-        inverseOnSurface = Color(ColorUtils.blendARGB(background.toArgb(), onBackground.toArgb(), 0.12f)),
+        inverseSurface = blendColorsPure(onBackground, background, 0.08f),
+        inverseOnSurface = blendColorsPure(background, onBackground, 0.12f),
         inversePrimary = if (dark) {
-            Color(ColorUtils.blendARGB(primary.toArgb(), Color.White.toArgb(), 0.35f))
+            blendColorsPure(primary, Color.White, 0.35f)
         } else {
-            Color(ColorUtils.blendARGB(primary.toArgb(), Color.Black.toArgb(), 0.30f))
+            blendColorsPure(primary, Color.Black, 0.30f)
         }
     )
 }
@@ -362,18 +376,41 @@ fun ColorScheme.toPitchBlack(): ColorScheme = copy(
  */
 private fun ColorScheme.withAccentContainers(
     primary: Color,
+    secondary: Color,
     tertiary: Color,
+    error: Color,
     dark: Boolean
 ): ColorScheme {
-    val target = (lightnessOf(surfaceContainer) + if (dark) 0.07f else -0.07f)
-        .coerceIn(0.02f, 0.98f)
-    val primaryContainer = withLightness(primary, target)
-    val tertiaryContainer = withLightness(tertiary, target)
+    val surfaceL = lightnessOf(surfaceContainer)
+    val target = (surfaceL + if (dark) 0.08f else -0.08f).coerceIn(0.14f, 0.88f)
+    val maxSat = if (dark) 0.44f else 0.40f
+    val primaryContainer = withLightnessAndMaxSaturation(primary, target, maxSat)
+    val secondaryContainer = withLightnessAndMaxSaturation(secondary, target, maxSat * 0.85f)
+    val tertiaryContainer = withLightnessAndMaxSaturation(tertiary, target, maxSat)
+    val errorContainer = withLightnessAndMaxSaturation(error, target, 0.50f)
+
+    fun tonalOnContainer(accent: Color, container: Color): Color {
+        val candidate = withLightnessAndMaxSaturation(
+            accent,
+            if (dark) 0.92f else 0.14f,
+            0.35f
+        )
+        val lumFg = relativeLuminance(candidate.toArgb())
+        val lumBg = relativeLuminance(container.toArgb())
+        val (hi, lo) = if (lumFg > lumBg) lumFg to lumBg else lumBg to lumFg
+        val ratio = (hi + 0.05) / (lo + 0.05)
+        return if (ratio >= 5.5) candidate else onColorFor(container)
+    }
+
     return copy(
         primaryContainer = primaryContainer,
-        onPrimaryContainer = onColorFor(primaryContainer),
+        onPrimaryContainer = tonalOnContainer(primary, primaryContainer),
+        secondaryContainer = secondaryContainer,
+        onSecondaryContainer = tonalOnContainer(secondary, secondaryContainer),
         tertiaryContainer = tertiaryContainer,
-        onTertiaryContainer = onColorFor(tertiaryContainer)
+        onTertiaryContainer = tonalOnContainer(tertiary, tertiaryContainer),
+        errorContainer = errorContainer,
+        onErrorContainer = tonalOnContainer(error, errorContainer)
     )
 }
 
@@ -446,6 +483,17 @@ private fun ColorScheme.withOverrides(overrides: Map<String, String>): ColorSche
  * Startune schemes use (primary/secondary/tertiary/background/surface/error
  * plus containers, variants and outlines).
  */
+private val SURFACE_OVERRIDE_KEYS = setOf(
+    ColorRoleKeys.SURFACE_CONTAINER_LOWEST,
+    ColorRoleKeys.SURFACE_CONTAINER_LOW,
+    ColorRoleKeys.SURFACE_CONTAINER,
+    ColorRoleKeys.SURFACE_CONTAINER_HIGH,
+    ColorRoleKeys.SURFACE_CONTAINER_HIGHEST,
+    ColorRoleKeys.SURFACE_DIM,
+    ColorRoleKeys.SURFACE_BRIGHT,
+    ColorRoleKeys.SURFACE_VARIANT
+)
+
 fun SchemeRoles.toColorScheme(dark: Boolean): ColorScheme {
     val primary = hexToColor(primary)
     val secondary = hexToColor(secondary)
@@ -455,9 +503,9 @@ fun SchemeRoles.toColorScheme(dark: Boolean): ColorScheme {
     val error = hexToColor(error)
     val onBackground = onColorFor(background)
     val onSurface = onColorFor(surface)
-    val surfaceVariant = Color(ColorUtils.blendARGB(surface.toArgb(), primary.toArgb(), 0.10f))
-    val onSurfaceVariant = Color(ColorUtils.blendARGB(onSurface.toArgb(), background.toArgb(), 0.35f))
-    val outline = Color(ColorUtils.blendARGB(onSurface.toArgb(), background.toArgb(), 0.45f))
+    val surfaceVariant = blendColorsPure(surface, primary, 0.10f)
+    val onSurfaceVariant = blendColorsPure(onSurface, background, 0.32f)
+    val outline = blendColorsPure(onSurface, background, 0.50f)
     val base = if (dark) darkColorScheme() else lightColorScheme()
     return base.copy(
         primary = primary,
@@ -475,8 +523,7 @@ fun SchemeRoles.toColorScheme(dark: Boolean): ColorScheme {
         outline = outline,
         outlineVariant = outline.copy(alpha = 0.6f),
         surfaceTint = primary,
-        secondaryContainer = secondary.copy(alpha = 0.15f),
-        onSecondaryContainer = secondary.copy(alpha = 0.85f),
+
         // The *Fixed roles were never assigned here, so they fell through
         // from the M3 baseline scheme and every player button using them
         // (bottom toggle row, play button) stayed baseline purple/pink
@@ -499,8 +546,9 @@ fun SchemeRoles.toColorScheme(dark: Boolean): ColorScheme {
         error = error,
         onError = onColorFor(error)
     ).withDerivedRoles(dark)
-        .withAccentContainers(primary, tertiary, dark)
-        .withOverrides(overrides)
+        .withOverrides(overrides.filterKeys { it in SURFACE_OVERRIDE_KEYS })
+        .withAccentContainers(primary, secondary, tertiary, error, dark)
+        .withOverrides(overrides.filterKeys { it !in SURFACE_OVERRIDE_KEYS })
 }
 
 fun AppColorScheme.toColorSchemePair(): ColorSchemePair =

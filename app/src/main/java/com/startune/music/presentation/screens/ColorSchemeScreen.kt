@@ -3,6 +3,8 @@ package com.startune.music.presentation.screens
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -12,7 +14,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -26,8 +27,8 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
-import androidx.compose.material.icons.automirrored.rounded.PlaylistAdd
 import androidx.compose.material.icons.automirrored.rounded.Sort
+import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.ContentCopy
@@ -35,14 +36,15 @@ import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.FileOpen
 import androidx.compose.material.icons.rounded.MoreVert
+import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Upload
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
@@ -64,8 +66,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -74,34 +76,24 @@ import com.startune.music.data.preferences.AppColorScheme
 import com.startune.music.data.preferences.ColorSchemeIds
 import com.startune.music.data.preferences.ColorSchemeSort
 import com.startune.music.data.preferences.SchemeRoles
-import com.startune.music.presentation.components.MoreMenuListRow
-import com.startune.music.presentation.components.rememberModalSheetState
 import com.startune.music.presentation.components.ExpressiveScrollBar
 import com.startune.music.presentation.components.MiniPlayerHeight
+import com.startune.music.presentation.components.MoreMenuListRow
+import com.startune.music.presentation.components.rememberModalSheetState
 import com.startune.music.presentation.viewmodel.ColorSchemeImportResult
 import com.startune.music.presentation.viewmodel.ColorSchemeViewModel
 import com.startune.music.ui.theme.BuiltInColorSchemes
 import com.startune.music.ui.theme.LocalStartuneDarkTheme
+import com.startune.music.ui.theme.RoundedSans
 import com.startune.music.ui.theme.hexToColor
+import com.startune.music.ui.theme.toColorScheme
 import kotlinx.coroutines.launch
-import racra.compose.smooth_corner_rect_library.AbsoluteSmoothCornerShape
 
-private data class SchemeListEntry(
+internal data class SchemeGridEntry(
     val id: String,
     val name: String,
-    val roles: SchemeRoles?,
+    val roles: SchemeRoles,
     val custom: AppColorScheme?
-)
-
-private val colorSchemeRowShape = AbsoluteSmoothCornerShape(
-    cornerRadiusBR = 30.dp,
-    smoothnessAsPercentTL = 60,
-    cornerRadiusTR = 30.dp,
-    smoothnessAsPercentTR = 60,
-    cornerRadiusBL = 30.dp,
-    smoothnessAsPercentBL = 60,
-    cornerRadiusTL = 30.dp,
-    smoothnessAsPercentBR = 60
 )
 
 @Composable
@@ -131,7 +123,7 @@ fun ColorSchemeScreen(
             context.contentResolver.openOutputStream(uri)?.use {
                 it.write(viewModel.exportJson(scheme).toByteArray())
             }
-        } catch (e: Exception) {
+        } catch (_: Exception) {
             Toast.makeText(
                 context,
                 context.getString(R.string.color_scheme_export_failed),
@@ -146,7 +138,7 @@ fun ColorSchemeScreen(
         scope.launch {
             val text = try {
                 context.contentResolver.openInputStream(uri)?.bufferedReader()?.readText()
-            } catch (e: Exception) {
+            } catch (_: Exception) {
                 null
             }
             when (val result = text?.let { viewModel.importFromJson(it) }) {
@@ -164,183 +156,23 @@ fun ColorSchemeScreen(
         }
     }
 
-    val dynamicName = stringResource(R.string.color_scheme_dynamic_name)
-    val displaySchemes = remember(customs, isDark, sort, dynamicName) {
-        val base = buildList {
-            add(
-                SchemeListEntry(
-                    id = ColorSchemeIds.DYNAMIC,
-                    name = dynamicName,
-                    roles = null,
-                    custom = null
-                )
-            )
-            BuiltInColorSchemes.all.forEach { scheme ->
-                add(
-                    SchemeListEntry(
-                        id = scheme.id,
-                        name = scheme.name,
-                        roles = if (isDark) scheme.dark else scheme.light,
-                        custom = null
-                    )
-                )
-            }
-            customs.forEach { scheme ->
-                add(
-                    SchemeListEntry(
-                        id = scheme.id,
-                        name = scheme.name,
-                        roles = if (isDark) scheme.dark else scheme.light,
-                        custom = scheme
-                    )
-                )
-            }
-        }
-        when (sort) {
-            ColorSchemeSort.DEFAULT -> base
-            ColorSchemeSort.NAME_AZ -> base.sortedBy { it.name.lowercase() }
-            ColorSchemeSort.NAME_ZA -> base.sortedByDescending { it.name.lowercase() }
-        }
-    }
-
-    val lazyListState = rememberLazyListState()
-
-    Scaffold(
-        topBar = {
-            TopAppBar(
-                title = {
-                    Text(
-                        text = stringResource(R.string.setcat_color_scheme_title),
-                        fontWeight = FontWeight.Bold
-                    )
-                },
-                navigationIcon = {
-                    FilledTonalIconButton(
-                        onClick = onBack,
-                        colors = IconButtonDefaults.filledTonalIconButtonColors(
-                            containerColor = MaterialTheme.colorScheme.surfaceContainerHighest
-                        )
-                    ) {
-                        Icon(
-                            Icons.AutoMirrored.Rounded.ArrowBack,
-                            contentDescription = stringResource(R.string.auth_cd_back)
-                        )
-                    }
-                },
-                actions = {
-                    FilledTonalIconButton(
-                        onClick = { importLauncher.launch(arrayOf("application/json")) },
-                        colors = IconButtonDefaults.filledTonalIconButtonColors(
-                            containerColor = MaterialTheme.colorScheme.surfaceContainerHighest
-                        )
-                    ) {
-                        Icon(
-                            Icons.Rounded.FileOpen,
-                            contentDescription = stringResource(R.string.color_scheme_import)
-                        )
-                    }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.surfaceContainerLow
-                )
-            )
-        }
-    ) { scaffoldPadding ->
-        Box(modifier = Modifier.fillMaxSize()) {
-            LazyColumn(
-                state = lazyListState,
-                modifier = Modifier
-                    .fillMaxSize()
-                    .background(MaterialTheme.colorScheme.background),
-                contentPadding = PaddingValues(
-                    start = 16.dp,
-                    top = scaffoldPadding.calculateTopPadding() + 12.dp,
-                    end = 16.dp,
-                    bottom = scaffoldPadding.calculateBottomPadding() + MiniPlayerHeight + ListExtraBottomGap
-                ),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                item {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        FilledTonalButton(
-                            onClick = { onEditTheme("new") },
-                            shape = RoundedCornerShape(26.dp),
-                            colors = ButtonDefaults.buttonColors(
-                                containerColor = MaterialTheme.colorScheme.tertiaryContainer,
-                                contentColor = MaterialTheme.colorScheme.onTertiaryContainer
-                            ),
-                            elevation = ButtonDefaults.buttonElevation(
-                                defaultElevation = 4.dp,
-                                pressedElevation = 6.dp
-                            ),
-                            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp),
-                            modifier = Modifier
-                                .weight(1f)
-                                .height(42.dp)
-                        ) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(8.dp)
-                            ) {
-                                Icon(
-                                    Icons.AutoMirrored.Rounded.PlaylistAdd,
-                                    contentDescription = stringResource(R.string.cd_create_new_playlist),
-                                    modifier = Modifier.size(20.dp)
-                                )
-                                Text(
-                                    text = stringResource(R.string.library_action_new),
-                                    style = MaterialTheme.typography.labelLarge,
-                                    fontWeight = FontWeight.Medium
-                                )
-                            }
-                        }
-                        FilledTonalIconButton(
-                            onClick = { showSortSheet = true },
-                            shape = RoundedCornerShape(26.dp),
-                            modifier = Modifier.size(42.dp)
-                        ) {
-                            Icon(
-                                Icons.AutoMirrored.Rounded.Sort,
-                                contentDescription = stringResource(R.string.cd_sort_options)
-                            )
-                        }
-                    }
-                }
-                items(displaySchemes, key = { it.id }) { entry ->
-                    ColorSchemeRow(
-                        name = entry.name,
-                        roles = entry.roles,
-                        selected = selectedId == entry.id,
-                        onClick = { viewModel.selectScheme(entry.id) },
-                        onEdit = entry.custom?.let { { onEditTheme(it.id) } },
-                        onExport = entry.custom?.let { scheme ->
-                            {
-                                exportScheme = scheme
-                                exportLauncher.launch("${scheme.name}.json")
-                            }
-                        },
-                        onDelete = entry.custom?.let { scheme -> { deleteScheme = scheme } },
-                        onCopy = if (entry.id == ColorSchemeIds.DYNAMIC) null
-                        else ({ onEditTheme("copy_${entry.id}") })
-                    )
-                }
-            }
-            ExpressiveScrollBar(
-                listState = lazyListState,
-                modifier = Modifier
-                    .align(Alignment.CenterEnd)
-                    .padding(
-                        top = scaffoldPadding.calculateTopPadding() + 12.dp,
-                        bottom = scaffoldPadding.calculateBottomPadding() + MiniPlayerHeight + 24.dp,
-                        end = 14.dp
-                    )
-            )
-        }
-    }
+    ColorSchemePickerContent(
+        selectedId = selectedId,
+        customs = customs,
+        sort = sort,
+        isDark = isDark,
+        onBack = onBack,
+        onImportClick = { importLauncher.launch(arrayOf("application/json")) },
+        onSortClick = { showSortSheet = true },
+        onCreateNew = { onEditTheme("new") },
+        onSelectScheme = viewModel::selectScheme,
+        onEditTheme = onEditTheme,
+        onExportScheme = { scheme ->
+            exportScheme = scheme
+            exportLauncher.launch("${scheme.name}.json")
+        },
+        onRequestDelete = { scheme -> deleteScheme = scheme }
+    )
 
     if (showSortSheet) {
         ColorSchemeSortSheet(
@@ -380,102 +212,550 @@ fun ColorSchemeScreen(
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun ColorSchemeRow(
-    name: String,
-    roles: SchemeRoles?,
-    selected: Boolean,
-    onClick: () -> Unit,
-    onEdit: (() -> Unit)? = null,
-    onExport: (() -> Unit)? = null,
-    onDelete: (() -> Unit)? = null,
-    onCopy: (() -> Unit)? = null
+internal fun ColorSchemePickerContent(
+    selectedId: String,
+    customs: List<AppColorScheme>,
+    sort: ColorSchemeSort,
+    isDark: Boolean,
+    onBack: () -> Unit,
+    onImportClick: () -> Unit,
+    onSortClick: () -> Unit,
+    onCreateNew: () -> Unit,
+    onSelectScheme: (String) -> Unit,
+    onEditTheme: (String) -> Unit,
+    onExportScheme: (AppColorScheme) -> Unit,
+    onRequestDelete: (AppColorScheme) -> Unit
 ) {
-    var showOptionsSheet by remember { mutableStateOf(false) }
-    val containerColor = if (selected) MaterialTheme.colorScheme.primaryContainer
-    else MaterialTheme.colorScheme.surfaceContainer
-    val contentColor = if (selected) MaterialTheme.colorScheme.onPrimaryContainer
-    else MaterialTheme.colorScheme.onSurface
-    Surface(
-        color = containerColor,
-        contentColor = contentColor,
-        shape = colorSchemeRowShape,
-        modifier = Modifier
-            .fillMaxWidth()
-            .defaultMinSize(minHeight = 72.dp)
-            .clip(colorSchemeRowShape)
-            .clickable(onClick = onClick)
-    ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier
-                .padding(16.dp)
-                .fillMaxWidth()
-        ) {
-            Box(
-                modifier = Modifier.width(68.dp),
-                contentAlignment = Alignment.Center
-            ) {
-                if (selected) {
-                    Box(
-                        modifier = Modifier
-                            .size(28.dp)
-                            .clip(CircleShape)
-                            .background(MaterialTheme.colorScheme.primary),
-                        contentAlignment = Alignment.Center
+    val builtInEntries = remember(isDark, sort) {
+        val list = BuiltInColorSchemes.all.map { scheme ->
+            SchemeGridEntry(
+                id = scheme.id,
+                name = scheme.name,
+                roles = if (isDark) scheme.dark else scheme.light,
+                custom = null
+            )
+        }
+        when (sort) {
+            ColorSchemeSort.DEFAULT -> list
+            ColorSchemeSort.NAME_AZ -> list.sortedBy { it.name.lowercase() }
+            ColorSchemeSort.NAME_ZA -> list.sortedByDescending { it.name.lowercase() }
+        }
+    }
+
+    val customEntries = remember(customs, isDark, sort) {
+        val list = customs.map { scheme ->
+            SchemeGridEntry(
+                id = scheme.id,
+                name = scheme.name,
+                roles = if (isDark) scheme.dark else scheme.light,
+                custom = scheme
+            )
+        }
+        when (sort) {
+            ColorSchemeSort.DEFAULT -> list
+            ColorSchemeSort.NAME_AZ -> list.sortedBy { it.name.lowercase() }
+            ColorSchemeSort.NAME_ZA -> list.sortedByDescending { it.name.lowercase() }
+        }
+    }
+
+    val lazyListState = rememberLazyListState()
+
+    Scaffold(
+        containerColor = MaterialTheme.colorScheme.background,
+        topBar = {
+            TopAppBar(
+                title = {
+                    Text(
+                        text = stringResource(R.string.setcat_color_scheme_title),
+                        fontFamily = RoundedSans,
+                        fontWeight = FontWeight.Bold
+                    )
+                },
+                navigationIcon = {
+                    FilledTonalIconButton(
+                        onClick = onBack,
+                        modifier = Modifier.padding(start = 6.dp),
+                        colors = IconButtonDefaults.filledTonalIconButtonColors(
+                            containerColor = MaterialTheme.colorScheme.surfaceContainerHighest
+                        )
                     ) {
                         Icon(
-                            Icons.Rounded.Check,
-                            contentDescription = stringResource(R.string.color_scheme_selected),
-                            tint = MaterialTheme.colorScheme.onPrimary,
-                            modifier = Modifier.size(20.dp)
+                            Icons.AutoMirrored.Rounded.ArrowBack,
+                            contentDescription = stringResource(R.string.auth_cd_back)
                         )
                     }
-                } else if (roles != null) {
-                    SchemeStack(roles = roles, borderColor = containerColor)
-                } else {
-                    Icon(
-                        Icons.Rounded.AutoAwesome,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.secondary,
-                        modifier = Modifier.size(28.dp)
+                },
+                actions = {
+                    FilledTonalIconButton(
+                        onClick = onSortClick,
+                        colors = IconButtonDefaults.filledTonalIconButtonColors(
+                            containerColor = MaterialTheme.colorScheme.surfaceContainerHighest
+                        )
+                    ) {
+                        Icon(
+                            Icons.AutoMirrored.Rounded.Sort,
+                            contentDescription = stringResource(R.string.cd_sort_options)
+                        )
+                    }
+                    FilledTonalIconButton(
+                        onClick = onImportClick,
+                        modifier = Modifier.padding(end = 6.dp),
+                        colors = IconButtonDefaults.filledTonalIconButtonColors(
+                            containerColor = MaterialTheme.colorScheme.surfaceContainerHighest
+                        )
+                    ) {
+                        Icon(
+                            Icons.Rounded.FileOpen,
+                            contentDescription = stringResource(R.string.color_scheme_import)
+                        )
+                    }
+                },
+                colors = TopAppBarDefaults.topAppBarColors(
+                    containerColor = MaterialTheme.colorScheme.background
+                )
+            )
+        }
+    ) { scaffoldPadding ->
+        Box(modifier = Modifier.fillMaxSize()) {
+            LazyColumn(
+                state = lazyListState,
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(MaterialTheme.colorScheme.background),
+                contentPadding = PaddingValues(
+                    start = 16.dp,
+                    top = scaffoldPadding.calculateTopPadding() + 8.dp,
+                    end = 16.dp,
+                    bottom = scaffoldPadding.calculateBottomPadding() + MiniPlayerHeight + ListExtraBottomGap
+                ),
+                verticalArrangement = Arrangement.spacedBy(14.dp)
+            ) {
+                item(key = "dynamic_hero") {
+                    DynamicColorHeroCard(
+                        selected = selectedId == ColorSchemeIds.DYNAMIC,
+                        onClick = { onSelectScheme(ColorSchemeIds.DYNAMIC) }
+                    )
+                }
+
+                item(key = "custom_header") {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 4.dp, vertical = 2.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Text(
+                            text = stringResource(
+                                if (customEntries.isNotEmpty()) R.string.color_scheme_section_custom
+                                else R.string.color_scheme_section_presets
+                            ),
+                            fontFamily = RoundedSans,
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                        FilledTonalButton(
+                            onClick = onCreateNew,
+                            shape = CircleShape,
+                            colors = ButtonDefaults.filledTonalButtonColors(
+                                containerColor = MaterialTheme.colorScheme.primaryContainer,
+                                contentColor = MaterialTheme.colorScheme.onPrimaryContainer
+                            ),
+                            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.Add,
+                                contentDescription = null,
+                                modifier = Modifier.size(18.dp)
+                            )
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text(
+                                text = stringResource(R.string.color_scheme_new),
+                                style = MaterialTheme.typography.labelLarge,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                        }
+                    }
+                }
+
+                if (customEntries.isNotEmpty()) {
+                    val customRows = customEntries.chunked(2)
+                    items(customRows.size, key = { "custom_row_$it" }) { rowIndex ->
+                        ThemeCardGridRow(
+                            entries = customRows[rowIndex],
+                            selectedId = selectedId,
+                            isDark = isDark,
+                            onSelect = onSelectScheme,
+                            onEdit = onEditTheme,
+                            onCopy = { onEditTheme("copy_$it") },
+                            onExport = onExportScheme,
+                            onDelete = onRequestDelete
+                        )
+                    }
+
+                    item(key = "presets_header") {
+                        Text(
+                            text = stringResource(R.string.color_scheme_section_presets),
+                            fontFamily = RoundedSans,
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.onSurface,
+                            modifier = Modifier.padding(start = 4.dp, top = 6.dp)
+                        )
+                    }
+                }
+
+                val presetRows = builtInEntries.chunked(2)
+                items(presetRows.size, key = { "preset_row_$it" }) { rowIndex ->
+                    ThemeCardGridRow(
+                        entries = presetRows[rowIndex],
+                        selectedId = selectedId,
+                        isDark = isDark,
+                        onSelect = onSelectScheme,
+                        onEdit = onEditTheme,
+                        onCopy = { onEditTheme("copy_$it") },
+                        onExport = onExportScheme,
+                        onDelete = onRequestDelete
                     )
                 }
             }
-            Text(
-                text = name,
-                style = MaterialTheme.typography.titleMedium,
+
+            ExpressiveScrollBar(
+                listState = lazyListState,
                 modifier = Modifier
-                    .weight(1f)
-                    .padding(start = 16.dp, end = 8.dp)
+                    .align(Alignment.CenterEnd)
+                    .padding(
+                        top = scaffoldPadding.calculateTopPadding() + 12.dp,
+                        bottom = scaffoldPadding.calculateBottomPadding() + MiniPlayerHeight + 24.dp,
+                        end = 10.dp
+                    )
             )
-            if (onEdit != null || onCopy != null || onExport != null || onDelete != null) {
-                Box {
-                    FilledIconButton(
-                        onClick = { showOptionsSheet = true },
-                        colors = IconButtonDefaults.filledIconButtonColors(
-                            containerColor = if (selected) MaterialTheme.colorScheme.onPrimaryContainer
-                            else MaterialTheme.colorScheme.surfaceContainerHigh,
-                            contentColor = if (selected) MaterialTheme.colorScheme.primaryContainer
-                            else MaterialTheme.colorScheme.onSurface
-                        ),
-                        modifier = Modifier.size(36.dp)
+        }
+    }
+}
+
+@Composable
+private fun DynamicColorHeroCard(
+    selected: Boolean,
+    onClick: () -> Unit
+) {
+    val borderColor by animateColorAsState(
+        targetValue = if (selected) MaterialTheme.colorScheme.primary else Color.Transparent,
+        label = "dynamic_border"
+    )
+    Surface(
+        shape = RoundedCornerShape(24.dp),
+        color = if (selected) {
+            MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f)
+        } else {
+            MaterialTheme.colorScheme.surfaceContainer
+        },
+        border = if (selected) BorderStroke(2.dp, borderColor) else null,
+        onClick = onClick,
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(14.dp)
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(46.dp)
+                    .clip(RoundedCornerShape(16.dp))
+                    .background(MaterialTheme.colorScheme.primaryContainer),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.AutoAwesome,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                    modifier = Modifier.size(22.dp)
+                )
+            }
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(2.dp)
+            ) {
+                Text(
+                    text = stringResource(R.string.color_scheme_dynamic_name),
+                    fontFamily = RoundedSans,
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+                Text(
+                    text = stringResource(R.string.color_scheme_dynamic_subtitle),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+            if (selected) {
+                Box(
+                    modifier = Modifier
+                        .size(28.dp)
+                        .clip(CircleShape)
+                        .background(MaterialTheme.colorScheme.primary),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.Check,
+                        contentDescription = stringResource(R.string.color_scheme_selected),
+                        tint = MaterialTheme.colorScheme.onPrimary,
+                        modifier = Modifier.size(18.dp)
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ThemeCardGridRow(
+    entries: List<SchemeGridEntry>,
+    selectedId: String,
+    isDark: Boolean,
+    onSelect: (String) -> Unit,
+    onEdit: (String) -> Unit,
+    onCopy: (String) -> Unit,
+    onExport: (AppColorScheme) -> Unit,
+    onDelete: (AppColorScheme) -> Unit
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        entries.forEach { entry ->
+            ThemePreviewCard(
+                entry = entry,
+                selected = selectedId == entry.id,
+                isDark = isDark,
+                onClick = { onSelect(entry.id) },
+                onEdit = entry.custom?.let { { onEdit(it.id) } },
+                onCopy = { onCopy(entry.id) },
+                onExport = entry.custom?.let { { onExport(it) } },
+                onDelete = entry.custom?.let { { onDelete(it) } },
+                modifier = Modifier.weight(1f)
+            )
+        }
+        if (entries.size == 1) {
+            Spacer(modifier = Modifier.weight(1f))
+        }
+    }
+}
+
+@Composable
+private fun ThemePreviewCard(
+    entry: SchemeGridEntry,
+    selected: Boolean,
+    isDark: Boolean,
+    onClick: () -> Unit,
+    onEdit: (() -> Unit)?,
+    onCopy: (() -> Unit)?,
+    onExport: (() -> Unit)?,
+    onDelete: (() -> Unit)?,
+    modifier: Modifier = Modifier
+) {
+    var showOptionsSheet by remember { mutableStateOf(false) }
+    val previewScheme = remember(entry.roles, isDark) {
+        entry.roles.toColorScheme(dark = isDark)
+    }
+
+    Surface(
+        modifier = modifier,
+        shape = RoundedCornerShape(24.dp),
+        color = MaterialTheme.colorScheme.surfaceContainer,
+        border = if (selected) {
+            BorderStroke(2.dp, MaterialTheme.colorScheme.primary)
+        } else {
+            BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f))
+        },
+        onClick = onClick
+    ) {
+        Column(modifier = Modifier.fillMaxWidth()) {
+            // Mini app preview canvas rendered in this theme's own ColorScheme
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(10.dp)
+                    .clip(RoundedCornerShape(16.dp))
+                    .background(previewScheme.background)
+                    .padding(10.dp)
+            ) {
+                Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                    // Mini header bar + accent pill
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
                     ) {
-                        Icon(Icons.Rounded.MoreVert, contentDescription = null)
+                        Box(
+                            modifier = Modifier
+                                .width(46.dp)
+                                .height(8.dp)
+                                .clip(CircleShape)
+                                .background(previewScheme.primary)
+                        )
+                        Box(
+                            modifier = Modifier
+                                .size(18.dp)
+                                .clip(CircleShape)
+                                .background(previewScheme.primaryContainer),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.PlayArrow,
+                                contentDescription = null,
+                                tint = previewScheme.onPrimaryContainer,
+                                modifier = Modifier.size(12.dp)
+                            )
+                        }
                     }
-                    if (showOptionsSheet) {
-                        ColorSchemeRowOptionsSheet(
-                            name = name,
-                            onDismiss = { showOptionsSheet = false },
-                            onEdit = onEdit,
-                            onCopy = onCopy,
-                            onExport = onExport,
-                            onDelete = onDelete
+
+                    // Mini song row 1
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(10.dp))
+                            .background(previewScheme.surfaceContainer)
+                            .padding(horizontal = 7.dp, vertical = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(7.dp)
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(18.dp)
+                                .clip(RoundedCornerShape(5.dp))
+                                .background(previewScheme.secondaryContainer)
+                        )
+                        Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                            Box(
+                                modifier = Modifier
+                                    .width(54.dp)
+                                    .height(5.dp)
+                                    .clip(CircleShape)
+                                    .background(previewScheme.onSurface.copy(alpha = 0.85f))
+                            )
+                            Box(
+                                modifier = Modifier
+                                    .width(34.dp)
+                                    .height(4.dp)
+                                    .clip(CircleShape)
+                                    .background(previewScheme.onSurfaceVariant.copy(alpha = 0.7f))
+                            )
+                        }
+                    }
+
+                    // Mini bottom pill bar
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(CircleShape)
+                            .background(previewScheme.surfaceContainerHigh)
+                            .padding(horizontal = 7.dp, vertical = 5.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Box(
+                                modifier = Modifier
+                                    .size(8.dp)
+                                    .clip(CircleShape)
+                                    .background(previewScheme.primary)
+                            )
+                            Box(
+                                modifier = Modifier
+                                    .size(8.dp)
+                                    .clip(CircleShape)
+                                    .background(previewScheme.secondary)
+                            )
+                            Box(
+                                modifier = Modifier
+                                    .size(8.dp)
+                                    .clip(CircleShape)
+                                    .background(previewScheme.tertiary)
+                            )
+                        }
+                        Box(
+                            modifier = Modifier
+                                .width(22.dp)
+                                .height(7.dp)
+                                .clip(CircleShape)
+                                .background(previewScheme.tertiaryContainer)
+                        )
+                    }
+                }
+
+                if (selected) {
+                    Box(
+                        modifier = Modifier
+                            .align(Alignment.TopEnd)
+                            .size(24.dp)
+                            .clip(CircleShape)
+                            .background(MaterialTheme.colorScheme.primary)
+                            .border(2.dp, previewScheme.background, CircleShape),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Check,
+                            contentDescription = stringResource(R.string.color_scheme_selected),
+                            tint = MaterialTheme.colorScheme.onPrimary,
+                            modifier = Modifier.size(14.dp)
+                        )
+                    }
+                }
+            }
+
+            // Card footer: title + menu
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(start = 14.dp, end = 4.dp, bottom = 10.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = entry.name,
+                    fontFamily = RoundedSans,
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f)
+                )
+                if (onEdit != null || onCopy != null || onExport != null || onDelete != null) {
+                    IconButton(
+                        onClick = { showOptionsSheet = true },
+                        modifier = Modifier.size(32.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.MoreVert,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.size(18.dp)
                         )
                     }
                 }
             }
         }
+    }
+
+    if (showOptionsSheet) {
+        ColorSchemeRowOptionsSheet(
+            name = entry.name,
+            onDismiss = { showOptionsSheet = false },
+            onEdit = onEdit,
+            onCopy = onCopy,
+            onExport = onExport,
+            onDelete = onDelete
+        )
     }
 }
 
@@ -504,6 +784,7 @@ private fun ColorSchemeRowOptionsSheet(
         ) {
             Text(
                 text = name,
+                fontFamily = RoundedSans,
                 style = MaterialTheme.typography.titleLarge,
                 fontWeight = FontWeight.Bold,
                 maxLines = 2,
@@ -556,25 +837,6 @@ private fun ColorSchemeRowOptionsSheet(
     }
 }
 
-@Composable
-private fun SchemeStack(roles: SchemeRoles, borderColor: Color) {
-    Row(horizontalArrangement = Arrangement.spacedBy(-8.dp)) {
-        listOf(roles.primary, roles.secondary, roles.background).forEach { hex ->
-            Box(
-                modifier = Modifier
-                    .size(28.dp)
-                    .clip(CircleShape)
-                    .background(hexToColor(hex))
-                    .border(
-                        width = 2.dp,
-                        color = borderColor,
-                        shape = CircleShape
-                    )
-            )
-        }
-    }
-}
-
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun ColorSchemeSortSheet(
@@ -582,7 +844,10 @@ private fun ColorSchemeSortSheet(
     onOptionSelected: (ColorSchemeSort) -> Unit,
     onDismissRequest: () -> Unit
 ) {
-    ModalBottomSheet(onDismissRequest = onDismissRequest) {
+    ModalBottomSheet(
+        onDismissRequest = onDismissRequest,
+        containerColor = MaterialTheme.colorScheme.surfaceContainerLow
+    ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
@@ -590,6 +855,7 @@ private fun ColorSchemeSortSheet(
         ) {
             Text(
                 text = stringResource(R.string.color_scheme_sort_title),
+                fontFamily = RoundedSans,
                 style = MaterialTheme.typography.titleLarge,
                 fontWeight = FontWeight.Bold,
                 modifier = Modifier.padding(start = 24.dp, end = 24.dp, bottom = 8.dp)
