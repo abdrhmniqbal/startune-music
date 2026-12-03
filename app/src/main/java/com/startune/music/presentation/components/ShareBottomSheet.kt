@@ -11,6 +11,7 @@ import android.provider.MediaStore
 import android.widget.Toast
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -31,6 +32,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -50,13 +52,17 @@ import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.LocalContentColor
+import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.toShape
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AudioFile
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Download
+import androidx.compose.material.icons.rounded.FormatQuote
+import androidx.compose.material.icons.rounded.MusicNote
 import androidx.compose.material.icons.rounded.Share
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -72,6 +78,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
@@ -92,6 +99,10 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.ExperimentalTextApi
+import androidx.compose.ui.text.font.Font
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontVariation
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -119,13 +130,51 @@ private const val STARTUNE_REPO_URL = "https://github.com/abdrhmniqbal/startune-
 private const val SHARE_CARD_CACHE_DIR = "share_cards"
 private const val MAX_SELECTED_LYRICS = 5
 
-/** The 24dp smooth-corner shape every share card uses. */
-private val ShareCardShape = AbsoluteSmoothCornerShape(
+/** The 28dp smooth-corner shape every share card uses. */
+internal val ShareCardShape = AbsoluteSmoothCornerShape(
+    cornerRadiusTR = 28.dp, smoothnessAsPercentBR = 60,
+    cornerRadiusBR = 28.dp, smoothnessAsPercentTL = 60,
+    cornerRadiusTL = 28.dp, smoothnessAsPercentBL = 60,
+    cornerRadiusBL = 28.dp, smoothnessAsPercentTR = 60
+)
+
+private val SharePanelShape = AbsoluteSmoothCornerShape(
     cornerRadiusTR = 24.dp, smoothnessAsPercentBR = 60,
     cornerRadiusBR = 24.dp, smoothnessAsPercentTL = 60,
     cornerRadiusTL = 24.dp, smoothnessAsPercentBL = 60,
     cornerRadiusBL = 24.dp, smoothnessAsPercentTR = 60
 )
+
+private val ShareArtShape = AbsoluteSmoothCornerShape(
+    cornerRadiusTR = 26.dp, smoothnessAsPercentBR = 60,
+    cornerRadiusBR = 26.dp, smoothnessAsPercentTL = 60,
+    cornerRadiusTL = 26.dp, smoothnessAsPercentBL = 60,
+    cornerRadiusBL = 26.dp, smoothnessAsPercentTR = 60
+)
+
+private val ShareThumbShape = AbsoluteSmoothCornerShape(
+    cornerRadiusTR = 14.dp, smoothnessAsPercentBR = 60,
+    cornerRadiusBR = 14.dp, smoothnessAsPercentTL = 60,
+    cornerRadiusTL = 14.dp, smoothnessAsPercentBL = 60,
+    cornerRadiusBL = 14.dp, smoothnessAsPercentTR = 60
+)
+
+@OptIn(ExperimentalTextApi::class)
+@Composable
+private fun rememberShareFlexFont(weight: Int, width: Float = 104f, rond: Float = 100f): FontFamily =
+    remember(weight, width, rond) {
+        FontFamily(
+            Font(
+                resId = R.font.gflex_variable,
+                weight = FontWeight(weight),
+                variationSettings = FontVariation.Settings(
+                    FontVariation.weight(weight),
+                    FontVariation.width(width.coerceIn(25f, 151f)),
+                    FontVariation.Setting("ROND", rond)
+                )
+            )
+        )
+    }
 
 /**
  * Strips every timestamp and tag the app's own lyric parser knows, leaving
@@ -172,6 +221,27 @@ object LyricCleaner {
  * fixed dark, solid colors, Material Expressive shapes. There is no theme
  * picker and no light/dark toggle; the card always looks like this.
  */
+private val ShareSheetStageShape = AbsoluteSmoothCornerShape(
+    cornerRadiusTR = 32.dp, smoothnessAsPercentBR = 60,
+    cornerRadiusBR = 32.dp, smoothnessAsPercentTL = 60,
+    cornerRadiusTL = 32.dp, smoothnessAsPercentBL = 60,
+    cornerRadiusBL = 32.dp, smoothnessAsPercentTR = 60
+)
+
+private val ShareSheetActionTileShape = AbsoluteSmoothCornerShape(
+    cornerRadiusTR = 22.dp, smoothnessAsPercentBR = 60,
+    cornerRadiusBR = 22.dp, smoothnessAsPercentTL = 60,
+    cornerRadiusTL = 22.dp, smoothnessAsPercentBL = 60,
+    cornerRadiusBL = 22.dp, smoothnessAsPercentTR = 60
+)
+
+private val ShareSheetTrackShape = AbsoluteSmoothCornerShape(
+    cornerRadiusTR = 24.dp, smoothnessAsPercentBR = 60,
+    cornerRadiusBR = 24.dp, smoothnessAsPercentTL = 60,
+    cornerRadiusTL = 24.dp, smoothnessAsPercentBL = 60,
+    cornerRadiusBL = 24.dp, smoothnessAsPercentTR = 60
+)
+
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun ShareBottomSheet(
@@ -188,33 +258,15 @@ fun ShareBottomSheet(
     val albumColorSchemeState by themeStateHolder
         .getAlbumColorSchemeFlow(song.albumArtUriString.orEmpty())
         .collectAsState()
-    // The card is always the dark album scheme; the app theme is the fallback
-    // when the album has no extracted colors yet.
     val cardScheme = albumColorSchemeState?.dark ?: MaterialTheme.colorScheme
-    // The card background is the album color itself, flat: the player
-    // background is the scheme's primaryContainer at full strength, and
-    // the card used surfaceContainer, a dark neutral that read
-    // black/greyish beside it. No darkening and no gradient to dark, so
-    // the card is the same color as the player background. The song panel
-    // is the same primaryContainer, so it reads as one flat album-color
-    // card; the art, the text and the watermark pill still stand out.
     val cardBackground = cardScheme.primaryContainer
 
     val scope = rememberCoroutineScope()
     val haptic = LocalHapticFeedback.current
     val sheetState = rememberModalSheetState(skipPartiallyExpanded = true)
 
-    // Card mode: 0 = Song Card, 1 = Lyrics Card
     var selectedCardMode by remember { mutableStateOf(0) }
 
-    // Lyrics are resolved the same way the player resolves them. The song's
-    // own lyrics field is only the first of the stored places (the DB
-    // column), while the player reads through the repository's stored chain:
-    // the lyrics table, the JSON disk cache, and the in-memory cache of the
-    // lyrics it already loaded this session. A song whose lyrics live in one
-    // of those places shows its tabs here exactly like the player shows them.
-    // This never fetches: lyrics the app has not stored or loaded yet stay
-    // missing until the player loads them.
     val musicRepository = entryPoint.musicRepository()
     var storedLyrics by remember(song.id) { mutableStateOf<String?>(null) }
     LaunchedEffect(song.id) {
@@ -229,7 +281,6 @@ fun ShareBottomSheet(
     val hasLyrics = remember(cleanedLyrics) { cleanedLyrics.isNotEmpty() }
     val selectedLyrics = remember { mutableStateListOf<String>() }
 
-    // Start with the first 3 lines so the lyrics card has a preview immediately.
     LaunchedEffect(cleanedLyrics) {
         if (selectedLyrics.isEmpty() && cleanedLyrics.isNotEmpty()) {
             selectedLyrics.addAll(cleanedLyrics.take(3))
@@ -238,16 +289,15 @@ fun ShareBottomSheet(
 
     var isCapturing by remember { mutableStateOf(false) }
     val cardLayer = rememberGraphicsLayer()
-
     val instagramInstalled = remember { isPackageInstalled(context, INSTAGRAM_PACKAGE) }
+    val maxLinesMessage = stringResource(R.string.share_card_max_lines)
+    val shareText = stringResource(
+        R.string.share_text_format,
+        song.title,
+        song.displayArtist,
+        STARTUNE_REPO_URL
+    )
 
-    val primaryColor = MaterialTheme.colorScheme.primary
-    val onPrimaryColor = MaterialTheme.colorScheme.onPrimary
-    val cardShape = ShareCardShape
-
-    // Record the card as drawn, centre it on a 9:16 story canvas, and hand
-    // the finished PNG to the action. Runs on the UI scope so the layer read
-    // happens on the frame it was recorded.
     fun captureAndShare(action: suspend (Bitmap) -> Unit) {
         isCapturing = true
         scope.launch {
@@ -266,322 +316,464 @@ fun ShareBottomSheet(
         }
     }
 
-    val maxLinesMessage = stringResource(R.string.share_card_max_lines)
-
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
         containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-        // The sheet draws its own handle inside the column below; the
-        // default one would show a second handle above it.
+        shape = AbsoluteSmoothCornerShape(
+            cornerRadiusTL = 32.dp, smoothnessAsPercentTL = 60,
+            cornerRadiusTR = 32.dp, smoothnessAsPercentTR = 60,
+            cornerRadiusBL = 0.dp, smoothnessAsPercentBL = 0,
+            cornerRadiusBR = 0.dp, smoothnessAsPercentBR = 0
+        ),
         dragHandle = null
     ) {
-        Box(modifier = Modifier.fillMaxWidth()) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .verticalScroll(rememberScrollState())
-                    .padding(bottom = 16.dp)
-            ) {
-                // Custom drag handle, in the column like the upstream sheet.
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(top = 12.dp, bottom = 4.dp),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .width(40.dp)
-                            .height(4.dp)
-                            .clip(CircleShape)
-                            .background(
-                                MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.3f)
-                            )
+        ShareBottomSheetContent(
+            song = song,
+            cardScheme = cardScheme,
+            cardBackground = cardBackground,
+            cardLayer = cardLayer,
+            hasLyrics = hasLyrics,
+            cleanedLyrics = cleanedLyrics,
+            selectedCardMode = selectedCardMode,
+            onSelectCardMode = {
+                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                selectedCardMode = it
+            },
+            selectedLyrics = selectedLyrics,
+            onToggleLyricLine = { line ->
+                if (selectedLyrics.contains(line)) {
+                    selectedLyrics.remove(line)
+                } else if (selectedLyrics.size < MAX_SELECTED_LYRICS) {
+                    selectedLyrics.add(line)
+                } else {
+                    Toast.makeText(context, maxLinesMessage, Toast.LENGTH_SHORT).show()
+                }
+            },
+            instagramInstalled = instagramInstalled,
+            isCapturing = isCapturing,
+            onInstagramClick = {
+                captureAndShare { bitmap ->
+                    val file = saveBitmapToCache(context, bitmap)
+                    val uri = FileProvider.getUriForFile(
+                        context,
+                        "${context.packageName}.provider",
+                        file
+                    )
+                    shareToInstagramStory(
+                        context = context,
+                        imageUri = uri,
+                        topColorHex = cardScheme.primaryContainer.toInstagramHex(),
+                        bottomColorHex = cardBackground.toInstagramHex()
                     )
                 }
-                // ── Header ──────────────────────────────────────────────────
-                Spacer(Modifier.height(8.dp))
-                Text(
-                    text = stringResource(R.string.share_sheet_title),
-                    fontFamily = RoundedSans,
-                    fontWeight = FontWeight.Bold,
-                    style = MaterialTheme.typography.titleLarge,
-                    modifier = Modifier.padding(horizontal = 20.dp)
+            },
+            onSaveCardClick = {
+                captureAndShare { bitmap ->
+                    val saved = saveCardToPictures(context, bitmap, "Startune_${song.title.take(20)}")
+                    Toast.makeText(
+                        context,
+                        context.getString(
+                            if (saved) R.string.share_card_saved
+                            else R.string.share_card_capture_failed
+                        ),
+                        Toast.LENGTH_SHORT
+                    ).show()
+                }
+            },
+            onShareMoreClick = {
+                captureAndShare { bitmap ->
+                    val file = saveBitmapToCache(context, bitmap)
+                    val uri = FileProvider.getUriForFile(
+                        context,
+                        "${context.packageName}.provider",
+                        file
+                    )
+                    val shareIntent = Intent(Intent.ACTION_SEND).apply {
+                        type = "image/png"
+                        putExtra(Intent.EXTRA_STREAM, uri)
+                        putExtra(Intent.EXTRA_TEXT, shareText)
+                        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                    }
+                    context.startActivity(
+                        Intent.createChooser(
+                            shareIntent,
+                            context.getString(R.string.share_sheet_chooser_title)
+                        )
+                    )
+                }
+            },
+            onShareAudioFileClick = {
+                onDismiss()
+                onShareAudioFile()
+            },
+            haptic = haptic
+        )
+    }
+}
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+internal fun ShareBottomSheetContent(
+    song: Song,
+    cardScheme: ColorScheme,
+    cardBackground: Color,
+    cardLayer: GraphicsLayer,
+    hasLyrics: Boolean,
+    cleanedLyrics: List<String>,
+    selectedCardMode: Int,
+    onSelectCardMode: (Int) -> Unit,
+    selectedLyrics: List<String>,
+    onToggleLyricLine: (String) -> Unit,
+    instagramInstalled: Boolean,
+    isCapturing: Boolean,
+    onInstagramClick: () -> Unit,
+    onSaveCardClick: () -> Unit,
+    onShareMoreClick: () -> Unit,
+    onShareAudioFileClick: () -> Unit,
+    haptic: androidx.compose.ui.hapticfeedback.HapticFeedback
+) {
+    val primaryColor = MaterialTheme.colorScheme.primary
+    val onPrimaryColor = MaterialTheme.colorScheme.onPrimary
+
+    Box(modifier = Modifier.fillMaxWidth()) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
+                .padding(bottom = 16.dp)
+        ) {
+            ShareSheetHeader(subtitle = song.title)
+
+            Spacer(Modifier.height(14.dp))
+
+            // ── Expressive Mode Switcher (Song Card / Lyrics Card) ──────
+            if (hasLyrics) {
+                Row(
+                    modifier = Modifier
+                        .padding(horizontal = 20.dp)
+                        .fillMaxWidth()
+                        .clip(ShareSheetTrackShape)
+                        .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+                        .padding(4.dp),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    val modes = listOf(
+                        stringResource(R.string.share_card_tab_song) to Icons.Rounded.MusicNote,
+                        stringResource(R.string.share_card_tab_lyrics) to Icons.Rounded.FormatQuote
+                    )
+                    modes.forEachIndexed { index, (label, icon) ->
+                        val isSelected = selectedCardMode == index
+                        val bgColor by animateColorAsState(
+                            targetValue = if (isSelected) primaryColor else Color.Transparent,
+                            animationSpec = tween(220),
+                            label = "tabBg$index"
+                        )
+                        val contentColor by animateColorAsState(
+                            targetValue = if (isSelected) onPrimaryColor else MaterialTheme.colorScheme.onSurfaceVariant,
+                            animationSpec = tween(220),
+                            label = "tabContent$index"
+                        )
+                        val cornerRadius by animateDpAsState(
+                            targetValue = if (isSelected) 20.dp else 14.dp,
+                            animationSpec = tween(220),
+                            label = "tabCorner$index"
+                        )
+                        Row(
+                            modifier = Modifier
+                                .weight(1f)
+                                .height(42.dp)
+                                .clip(RoundedCornerShape(cornerRadius))
+                                .background(bgColor)
+                                .clickable { onSelectCardMode(index) }
+                                .padding(horizontal = 10.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.Center
+                        ) {
+                            Icon(
+                                imageVector = icon,
+                                contentDescription = null,
+                                tint = contentColor,
+                                modifier = Modifier.size(16.dp)
+                            )
+                            Spacer(Modifier.width(6.dp))
+                            Text(
+                                text = label,
+                                fontFamily = rememberShareFlexFont(
+                                    weight = if (isSelected) 800 else 640,
+                                    width = 96f
+                                ),
+                                color = contentColor,
+                                style = MaterialTheme.typography.labelLarge,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                    }
+                }
+                Spacer(Modifier.height(14.dp))
+            }
+
+            // ── Framed 9:16 Card Preview Stage ──────────────────────────
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 20.dp)
+                    .clip(ShareSheetStageShape)
+                    .background(MaterialTheme.colorScheme.surfaceContainer)
+                    .padding(vertical = 16.dp, horizontal = 16.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                AnimatedContent(
+                    targetState = Pair(selectedCardMode, selectedLyrics.toList()),
+                    transitionSpec = {
+                        fadeIn(tween(200)) togetherWith fadeOut(tween(150))
+                    },
+                    label = "cardPreview"
+                ) { (mode, lyricsList) ->
+                    ShareableCard(
+                        modifier = Modifier
+                            .fillMaxWidth(0.72f)
+                            .drawWithContent {
+                                cardLayer.record { this@drawWithContent.drawContent() }
+                                drawLayer(cardLayer)
+                            },
+                        song = song,
+                        isLyricsMode = mode == 1,
+                        selectedLyrics = lyricsList,
+                        cardScheme = cardScheme,
+                        cardBackground = cardBackground,
+                        cardShape = ShareCardShape
+                    )
+                }
+            }
+
+            Spacer(Modifier.height(16.dp))
+
+            // ── Lyric Selector (only in Lyrics Card mode) ───────────────
+            if (selectedCardMode == 1 && cleanedLyrics.isNotEmpty()) {
+                LyricLineSelector(
+                    lines = cleanedLyrics,
+                    selectedLines = selectedLyrics,
+                    onToggleLine = onToggleLyricLine,
+                    haptic = haptic
                 )
+                Spacer(Modifier.height(16.dp))
+            }
+
+            // ── Expressive Share Action Tiles ───────────────────────────
+            ShareSheetActionRow(
+                instagramInstalled = instagramInstalled,
+                onInstagramClick = onInstagramClick,
+                onSaveCardClick = onSaveCardClick,
+                onShareMoreClick = onShareMoreClick
+            )
+
+            Spacer(Modifier.height(10.dp))
+
+            // ── Share Audio File Expressive Row ─────────────────────────
+            val audioBadgeShape = MaterialShapes.Cookie6Sided.toShape()
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 20.dp)
+                    .clip(ShareSheetActionTileShape)
+                    .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+                    .clickable(onClick = onShareAudioFileClick)
+                    .padding(horizontal = 14.dp, vertical = 12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(38.dp)
+                        .clip(audioBadgeShape)
+                        .background(MaterialTheme.colorScheme.tertiaryContainer),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.AudioFile,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onTertiaryContainer,
+                        modifier = Modifier.size(18.dp)
+                    )
+                }
                 Text(
-                    text = song.title,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(horizontal = 20.dp),
+                    text = stringResource(R.string.share_card_share_audio_file),
+                    fontFamily = rememberShareFlexFont(weight = 720, width = 104f),
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier.weight(1f),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
-                Spacer(Modifier.height(12.dp))
-
-                // ── Card Mode Tabs (Song / Lyrics) ──────────────────────────
-                if (hasLyrics) {
-                    Row(
-                        modifier = Modifier
-                            .padding(horizontal = 20.dp)
-                            .fillMaxWidth()
-                            .clip(CircleShape)
-                            .background(MaterialTheme.colorScheme.surfaceContainerHigh)
-                            .padding(4.dp),
-                        horizontalArrangement = Arrangement.spacedBy(4.dp)
-                    ) {
-                        listOf(
-                            stringResource(R.string.share_card_tab_song),
-                            stringResource(R.string.share_card_tab_lyrics)
-                        ).forEachIndexed { index, label ->
-                            val isSelected = selectedCardMode == index
-                            val bgColor by animateColorAsState(
-                                targetValue = if (isSelected) primaryColor else Color.Transparent,
-                                animationSpec = tween(250),
-                                label = "tabColor$index"
-                            )
-                            val textColor by animateColorAsState(
-                                targetValue = if (isSelected) onPrimaryColor else MaterialTheme.colorScheme.onSurfaceVariant,
-                                animationSpec = tween(250),
-                                label = "tabTextColor$index"
-                            )
-                            val tabScale by animateFloatAsState(
-                                targetValue = if (isSelected) 1.03f else 1f,
-                                label = "tabScale$index"
-                            )
-                            Box(
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .height(40.dp)
-                                    .graphicsLayer {
-                                        scaleX = tabScale
-                                        scaleY = tabScale
-                                    }
-                                    .clip(CircleShape)
-                                    .background(bgColor)
-                                    .clickable {
-                                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                                        selectedCardMode = index
-                                    },
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Text(
-                                    text = label,
-                                    fontFamily = RoundedSans,
-                                    fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-                                    color = textColor,
-                                    style = MaterialTheme.typography.labelLarge
-                                )
-                            }
-                        }
-                    }
-                    Spacer(Modifier.height(12.dp))
-                }
-
-                // ── 9:16 Card Preview ───────────────────────────────────────
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 24.dp),
-                    contentAlignment = Alignment.Center
-                ) {
-                    AnimatedContent(
-                        targetState = Pair(selectedCardMode, selectedLyrics.toList()),
-                        transitionSpec = {
-                            fadeIn(tween(200)) togetherWith fadeOut(tween(150))
-                        },
-                        label = "cardPreview"
-                    ) { (mode, lyricsList) ->
-                        ShareableCard(
-                            modifier = Modifier
-                                .fillMaxWidth(0.70f)
-                                .drawWithContent {
-                                    cardLayer.record { this@drawWithContent.drawContent() }
-                                    drawLayer(cardLayer)
-                                },
-                            song = song,
-                            isLyricsMode = mode == 1,
-                            selectedLyrics = lyricsList,
-                            cardScheme = cardScheme,
-                            cardBackground = cardBackground,
-                            cardShape = cardShape
-                        )
-                    }
-                }
-                Spacer(Modifier.height(12.dp))
-
-                // ── Lyric Selector (only in Lyrics Card mode) ─────────────
-                if (selectedCardMode == 1 && cleanedLyrics.isNotEmpty()) {
-                    LyricLineSelector(
-                        lines = cleanedLyrics,
-                        selectedLines = selectedLyrics,
-                        onToggleLine = { line ->
-                            if (selectedLyrics.contains(line)) {
-                                selectedLyrics.remove(line)
-                            } else {
-                                if (selectedLyrics.size < MAX_SELECTED_LYRICS) {
-                                    selectedLyrics.add(line)
-                                } else {
-                                    Toast.makeText(context, maxLinesMessage, Toast.LENGTH_SHORT).show()
-                                }
-                            }
-                        },
-                        primaryColor = primaryColor,
-                        haptic = haptic
-                    )
-                    Spacer(Modifier.height(16.dp))
-                }
-
-                // ── Share Actions ───────────────────────────────────────────
-                LazyRow(
-                    modifier = Modifier.fillMaxWidth(),
-                    contentPadding = PaddingValues(horizontal = 20.dp),
-                    horizontalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterHorizontally)
-                ) {
-                    // Instagram Story
-                    if (instagramInstalled) {
-                        item {
-                            ShareActionChip(
-                                icon = {
-                                    Icon(
-                                        painter = painterResource(R.drawable.ic_instagram),
-                                        contentDescription = null,
-                                        modifier = Modifier.size(22.dp),
-                                        tint = Color.Unspecified
-                                    )
-                                },
-                                label = stringResource(R.string.share_action_instagram),
-                                containerColor = Color(0xFFE1306C).copy(alpha = 0.12f),
-                                contentColor = Color(0xFFE1306C),
-                                onClick = {
-                                    captureAndShare { bitmap ->
-                                        val file = saveBitmapToCache(context, bitmap)
-                                        val uri = FileProvider.getUriForFile(
-                                            context,
-                                            "${context.packageName}.provider",
-                                            file
-                                        )
-                                        shareToInstagramStory(
-                                            context = context,
-                                            imageUri = uri,
-                                            topColorHex = cardScheme.primaryContainer.toInstagramHex(),
-                                            bottomColorHex = cardBackground.toInstagramHex()
-                                        )
-                                    }
-                                }
-                            )
-                        }
-                    }
-
-                    // Save Card
-                    item {
-                        ShareActionChip(
-                            icon = {
-                                Icon(
-                                    imageVector = Icons.Rounded.Download,
-                                    contentDescription = null,
-                                    modifier = Modifier.size(22.dp)
-                                )
-                            },
-                            label = stringResource(R.string.share_action_download_card),
-                            containerColor = MaterialTheme.colorScheme.primaryContainer,
-                            contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                            onClick = {
-                                captureAndShare { bitmap ->
-                                    val saved = saveCardToPictures(context, bitmap, "Startune_${song.title.take(20)}")
-                                    Toast.makeText(
-                                        context,
-                                        context.getString(
-                                            if (saved) R.string.share_card_saved
-                                            else R.string.share_card_capture_failed
-                                        ),
-                                        Toast.LENGTH_SHORT
-                                    ).show()
-                                }
-                            }
-                        )
-                    }
-
-                    // Share More
-                    item {
-                        val shareText = stringResource(
-                            R.string.share_text_format,
-                            song.title,
-                            song.displayArtist,
-                            STARTUNE_REPO_URL
-                        )
-                        ShareActionChip(
-                            icon = {
-                                Icon(
-                                    imageVector = Icons.Rounded.Share,
-                                    contentDescription = null,
-                                    modifier = Modifier.size(22.dp)
-                                )
-                            },
-                            label = stringResource(R.string.share_action_more_apps),
-                            containerColor = MaterialTheme.colorScheme.secondaryContainer,
-                            contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
-                            onClick = {
-                                captureAndShare { bitmap ->
-                                    val file = saveBitmapToCache(context, bitmap)
-                                    val uri = FileProvider.getUriForFile(
-                                        context,
-                                        "${context.packageName}.provider",
-                                        file
-                                    )
-                                    val shareIntent = Intent(Intent.ACTION_SEND).apply {
-                                        type = "image/png"
-                                        putExtra(Intent.EXTRA_STREAM, uri)
-                                        putExtra(Intent.EXTRA_TEXT, shareText)
-                                        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                                    }
-                                    context.startActivity(
-                                        Intent.createChooser(
-                                            shareIntent,
-                                            context.getString(R.string.share_sheet_chooser_title)
-                                        )
-                                    )
-                                }
-                            }
-                        )
-                    }
-                }
-                Spacer(Modifier.height(12.dp))
-
-                // ── Share the audio file itself ───────────────────────────
-                MoreMenuListRow(
-                    label = stringResource(R.string.share_card_share_audio_file),
-                    icon = Icons.Rounded.AudioFile,
-                    onClick = {
-                        onDismiss()
-                        onShareAudioFile()
-                    },
-                    modifier = Modifier.padding(horizontal = 20.dp)
+                Icon(
+                    painter = painterResource(R.drawable.rounded_arrow_forward_24),
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(18.dp)
                 )
-
-                Spacer(modifier = Modifier.navigationBarsPadding())
             }
 
-            // Capture overlay: drawn inside the sheet, over its content.
-            if (isCapturing) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .background(Color.Black.copy(alpha = 0.3f)),
-                    contentAlignment = Alignment.Center
-                ) {
-                    CircularProgressIndicator(color = MaterialTheme.colorScheme.primary)
-                }
+            Spacer(modifier = Modifier.navigationBarsPadding())
+        }
+
+        if (isCapturing) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(Color.Black.copy(alpha = 0.3f)),
+                contentAlignment = Alignment.Center
+            ) {
+                CircularProgressIndicator(color = MaterialTheme.colorScheme.primary)
             }
         }
     }
 }
 
+@Composable
+private fun ShareSheetHeader(subtitle: String) {
+    // Expressive drag handle
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(top = 12.dp, bottom = 10.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        Box(
+            modifier = Modifier
+                .width(42.dp)
+                .height(4.dp)
+                .clip(CircleShape)
+                .background(MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.34f))
+        )
+    }
+
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 20.dp),
+        verticalArrangement = Arrangement.spacedBy(2.dp)
+    ) {
+        Text(
+            text = stringResource(R.string.share_sheet_title),
+            fontFamily = rememberShareFlexFont(weight = 860, width = 108f),
+            style = MaterialTheme.typography.titleLarge,
+            color = MaterialTheme.colorScheme.onSurface,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
+        Text(
+            text = subtitle,
+            fontFamily = RoundedSans,
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis
+        )
+    }
+}
+
+@Composable
+private fun ShareSheetActionRow(
+    instagramInstalled: Boolean,
+    onInstagramClick: () -> Unit,
+    onSaveCardClick: () -> Unit,
+    onShareMoreClick: () -> Unit
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 20.dp),
+        horizontalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+        if (instagramInstalled) {
+            ShareExpressiveActionTile(
+                icon = {
+                    Icon(
+                        painter = painterResource(R.drawable.ic_instagram),
+                        contentDescription = null,
+                        modifier = Modifier.size(22.dp),
+                        tint = Color.Unspecified
+                    )
+                },
+                label = stringResource(R.string.share_action_instagram),
+                containerColor = Color(0xFFE1306C).copy(alpha = 0.14f),
+                contentColor = Color(0xFFE1306C),
+                onClick = onInstagramClick,
+                modifier = Modifier.weight(1f)
+            )
+        }
+        ShareExpressiveActionTile(
+            icon = {
+                Icon(
+                    imageVector = Icons.Rounded.Download,
+                    contentDescription = null,
+                    modifier = Modifier.size(22.dp)
+                )
+            },
+            label = stringResource(R.string.share_action_download_card),
+            containerColor = MaterialTheme.colorScheme.primaryContainer,
+            contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+            onClick = onSaveCardClick,
+            modifier = Modifier.weight(1f)
+        )
+        ShareExpressiveActionTile(
+            icon = {
+                Icon(
+                    imageVector = Icons.Rounded.Share,
+                    contentDescription = null,
+                    modifier = Modifier.size(22.dp)
+                )
+            },
+            label = stringResource(R.string.share_action_more_apps),
+            containerColor = MaterialTheme.colorScheme.secondaryContainer,
+            contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+            onClick = onShareMoreClick,
+            modifier = Modifier.weight(1f)
+        )
+    }
+}
+
+@Composable
+private fun ShareExpressiveActionTile(
+    icon: @Composable () -> Unit,
+    label: String,
+    containerColor: Color,
+    contentColor: Color,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Column(
+        modifier = modifier
+            .height(78.dp)
+            .clip(ShareSheetActionTileShape)
+            .background(containerColor)
+            .clickable(onClick = onClick)
+            .padding(horizontal = 8.dp, vertical = 10.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center
+    ) {
+        CompositionLocalProvider(LocalContentColor provides contentColor) {
+            icon()
+        }
+        Spacer(Modifier.height(6.dp))
+        Text(
+            text = label,
+            fontFamily = rememberShareFlexFont(weight = 740, width = 96f),
+            style = MaterialTheme.typography.labelMedium,
+            lineHeight = 14.sp,
+            color = contentColor,
+            textAlign = TextAlign.Center,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis
+        )
+    }
+}
+
 /**
- * The same share-card sheet for a recap poster: the captured 9:16 bitmap, no
- * tabs and no audio row, since a recap has neither lyrics nor a file. The
- * story background is the poster's own colours (accent over background), so
- * it never comes out black the way the old song card did.
+ * The same Material 3 Expressive share sheet for a recap poster: framed 9:16
+ * bitmap preview and expressive action tiles, without lyrics tabs or audio row.
  */
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -600,8 +792,6 @@ fun RecapShareBottomSheet(
     val instagramInstalled = remember { isPackageInstalled(context, INSTAGRAM_PACKAGE) }
     var isWorking by remember { mutableStateOf(false) }
 
-    // The bitmap is already captured before the sheet opens, so this only
-    // covers the file and intent work.
     fun runAction(action: suspend () -> Unit) {
         if (isWorking) return
         isWorking = true
@@ -618,8 +808,12 @@ fun RecapShareBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
         containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-        // The sheet draws its own handle inside the column below; the
-        // default one would show a second handle above it.
+        shape = AbsoluteSmoothCornerShape(
+            cornerRadiusTL = 32.dp, smoothnessAsPercentTL = 60,
+            cornerRadiusTR = 32.dp, smoothnessAsPercentTR = 60,
+            cornerRadiusBL = 0.dp, smoothnessAsPercentBL = 0,
+            cornerRadiusBR = 0.dp, smoothnessAsPercentBR = 0
+        ),
         dragHandle = null
     ) {
         Box(modifier = Modifier.fillMaxWidth()) {
@@ -629,47 +823,18 @@ fun RecapShareBottomSheet(
                     .verticalScroll(rememberScrollState())
                     .padding(bottom = 16.dp)
             ) {
-                // Custom drag handle, in the column like the song sheet.
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(top = 12.dp, bottom = 4.dp),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .width(40.dp)
-                            .height(4.dp)
-                            .clip(CircleShape)
-                            .background(
-                                MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.3f)
-                            )
-                    )
-                }
-                // ── Header ──────────────────────────────────────────────────
-                Spacer(Modifier.height(8.dp))
-                Text(
-                    text = stringResource(R.string.share_sheet_title),
-                    fontFamily = RoundedSans,
-                    fontWeight = FontWeight.Bold,
-                    style = MaterialTheme.typography.titleLarge,
-                    modifier = Modifier.padding(horizontal = 20.dp)
-                )
-                Text(
-                    text = title,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(horizontal = 20.dp),
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-                Spacer(Modifier.height(12.dp))
+                ShareSheetHeader(subtitle = title)
 
-                // ── 9:16 Poster Preview ─────────────────────────────────────
+                Spacer(Modifier.height(14.dp))
+
+                // ── Framed 9:16 Poster Preview Stage ────────────────────
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 24.dp),
+                        .padding(horizontal = 20.dp)
+                        .clip(ShareSheetStageShape)
+                        .background(MaterialTheme.colorScheme.surfaceContainer)
+                        .padding(vertical = 16.dp, horizontal = 16.dp),
                     contentAlignment = Alignment.Center
                 ) {
                     Image(
@@ -677,127 +842,75 @@ fun RecapShareBottomSheet(
                         contentDescription = null,
                         contentScale = ContentScale.Crop,
                         modifier = Modifier
-                            .fillMaxWidth(0.70f)
+                            .fillMaxWidth(0.72f)
                             .aspectRatio(9f / 16f)
+                            .shadow(14.dp, ShareCardShape, clip = true)
                             .clip(ShareCardShape)
                     )
                 }
-                Spacer(Modifier.height(12.dp))
 
-                // ── Share Actions ───────────────────────────────────────────
-                LazyRow(
-                    modifier = Modifier.fillMaxWidth(),
-                    contentPadding = PaddingValues(horizontal = 20.dp),
-                    horizontalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterHorizontally)
-                ) {
-                    // Instagram Story
-                    if (instagramInstalled) {
-                        item {
-                            ShareActionChip(
-                                icon = {
-                                    Icon(
-                                        painter = painterResource(R.drawable.ic_instagram),
-                                        contentDescription = null,
-                                        modifier = Modifier.size(22.dp),
-                                        tint = Color.Unspecified
-                                    )
-                                },
-                                label = stringResource(R.string.share_action_instagram),
-                                containerColor = Color(0xFFE1306C).copy(alpha = 0.12f),
-                                contentColor = Color(0xFFE1306C),
-                                onClick = {
-                                    runAction {
-                                        val file = saveBitmapToCache(context, bitmap)
-                                        val uri = FileProvider.getUriForFile(
-                                            context,
-                                            "${context.packageName}.provider",
-                                            file
-                                        )
-                                        shareToInstagramStory(
-                                            context = context,
-                                            imageUri = uri,
-                                            topColorHex = topColor.toInstagramHex(),
-                                            bottomColorHex = bottomColor.toInstagramHex()
-                                        )
-                                    }
-                                }
+                Spacer(Modifier.height(16.dp))
+
+                // ── Expressive Share Action Tiles ───────────────────────
+                ShareSheetActionRow(
+                    instagramInstalled = instagramInstalled,
+                    onInstagramClick = {
+                        runAction {
+                            val file = saveBitmapToCache(context, bitmap)
+                            val uri = FileProvider.getUriForFile(
+                                context,
+                                "${context.packageName}.provider",
+                                file
+                            )
+                            shareToInstagramStory(
+                                context = context,
+                                imageUri = uri,
+                                topColorHex = topColor.toInstagramHex(),
+                                bottomColorHex = bottomColor.toInstagramHex()
+                            )
+                        }
+                    },
+                    onSaveCardClick = {
+                        runAction {
+                            val saved = saveCardToPictures(context, bitmap, fileStem)
+                            Toast.makeText(
+                                context,
+                                context.getString(
+                                    if (saved) R.string.share_card_saved
+                                    else R.string.share_card_capture_failed
+                                ),
+                                Toast.LENGTH_SHORT
+                            ).show()
+                        }
+                    },
+                    onShareMoreClick = {
+                        runAction {
+                            val file = saveBitmapToCache(context, bitmap)
+                            val uri = FileProvider.getUriForFile(
+                                context,
+                                "${context.packageName}.provider",
+                                file
+                            )
+                            val shareIntent = Intent(Intent.ACTION_SEND).apply {
+                                type = "image/png"
+                                putExtra(Intent.EXTRA_STREAM, uri)
+                                putExtra(Intent.EXTRA_TEXT, shareText)
+                                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                            }
+                            context.startActivity(
+                                Intent.createChooser(
+                                    shareIntent,
+                                    context.getString(R.string.recap_share_chooser_title)
+                                )
                             )
                         }
                     }
+                )
 
-                    // Save Card
-                    item {
-                        ShareActionChip(
-                            icon = {
-                                Icon(
-                                    imageVector = Icons.Rounded.Download,
-                                    contentDescription = null,
-                                    modifier = Modifier.size(22.dp)
-                                )
-                            },
-                            label = stringResource(R.string.share_action_download_card),
-                            containerColor = MaterialTheme.colorScheme.primaryContainer,
-                            contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                            onClick = {
-                                runAction {
-                                    val saved = saveCardToPictures(context, bitmap, fileStem)
-                                    Toast.makeText(
-                                        context,
-                                        context.getString(
-                                            if (saved) R.string.share_card_saved
-                                            else R.string.share_card_capture_failed
-                                        ),
-                                        Toast.LENGTH_SHORT
-                                    ).show()
-                                }
-                            }
-                        )
-                    }
-
-                    // Share More
-                    item {
-                        ShareActionChip(
-                            icon = {
-                                Icon(
-                                    imageVector = Icons.Rounded.Share,
-                                    contentDescription = null,
-                                    modifier = Modifier.size(22.dp)
-                                )
-                            },
-                            label = stringResource(R.string.share_action_more_apps),
-                            containerColor = MaterialTheme.colorScheme.secondaryContainer,
-                            contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
-                            onClick = {
-                                runAction {
-                                    val file = saveBitmapToCache(context, bitmap)
-                                    val uri = FileProvider.getUriForFile(
-                                        context,
-                                        "${context.packageName}.provider",
-                                        file
-                                    )
-                                    val shareIntent = Intent(Intent.ACTION_SEND).apply {
-                                        type = "image/png"
-                                        putExtra(Intent.EXTRA_STREAM, uri)
-                                        putExtra(Intent.EXTRA_TEXT, shareText)
-                                        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                                    }
-                                    context.startActivity(
-                                        Intent.createChooser(
-                                            shareIntent,
-                                            context.getString(R.string.recap_share_chooser_title)
-                                        )
-                                    )
-                                }
-                            }
-                        )
-                    }
-                }
-                Spacer(Modifier.height(12.dp))
-
+                Spacer(Modifier.height(8.dp))
                 Spacer(modifier = Modifier.navigationBarsPadding())
             }
 
-            // Working overlay: drawn inside the sheet, over its content.
             if (isWorking) {
                 Box(
                     modifier = Modifier
@@ -813,121 +926,169 @@ fun RecapShareBottomSheet(
 }
 
 // ────────────────────────────────────────────────────────────────────────────
-// Shareable Card (9:16) — one solid look: the dark album scheme, no
-// gradients, no glass, no bloom, no vignette.
+// Shareable Card (9:16) — Material 3 Expressive poster with geometric
+// MaterialShapes backdrop, flex display typography, tonal bento surfaces,
+// and unified brand pill.
 // ────────────────────────────────────────────────────────────────────────────
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-private fun ShareableCard(
+internal fun ShareableCard(
     modifier: Modifier = Modifier,
     song: Song,
     isLyricsMode: Boolean,
     selectedLyrics: List<String>,
     cardScheme: ColorScheme,
     cardBackground: Color,
-    cardShape: Shape
+    cardShape: Shape = ShareCardShape
 ) {
     val cardRatio = 9f / 16f
-    // The panel is toned down from the primaryContainer so it reads as a
-    // distinct slab on the flat primaryContainer card background; the same
-    // primaryContainer for both would make the panel disappear into the
-    // background. A muted album color, not a neutral, so it never reads
-    // black or greyish.
-    val panelColor = lerp(cardScheme.primaryContainer, cardScheme.surface, 0.35f)
+    val panelColor = lerp(cardScheme.primaryContainer, cardScheme.surface, 0.42f)
+    val ink = cardScheme.onPrimaryContainer
 
     Box(
         modifier = modifier
             .aspectRatio(cardRatio)
             .shadow(elevation = 16.dp, shape = cardShape, clip = true)
             .clip(cardShape)
-            // The album primaryContainer itself (see cardBackground above),
-            // not surfaceContainer: the neutral read black/greyish beside
-            // the player background. Flat, no gradient to dark.
             .background(cardBackground)
     ) {
-        // ── Foreground Content Column ───────────────────────────────────
-        // The panel and the watermark are centred as a group: the top
-        // weight spacer used to push them to the bottom of the 9:16 card,
-        // so on the shared story they sat at the bottom of the screen.
+        ShareCardExpressiveBackdrop(
+            isLyricsMode = isLyricsMode,
+            ink = ink,
+            accent = cardScheme.primary
+        )
+
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(horizontal = 20.dp, vertical = 24.dp),
+                .padding(horizontal = 18.dp, vertical = 22.dp),
             verticalArrangement = Arrangement.Center,
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             if (!isLyricsMode) {
-                // ── Song Mini Card (solid primaryContainer) ─────────────
-                Card(
-                    modifier = Modifier.fillMaxWidth(0.88f),
-                    shape = RoundedCornerShape(12.dp),
-                    colors = CardDefaults.cardColors(
-                        containerColor = panelColor
-                    )
-                ) {
-                    SongMiniCard(song = song, cardScheme = cardScheme)
-                }
+                SongSharePosterContent(
+                    song = song,
+                    cardScheme = cardScheme,
+                    panelColor = panelColor
+                )
             } else {
-                // ── Lyrics Panel ────────────────────────────────────────
-                // The same toned-down primaryContainer as the song panel,
-                // so both card modes read the same: a muted album-color slab
-                // on the flat primaryContainer background.
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth(0.92f)
-                        .clip(RoundedCornerShape(18.dp))
-                        .background(panelColor)
-                        .padding(14.dp)
-                ) {
-                    LyricsPanel(song = song, selectedLyrics = selectedLyrics, cardScheme = cardScheme)
-                }
+                LyricsSharePosterContent(
+                    song = song,
+                    selectedLyrics = selectedLyrics,
+                    cardScheme = cardScheme,
+                    panelColor = panelColor
+                )
             }
 
-            Spacer(Modifier.height(12.dp))
+            Spacer(Modifier.height(16.dp))
 
-            // ── STARTUNE MUSIC watermark pill ───────────────────────────
-            // The app mark sits left of the wordmark, inside the same pill.
-            // The monochrome mark fills ~85% of its canvas, so at 14.dp the
-            // visible mark matches the 11.sp text beside it.
-            Box(
-                modifier = Modifier
-                    .clip(RoundedCornerShape(16.dp))
-                    .background(cardScheme.surfaceContainerHigh)
-                    .padding(horizontal = 12.dp, vertical = 6.dp),
-                contentAlignment = Alignment.Center
-            ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Icon(
-                        painter = painterResource(R.mipmap.ic_launcher_monochrome),
-                        contentDescription = null,
-                        tint = cardScheme.onSurface,
-                        modifier = Modifier.size(14.dp)
-                    )
-                    Spacer(Modifier.width(5.dp))
-                    Text(
-                        text = "STARTUNE MUSIC",
-                        fontFamily = RoundedSans,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 11.sp,
-                        color = cardScheme.onSurface
-                    )
-                }
-            }
+            ShareBrandWatermarkPill(ink = ink)
         }
     }
 }
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun ShareCardExpressiveBackdrop(
+    isLyricsMode: Boolean,
+    ink: Color,
+    accent: Color
+) {
+    val topShape = if (isLyricsMode) {
+        MaterialShapes.Clover4Leaf.toShape()
+    } else {
+        MaterialShapes.SoftBurst.toShape()
+    }
+    val bottomShape = if (isLyricsMode) {
+        MaterialShapes.Cookie6Sided.toShape()
+    } else {
+        MaterialShapes.Cookie9Sided.toShape()
+    }
+    val midShape = if (isLyricsMode) {
+        MaterialShapes.SoftBurst.toShape()
+    } else {
+        MaterialShapes.Clover4Leaf.toShape()
+    }
+
+    Box(modifier = Modifier.fillMaxSize()) {
+        Box(
+            modifier = Modifier
+                .align(if (isLyricsMode) Alignment.TopStart else Alignment.TopEnd)
+                .offset(
+                    x = if (isLyricsMode) (-52).dp else 54.dp,
+                    y = (-48).dp
+                )
+                .size(182.dp)
+                .rotate(if (isLyricsMode) -16f else 18f)
+                .clip(topShape)
+                .background(ink.copy(alpha = 0.08f))
+        )
+        Box(
+            modifier = Modifier
+                .align(if (isLyricsMode) Alignment.BottomEnd else Alignment.BottomStart)
+                .offset(
+                    x = if (isLyricsMode) 52.dp else (-54).dp,
+                    y = 52.dp
+                )
+                .size(168.dp)
+                .rotate(if (isLyricsMode) 22f else -14f)
+                .clip(bottomShape)
+                .background(ink.copy(alpha = 0.08f))
+        )
+        Box(
+            modifier = Modifier
+                .align(if (isLyricsMode) Alignment.CenterStart else Alignment.CenterEnd)
+                .offset(
+                    x = if (isLyricsMode) (-40).dp else 40.dp,
+                    y = 20.dp
+                )
+                .size(92.dp)
+                .rotate(24f)
+                .clip(midShape)
+                .background(accent.copy(alpha = 0.14f))
+        )
+    }
+}
+
+@Composable
+private fun ShareBrandWatermarkPill(ink: Color) {
+    Row(
+        modifier = Modifier
+            .clip(CircleShape)
+            .background(ink.copy(alpha = 0.14f))
+            .border(1.dp, ink.copy(alpha = 0.12f), CircleShape)
+            .padding(horizontal = 13.dp, vertical = 6.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Icon(
+            painter = painterResource(R.mipmap.ic_launcher_monochrome),
+            contentDescription = null,
+            tint = ink.copy(alpha = 0.92f),
+            modifier = Modifier.size(13.dp)
+        )
+        Spacer(Modifier.width(6.dp))
+        Text(
+            text = stringResource(R.string.recap_summary_footer),
+            fontFamily = rememberShareFlexFont(weight = 780, width = 112f),
+            fontSize = 9.5.sp,
+            letterSpacing = 0.8.sp,
+            color = ink.copy(alpha = 0.92f),
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
+    }
+}
+
 // ────────────────────────────────────────────────────────────────────────────
-// Song Mini Card — inner content on the card's primaryContainer.
-// Layout: flush full-width art → title → artist → thin wavy progress bar.
-// No controls. No branding inside this card.
+// Song Share Poster — hero smooth-corner artwork with expressive Cookie9Sided
+// emblem badge + tonal info bento slab with flex title and wavy progress bar.
 // ────────────────────────────────────────────────────────────────────────────
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-private fun SongMiniCard(
+private fun SongSharePosterContent(
     song: Song,
-    cardScheme: ColorScheme
+    cardScheme: ColorScheme,
+    panelColor: Color
 ) {
     val formattedDuration = remember(song.duration) {
         val totalSecs = song.duration / 1000
@@ -944,94 +1105,91 @@ private fun SongMiniCard(
 
     val density = LocalDensity.current
     val stroke = remember(density) {
-        Stroke(width = with(density) { 3.dp.toPx() }, cap = StrokeCap.Round)
+        Stroke(width = with(density) { 2.8.dp.toPx() }, cap = StrokeCap.Round)
     }
+    val ink = cardScheme.onPrimaryContainer
 
     Column(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalAlignment = Alignment.Start
+        modifier = Modifier.fillMaxWidth(0.90f),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        // Album Art — flush to all edges, top corners rounded 12dp.
+        // Hero artwork framed with smooth expressive corners
         SmartImage(
             model = song.albumArtUriString,
             contentDescription = null,
             contentScale = ContentScale.Crop,
             modifier = Modifier
-                .fillMaxWidth()
+                .fillMaxWidth(0.94f)
                 .aspectRatio(1f)
-                .clip(
-                    RoundedCornerShape(
-                        topStart = 12.dp,
-                        topEnd = 12.dp,
-                        bottomStart = 0.dp,
-                        bottomEnd = 0.dp
-                    )
-                )
+                .shadow(14.dp, ShareArtShape, clip = true)
+                .clip(ShareArtShape)
+                .border(1.5.dp, ink.copy(alpha = 0.18f), ShareArtShape)
         )
 
-        // Info Section
+        // Expressive info bento slab
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 14.dp)
-                .padding(top = 10.dp, bottom = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(2.dp)
+                .clip(SharePanelShape)
+                .background(panelColor)
+                .border(1.dp, ink.copy(alpha = 0.12f), SharePanelShape)
+                .padding(horizontal = 16.dp, vertical = 14.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp)
         ) {
-            // Song Title
             Text(
                 text = song.title,
-                fontFamily = RoundedSans,
-                fontWeight = FontWeight.Bold,
-                fontSize = 15.sp,
-                lineHeight = 18.sp,
-                color = cardScheme.onPrimaryContainer,
-                maxLines = 1,
+                fontFamily = rememberShareFlexFont(weight = 860, width = 104f),
+                fontSize = 16.sp,
+                lineHeight = 20.sp,
+                color = ink,
+                maxLines = 2,
                 overflow = TextOverflow.Ellipsis
             )
-            // Artist
             Text(
                 text = song.displayArtist,
                 fontFamily = RoundedSans,
-                fontWeight = FontWeight.Medium,
-                fontSize = 11.sp,
-                lineHeight = 14.sp,
-                color = cardScheme.onPrimaryContainer.copy(alpha = 0.55f),
+                fontWeight = FontWeight.SemiBold,
+                fontSize = 11.5.sp,
+                lineHeight = 15.sp,
+                color = cardScheme.primary,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
 
-            // Thin Wavy Progress Bar + Timestamps (static 40% position)
+            Spacer(Modifier.height(6.dp))
+
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 Text(
                     text = formattedProgress,
                     fontFamily = RoundedSans,
-                    fontWeight = FontWeight.SemiBold,
-                    fontSize = 8.sp,
-                    color = cardScheme.onPrimaryContainer.copy(alpha = 0.6f)
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 8.5.sp,
+                    color = ink.copy(alpha = 0.72f)
                 )
                 LinearWavyProgressIndicator(
                     progress = { 0.4f },
                     modifier = Modifier
                         .weight(1f)
-                        .height(12.dp),
+                        .height(14.dp),
                     color = cardScheme.primary,
-                    trackColor = cardScheme.primary.copy(alpha = 0.22f),
+                    trackColor = cardScheme.primary.copy(alpha = 0.24f),
                     stroke = stroke,
                     trackStroke = stroke,
                     wavelength = 12.dp,
-                    amplitude = { 0.5f },
+                    amplitude = { 0.6f },
                     waveSpeed = 4.dp
                 )
                 Text(
                     text = formattedDuration,
                     fontFamily = RoundedSans,
-                    fontWeight = FontWeight.SemiBold,
-                    fontSize = 8.sp,
-                    color = cardScheme.onPrimaryContainer.copy(alpha = 0.6f)
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 8.5.sp,
+                    color = ink.copy(alpha = 0.72f)
                 )
             }
         }
@@ -1039,17 +1197,106 @@ private fun SongMiniCard(
 }
 
 // ────────────────────────────────────────────────────────────────────────────
-// Lyrics Panel — content inside the solid panel on the lyrics card.
-// Layout: thumbnail header → divider → dynamic-font lyric lines.
+// Lyrics Share Poster — expressive quote badge, flex display lyric lines,
+// accent divider pill, and squircle track attribution footer.
 // ────────────────────────────────────────────────────────────────────────────
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-private fun LyricsPanel(
+private fun LyricsSharePosterContent(
     song: Song,
     selectedLyrics: List<String>,
-    cardScheme: ColorScheme
+    cardScheme: ColorScheme,
+    panelColor: Color
 ) {
-    Column(modifier = Modifier.fillMaxWidth()) {
-        // Header: small thumbnail + title + artist
+    val ink = cardScheme.onPrimaryContainer
+    val quoteBadgeShape = MaterialShapes.Cookie6Sided.toShape()
+
+    Column(
+        modifier = Modifier
+            .fillMaxWidth(0.94f)
+            .clip(ShareCardShape)
+            .background(panelColor)
+            .border(1.dp, ink.copy(alpha = 0.12f), ShareCardShape)
+            .padding(horizontal = 18.dp, vertical = 18.dp)
+    ) {
+        // Expressive quote emblem
+        Box(
+            modifier = Modifier
+                .size(32.dp)
+                .clip(quoteBadgeShape)
+                .background(cardScheme.primary.copy(alpha = 0.22f)),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                imageVector = Icons.Rounded.FormatQuote,
+                contentDescription = null,
+                tint = cardScheme.primary,
+                modifier = Modifier.size(18.dp)
+            )
+        }
+
+        Spacer(Modifier.height(12.dp))
+
+        // Dynamic-scale flex display lyric lines
+        if (selectedLyrics.isEmpty()) {
+            Text(
+                text = stringResource(R.string.share_card_select_lyrics_hint),
+                fontFamily = RoundedSans,
+                fontWeight = FontWeight.Medium,
+                fontSize = 13.sp,
+                color = ink.copy(alpha = 0.45f),
+                textAlign = TextAlign.Start,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(vertical = 22.dp)
+            )
+        } else {
+            val fontSize = when (selectedLyrics.size) {
+                1    -> 21.sp
+                2    -> 17.5.sp
+                3    -> 15.sp
+                4    -> 13.sp
+                else -> 11.5.sp
+            }
+            val lineHeight = when (selectedLyrics.size) {
+                1    -> 27.sp
+                2    -> 23.sp
+                3    -> 20.sp
+                4    -> 17.5.sp
+                else -> 15.5.sp
+            }
+            Column(
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                selectedLyrics.forEach { line ->
+                    Text(
+                        text = line,
+                        fontFamily = rememberShareFlexFont(weight = 820, width = 102f),
+                        fontSize = fontSize,
+                        lineHeight = lineHeight,
+                        color = ink,
+                        textAlign = TextAlign.Start,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
+            }
+        }
+
+        Spacer(Modifier.height(16.dp))
+
+        // Expressive accent pill divider
+        Box(
+            modifier = Modifier
+                .width(30.dp)
+                .height(3.5.dp)
+                .clip(CircleShape)
+                .background(cardScheme.primary)
+        )
+
+        Spacer(Modifier.height(12.dp))
+
+        // Track attribution footer inside the quote poster
         Row(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -1061,94 +1308,47 @@ private fun LyricsPanel(
                 contentScale = ContentScale.Crop,
                 modifier = Modifier
                     .size(44.dp)
-                    .shadow(4.dp, RoundedCornerShape(8.dp), clip = true)
-                    .clip(RoundedCornerShape(8.dp))
+                    .shadow(4.dp, ShareThumbShape, clip = true)
+                    .clip(ShareThumbShape)
+                    .border(1.dp, ink.copy(alpha = 0.16f), ShareThumbShape)
             )
-            Column(modifier = Modifier.weight(1f)) {
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(1.dp)
+            ) {
                 Text(
                     text = song.title,
-                    fontFamily = RoundedSans,
-                    fontWeight = FontWeight.Bold,
+                    fontFamily = rememberShareFlexFont(weight = 780, width = 100f),
                     fontSize = 12.sp,
-                    lineHeight = 15.sp,
-                    color = cardScheme.onSurface,
-                    maxLines = 1,
+                    lineHeight = 14.5.sp,
+                    color = ink,
+                    maxLines = 2,
                     overflow = TextOverflow.Ellipsis
                 )
                 Text(
                     text = song.displayArtist,
                     fontFamily = RoundedSans,
                     fontWeight = FontWeight.Medium,
-                    fontSize = 10.sp,
+                    fontSize = 10.5.sp,
                     lineHeight = 13.sp,
-                    color = cardScheme.onSurface.copy(alpha = 0.55f),
+                    color = cardScheme.primary,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
-            }
-        }
-
-        Spacer(Modifier.height(10.dp))
-        Spacer(Modifier.height(12.dp))
-
-        // Lyric lines — dynamic font size shrinks as more lines are selected
-        if (selectedLyrics.isEmpty()) {
-            Text(
-                text = stringResource(R.string.share_card_select_lyrics_hint),
-                fontFamily = RoundedSans,
-                fontWeight = FontWeight.Medium,
-                fontSize = 13.sp,
-                color = cardScheme.onSurface.copy(alpha = 0.38f),
-                textAlign = TextAlign.Start,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(vertical = 20.dp)
-            )
-        } else {
-            val fontSize = when (selectedLyrics.size) {
-                1    -> 22.sp
-                2    -> 18.sp
-                3    -> 15.sp
-                4    -> 13.sp
-                else -> 11.sp
-            }
-            val lineHeight = when (selectedLyrics.size) {
-                1    -> 28.sp
-                2    -> 24.sp
-                3    -> 20.sp
-                4    -> 17.sp
-                else -> 15.sp
-            }
-            Column(
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                selectedLyrics.forEach { line ->
-                    Text(
-                        text = line,
-                        fontFamily = RoundedSans,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = fontSize,
-                        lineHeight = lineHeight,
-                        color = cardScheme.onSurface,
-                        textAlign = TextAlign.Start,
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                }
             }
         }
     }
 }
 
 // ────────────────────────────────────────────────────────────────────────────
-// Scrollable Lyric Multi-Selector
+// Scrollable Lyric Multi-Selector — Material 3 Expressive pill/squircle list
+// with live count badge and animated selection morphing.
 // ────────────────────────────────────────────────────────────────────────────
 @Composable
 private fun LyricLineSelector(
     lines: List<String>,
     selectedLines: List<String>,
     onToggleLine: (String) -> Unit,
-    primaryColor: Color,
     haptic: androidx.compose.ui.hapticfeedback.HapticFeedback
 ) {
     Column(
@@ -1156,107 +1356,126 @@ private fun LyricLineSelector(
             .fillMaxWidth()
             .padding(horizontal = 20.dp)
     ) {
-        Text(
-            text = stringResource(R.string.share_card_select_lyrics_title),
-            fontFamily = RoundedSans,
-            fontWeight = FontWeight.Bold,
-            style = MaterialTheme.typography.titleMedium,
-            color = MaterialTheme.colorScheme.onSurface,
-            modifier = Modifier.padding(vertical = 12.dp)
-        )
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(bottom = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            Text(
+                text = stringResource(R.string.share_card_select_lyrics_title),
+                fontFamily = rememberShareFlexFont(weight = 760, width = 96f),
+                style = MaterialTheme.typography.titleSmall,
+                color = MaterialTheme.colorScheme.onSurface,
+                modifier = Modifier.weight(1f),
+                maxLines = 2
+            )
+            Spacer(Modifier.width(8.dp))
+            Box(
+                modifier = Modifier
+                    .clip(CircleShape)
+                    .background(
+                        if (selectedLines.isNotEmpty()) MaterialTheme.colorScheme.primaryContainer
+                        else MaterialTheme.colorScheme.surfaceContainerHighest
+                    )
+                    .padding(horizontal = 10.dp, vertical = 4.dp)
+            ) {
+                Text(
+                    text = "${selectedLines.size}/$MAX_SELECTED_LYRICS",
+                    fontFamily = rememberShareFlexFont(weight = 800, width = 106f),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = if (selectedLines.isNotEmpty()) {
+                        MaterialTheme.colorScheme.onPrimaryContainer
+                    } else {
+                        MaterialTheme.colorScheme.onSurfaceVariant
+                    }
+                )
+            }
+        }
 
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(240.dp)
-                .clip(RoundedCornerShape(16.dp))
-                .background(MaterialTheme.colorScheme.surfaceContainerHigh)
-                .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(16.dp))
+                .height(228.dp)
+                .clip(ShareSheetTrackShape)
+                .background(MaterialTheme.colorScheme.surfaceContainer)
         ) {
             LazyColumn(
                 modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(12.dp),
+                contentPadding = PaddingValues(10.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 items(lines) { line ->
                     val isSelected = selectedLines.contains(line)
-                    val bgSelectedColor = if (isSelected) primaryColor.copy(alpha = 0.15f) else Color.Transparent
-                    val borderSelectedColor = if (isSelected) primaryColor else Color.Transparent
-                    val textWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium
-                    val textColor = if (isSelected) primaryColor else MaterialTheme.colorScheme.onSurface
+                    val bgColor by animateColorAsState(
+                        targetValue = if (isSelected) {
+                            MaterialTheme.colorScheme.primaryContainer
+                        } else {
+                            MaterialTheme.colorScheme.surfaceContainerHigh
+                        },
+                        animationSpec = tween(180),
+                        label = "lyricBg"
+                    )
+                    val textColor by animateColorAsState(
+                        targetValue = if (isSelected) {
+                            MaterialTheme.colorScheme.onPrimaryContainer
+                        } else {
+                            MaterialTheme.colorScheme.onSurface
+                        },
+                        animationSpec = tween(180),
+                        label = "lyricText"
+                    )
+                    val rowRadius by animateDpAsState(
+                        targetValue = if (isSelected) 22.dp else 14.dp,
+                        animationSpec = tween(180),
+                        label = "lyricRadius"
+                    )
 
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clip(RoundedCornerShape(10.dp))
-                            .background(bgSelectedColor)
-                            .border(1.dp, borderSelectedColor, RoundedCornerShape(10.dp))
+                            .clip(RoundedCornerShape(rowRadius))
+                            .background(bgColor)
                             .clickable {
                                 haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                                 onToggleLine(line)
                             }
                             .padding(horizontal = 14.dp, vertical = 12.dp),
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
-                        Text(
-                            text = line,
-                            fontFamily = RoundedSans,
-                            fontWeight = textWeight,
-                            fontSize = 15.sp,
-                            color = textColor,
-                            modifier = Modifier.weight(1f)
-                        )
                         if (isSelected) {
                             Icon(
                                 imageVector = Icons.Rounded.CheckCircle,
                                 contentDescription = null,
-                                tint = primaryColor,
-                                modifier = Modifier.size(18.dp)
+                                tint = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.size(20.dp)
+                            )
+                        } else {
+                            Box(
+                                modifier = Modifier
+                                    .size(20.dp)
+                                    .border(
+                                        width = 1.5.dp,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.35f),
+                                        shape = CircleShape
+                                    )
                             )
                         }
+                        Text(
+                            text = line,
+                            fontFamily = RoundedSans,
+                            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                            fontSize = 14.sp,
+                            lineHeight = 19.sp,
+                            color = textColor,
+                            modifier = Modifier.weight(1f)
+                        )
                     }
                 }
             }
         }
-    }
-}
-
-// ────────────────────────────────────────────────────────────────────────────
-// Share Action Chip
-// ────────────────────────────────────────────────────────────────────────────
-@Composable
-private fun ShareActionChip(
-    icon: @Composable () -> Unit,
-    label: String,
-    containerColor: Color,
-    contentColor: Color,
-    onClick: () -> Unit
-) {
-    Column(
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(6.dp)
-    ) {
-        Box(
-            modifier = Modifier
-                .size(56.dp)
-                .clip(CircleShape)
-                .background(containerColor)
-                .clickable(onClick = onClick),
-            contentAlignment = Alignment.Center
-        ) {
-            CompositionLocalProvider(LocalContentColor provides contentColor) {
-                icon()
-            }
-        }
-        Text(
-            text = label,
-            style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            textAlign = TextAlign.Center,
-            maxLines = 2,
-            modifier = Modifier.width(64.dp)
-        )
     }
 }
 

@@ -4,12 +4,15 @@ package com.startune.music.presentation.recap
 
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -57,6 +60,7 @@ import androidx.compose.ui.unit.sp
 import com.startune.music.R
 import java.text.NumberFormat
 import kotlin.random.Random
+import racra.compose.smooth_corner_rect_library.AbsoluteSmoothCornerShape
 
 /** Closing slide: a shareable card of the year's highlights, plus what to do next. */
 @Composable
@@ -153,110 +157,185 @@ internal fun RecapSummarySlide(
     }
 }
 
+private val RecapCardShape = AbsoluteSmoothCornerShape(
+    cornerRadiusTR = 32.dp, smoothnessAsPercentBR = 60,
+    cornerRadiusBR = 32.dp, smoothnessAsPercentTL = 60,
+    cornerRadiusTL = 32.dp, smoothnessAsPercentBL = 60,
+    cornerRadiusBL = 32.dp, smoothnessAsPercentTR = 60
+)
+
+private val RecapBentoTileShape = AbsoluteSmoothCornerShape(
+    cornerRadiusTR = 22.dp, smoothnessAsPercentBR = 60,
+    cornerRadiusBR = 22.dp, smoothnessAsPercentTL = 60,
+    cornerRadiusTL = 22.dp, smoothnessAsPercentBL = 60,
+    cornerRadiusBL = 22.dp, smoothnessAsPercentTR = 60
+)
+
+private val RecapRankPanelShape = AbsoluteSmoothCornerShape(
+    cornerRadiusTR = 24.dp, smoothnessAsPercentBR = 60,
+    cornerRadiusBR = 24.dp, smoothnessAsPercentTL = 60,
+    cornerRadiusTL = 24.dp, smoothnessAsPercentBL = 60,
+    cornerRadiusBL = 24.dp, smoothnessAsPercentTR = 60
+)
+
 @Composable
-private fun RecapSummaryCard(slide: RecapSlide.Summary, palette: RecapPalette) {
+internal fun RecapSummaryCard(slide: RecapSlide.Summary, palette: RecapPalette) {
     val locale = LocalConfiguration.current.locales[0]
     val minutes = remember(slide.totalMs, locale) {
         NumberFormat.getIntegerInstance(locale).format(recapListenedMinutes(slide.totalMs))
     }
     val ink = palette.onAccent
     val topArtist = slide.topArtists.firstOrNull()
-    // The monogram fallback must stand out on the accent card, so it is drawn in the ink.
     val heroPalette = remember(palette) { palette.copy(accent = palette.onAccent, onAccent = palette.accent) }
+    val cookieHeroShape = MaterialShapes.Cookie9Sided.toShape()
 
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(32.dp))
+            .clip(RecapCardShape)
             .background(palette.accent)
+            .border(1.dp, ink.copy(alpha = 0.14f), RecapCardShape)
     ) {
         RecapSummaryBackdrop(slide = slide, ink = ink)
         Column(
-            modifier = Modifier.padding(20.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
+            modifier = Modifier.padding(18.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
-            // Hero: the top artist's photo beside the title, big enough to anchor the poster.
+            // Hero: top artist Cookie9Sided art with subtle halo beside kicker pill + flex title
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(16.dp)
+                horizontalArrangement = Arrangement.spacedBy(14.dp)
             ) {
                 if (topArtist != null) {
-                    RecapArtwork(
-                        model = topArtist.imageUri,
-                        shape = MaterialShapes.Cookie9Sided.toShape(),
-                        palette = heroPalette,
-                        monogram = rememberMonogram(topArtist.name),
-                        targetSizePx = 256,
-                        modifier = Modifier.size(112.dp)
-                    )
+                    Box(
+                        modifier = Modifier.size(110.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .clip(cookieHeroShape)
+                                .background(ink.copy(alpha = 0.14f))
+                        )
+                        RecapArtwork(
+                            model = topArtist.imageUri,
+                            shape = cookieHeroShape,
+                            palette = heroPalette,
+                            monogram = rememberMonogram(topArtist.name),
+                            targetSizePx = 256,
+                            modifier = Modifier.size(100.dp)
+                        )
+                    }
                 }
                 Column(
                     modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
-                    Text(
-                        text = stringResource(R.string.recap_intro_kicker),
-                        style = MaterialTheme.typography.labelLarge,
-                        fontFamily = rememberRecapFlexFont(weight = 680, width = 110f),
-                        color = ink.copy(alpha = 0.85f),
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
+                    Box(
+                        modifier = Modifier
+                            .clip(CircleShape)
+                            .background(ink.copy(alpha = 0.14f))
+                            .padding(horizontal = 10.dp, vertical = 4.dp)
+                    ) {
+                        Text(
+                            text = stringResource(R.string.recap_intro_kicker),
+                            style = MaterialTheme.typography.labelMedium,
+                            fontFamily = rememberRecapFlexFont(weight = 740, width = 110f),
+                            color = ink.copy(alpha = 0.92f),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
                     RecapHeadline(
                         text = recapSummaryTitle(slide.range, slide.year, slide.endDate, slide.isSoFar),
                         color = ink,
-                        maxFontSize = 30.sp,
-                        minFontSize = 20.sp,
-                        weight = 880
+                        maxFontSize = 26.sp,
+                        minFontSize = 16.sp,
+                        maxLines = 3,
+                        weight = 900
                     )
                 }
             }
-            // Headline stats, side by side: minutes listened next to the top genre.
-            Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                Column(modifier = Modifier.weight(1f)) {
+
+            // Expressive bento stat tiles: Minutes listened + Top genre (always uniform height)
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(IntrinsicSize.Max),
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Column(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxHeight()
+                        .clip(RecapBentoTileShape)
+                        .background(ink.copy(alpha = 0.11f))
+                        .padding(horizontal = 12.dp, vertical = 12.dp),
+                    verticalArrangement = Arrangement.SpaceBetween
+                ) {
                     Text(
                         text = stringResource(R.string.recap_summary_minutes),
-                        style = MaterialTheme.typography.labelLarge,
-                        color = ink.copy(alpha = 0.78f)
+                        style = MaterialTheme.typography.labelMedium,
+                        fontFamily = rememberRecapFlexFont(weight = 680, width = 96f),
+                        color = ink.copy(alpha = 0.78f),
+                        maxLines = 2
                     )
+                    Spacer(Modifier.height(4.dp))
                     RecapHeadline(
                         text = minutes,
                         color = ink,
-                        maxFontSize = 52.sp,
-                        minFontSize = 28.sp,
+                        maxFontSize = 38.sp,
+                        minFontSize = 22.sp,
                         maxLines = 1,
                         weight = 950
                     )
                 }
                 slide.topGenre?.let { genre ->
-                    Column(modifier = Modifier.weight(1f)) {
+                    Column(
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxHeight()
+                            .clip(RecapBentoTileShape)
+                            .background(ink.copy(alpha = 0.11f))
+                            .padding(horizontal = 12.dp, vertical = 12.dp),
+                        verticalArrangement = Arrangement.SpaceBetween
+                    ) {
                         Text(
                             text = stringResource(R.string.recap_summary_top_genre),
-                            style = MaterialTheme.typography.labelLarge,
-                            color = ink.copy(alpha = 0.78f)
+                            style = MaterialTheme.typography.labelMedium,
+                            fontFamily = rememberRecapFlexFont(weight = 680, width = 96f),
+                            color = ink.copy(alpha = 0.78f),
+                            maxLines = 2
                         )
-                        // A headline stat, so it shrinks to fit like the
-                        // minutes next to it instead of cutting off.
+                        Spacer(Modifier.height(4.dp))
                         RecapHeadline(
                             text = genre,
                             color = ink,
                             maxFontSize = 22.sp,
                             minFontSize = 14.sp,
-                            maxLines = 1,
-                            weight = 800
+                            maxLines = 2,
+                            weight = 840
                         )
                     }
                 }
             }
-            // Ranked lists, side by side so the card stays a poster: every row is a rank plus
-            // one line of name, so long names ellipsize instead of wrapping mid-word.
+
+            // Ranked lists inside a unified expressive tonal bento container
             if (slide.topArtists.isNotEmpty() || slide.topSongs.isNotEmpty()) {
-                Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RecapRankPanelShape)
+                        .background(ink.copy(alpha = 0.09f))
+                        .padding(14.dp),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
                     if (slide.topArtists.isNotEmpty()) {
                         SummaryRankColumn(
                             heading = stringResource(R.string.recap_summary_top_artists),
                             names = slide.topArtists.map { it.name },
                             ink = ink,
+                            badgeOnInk = palette.accent,
                             modifier = Modifier.weight(1f)
                         )
                     }
@@ -265,82 +344,87 @@ private fun RecapSummaryCard(slide: RecapSlide.Summary, palette: RecapPalette) {
                             heading = stringResource(R.string.recap_summary_top_songs),
                             names = slide.topSongs.map { it.title },
                             ink = ink,
+                            badgeOnInk = palette.accent,
                             modifier = Modifier.weight(1f)
                         )
                     }
                 }
             }
-            // Brand lockup: the app mark left of the wordmark, in the same ink.
-            // The monochrome mark fills ~85% of its canvas, so at 16.dp the
-            // visible mark matches the label text beside it.
-            Row(
+
+            // Unified Startune Music brand pill
+            Box(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.Center,
-                verticalAlignment = Alignment.CenterVertically
+                contentAlignment = Alignment.Center
             ) {
-                Icon(
-                    painter = painterResource(R.mipmap.ic_launcher_monochrome),
-                    contentDescription = null,
-                    tint = ink.copy(alpha = 0.6f),
-                    modifier = Modifier.size(16.dp)
-                )
-                Spacer(Modifier.width(6.dp))
-                Text(
-                    text = stringResource(R.string.recap_summary_footer),
-                    style = MaterialTheme.typography.labelMedium,
-                    fontFamily = rememberRecapFlexFont(weight = 700, width = 110f),
-                    color = ink.copy(alpha = 0.6f),
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
+                Row(
+                    modifier = Modifier
+                        .clip(CircleShape)
+                        .background(ink.copy(alpha = 0.14f))
+                        .border(1.dp, ink.copy(alpha = 0.10f), CircleShape)
+                        .padding(horizontal = 14.dp, vertical = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Icon(
+                        painter = painterResource(R.mipmap.ic_launcher_monochrome),
+                        contentDescription = null,
+                        tint = ink.copy(alpha = 0.9f),
+                        modifier = Modifier.size(14.dp)
+                    )
+                    Spacer(Modifier.width(6.dp))
+                    Text(
+                        text = stringResource(R.string.recap_summary_footer),
+                        style = MaterialTheme.typography.labelSmall,
+                        fontFamily = rememberRecapFlexFont(weight = 780, width = 112f),
+                        letterSpacing = 0.8.sp,
+                        color = ink.copy(alpha = 0.9f),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
             }
-            }
+        }
     }
 }
 
 /**
- * Decorative shapes behind the poster content, so the card reads as expressive rather
- * than a clean flat panel. The shapes are drawn from the slide and the ink colour, so
- * they stay put across recompositions and change only when the recap itself changes.
- * They sit at the card's edges, partly outside it, at a low alpha so the text on top
- * keeps its contrast.
+ * Decorative MaterialShapes behind the poster content so the card reads as
+ * expressive rather than a flat panel.
  */
 @Composable
 private fun RecapSummaryBackdrop(slide: RecapSlide.Summary, ink: Color) {
-    // toShape() reads the density, so it runs here in the composable body, not inside
-    // the remember block below.
-    val cookieShapes = listOf(
+    val expressiveShapes = listOf(
+        MaterialShapes.SoftBurst.toShape(),
         MaterialShapes.Cookie9Sided.toShape(),
         MaterialShapes.Cookie6Sided.toShape(),
-        CircleShape
+        MaterialShapes.Clover4Leaf.toShape()
     )
     val shapes = remember(slide.range, slide.year, slide.endDate, ink) {
         val random = Random(slide.year * 31L + slide.range.ordinal * 7L + slide.endDate.dayOfYear + ink.hashCode())
         listOf(
             BackdropShape(
-                shape = cookieShapes[random.nextInt(cookieShapes.size)],
-                size = (176 + random.nextInt(48)).dp,
+                shape = expressiveShapes[random.nextInt(expressiveShapes.size)],
+                size = (176 + random.nextInt(44)).dp,
                 alignment = Alignment.TopEnd,
-                offsetX = (48 + random.nextInt(24)).dp,
-                offsetY = (-56 + random.nextInt(16)).dp,
+                offsetX = (48 + random.nextInt(20)).dp,
+                offsetY = (-52 + random.nextInt(16)).dp,
                 rotation = random.nextFloat() * 360f,
-                alpha = 0.07f + random.nextFloat() * 0.05f
+                alpha = 0.08f + random.nextFloat() * 0.04f
             ),
             BackdropShape(
-                shape = cookieShapes[random.nextInt(cookieShapes.size)],
-                size = (144 + random.nextInt(48)).dp,
+                shape = expressiveShapes[random.nextInt(expressiveShapes.size)],
+                size = (148 + random.nextInt(44)).dp,
                 alignment = Alignment.BottomStart,
-                offsetX = (-64 + random.nextInt(24)).dp,
-                offsetY = (40 + random.nextInt(24)).dp,
+                offsetX = (-58 + random.nextInt(20)).dp,
+                offsetY = (40 + random.nextInt(20)).dp,
                 rotation = random.nextFloat() * 360f,
-                alpha = 0.07f + random.nextFloat() * 0.05f
+                alpha = 0.08f + random.nextFloat() * 0.04f
             ),
             BackdropShape(
-                shape = cookieShapes[random.nextInt(cookieShapes.size)],
-                size = (96 + random.nextInt(40)).dp,
+                shape = expressiveShapes[random.nextInt(expressiveShapes.size)],
+                size = (96 + random.nextInt(36)).dp,
                 alignment = Alignment.CenterEnd,
-                offsetX = (56 + random.nextInt(24)).dp,
-                offsetY = (8 + random.nextInt(24)).dp,
+                offsetX = (52 + random.nextInt(20)).dp,
+                offsetY = (10 + random.nextInt(20)).dp,
                 rotation = random.nextFloat() * 360f,
                 alpha = 0.06f + random.nextFloat() * 0.04f
             )
@@ -371,19 +455,21 @@ private data class BackdropShape(
     val alpha: Float
 )
 
-/** One ranked list on the summary poster: a heading plus rank-and-name rows, one line each. */
+/** One ranked list on the summary poster: a heading plus circular rank badges and one-line names. */
 @Composable
 private fun SummaryRankColumn(
     heading: String,
     names: List<String>,
     ink: Color,
+    badgeOnInk: Color,
     modifier: Modifier = Modifier
 ) {
     val locale = LocalConfiguration.current.locales[0]
-    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(7.dp)) {
         Text(
             text = heading,
-            style = MaterialTheme.typography.labelLarge,
+            style = MaterialTheme.typography.labelMedium,
+            fontFamily = rememberRecapFlexFont(weight = 740, width = 106f),
             color = ink.copy(alpha = 0.78f),
             maxLines = 1,
             overflow = TextOverflow.Ellipsis
@@ -391,20 +477,27 @@ private fun SummaryRankColumn(
         names.forEachIndexed { index, name ->
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                horizontalArrangement = Arrangement.spacedBy(7.dp)
             ) {
-                Text(
-                    text = NumberFormat.getIntegerInstance(locale).format(index + 1),
-                    modifier = Modifier.widthIn(min = 16.dp),
-                    style = MaterialTheme.typography.labelLarge,
-                    fontFamily = rememberRecapFlexFont(weight = 820, width = 110f),
-                    color = ink.copy(alpha = if (index == 0) 1f else 0.7f),
-                    textAlign = TextAlign.Center
-                )
+                Box(
+                    modifier = Modifier
+                        .size(20.dp)
+                        .clip(CircleShape)
+                        .background(if (index == 0) ink else ink.copy(alpha = 0.14f)),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = NumberFormat.getIntegerInstance(locale).format(index + 1),
+                        style = MaterialTheme.typography.labelSmall,
+                        fontFamily = rememberRecapFlexFont(weight = 850, width = 106f),
+                        color = if (index == 0) badgeOnInk else ink.copy(alpha = 0.9f),
+                        textAlign = TextAlign.Center
+                    )
+                }
                 Text(
                     text = name,
                     style = MaterialTheme.typography.titleSmall,
-                    fontFamily = rememberRecapFlexFont(weight = if (index == 0) 760 else 660, width = 104f),
+                    fontFamily = rememberRecapFlexFont(weight = if (index == 0) 780 else 660, width = 102f),
                     color = ink,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
