@@ -218,13 +218,16 @@ fun ManageFoldersScreen(
         onNavigateUp = settingsViewModel::navigateUp,
         onNavigateHome = { settingsViewModel.loadDirectory(explorerRoot) },
         onFolderPicked = { file ->
-            settingsViewModel.addFolder(file.absolutePath)
-            showPicker = false
+            settingsViewModel.toggleFolder(file.absolutePath)
         },
         onRefresh = settingsViewModel::refreshExplorer,
         onStorageSelected = settingsViewModel::selectStorage,
         onDone = { showPicker = false },
         onDismiss = { showPicker = false },
-        title = stringResource(R.string.manage_folders_add)
+        title = "",
+        isWhitelist = isWhitelist,
+        selectedFolders = folders.toSet(),
+        onToggleFolder = { file -> settingsViewModel.toggleFolder(file.absolutePath) },
+        onClearSelection = { settingsViewModel.clearSelectedFolders() }
     )
 }

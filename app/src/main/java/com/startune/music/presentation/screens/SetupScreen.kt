@@ -366,6 +366,8 @@ fun SetupScreen(
                         onModeChange = setupViewModel::setFolderFilterMode,
                         onAddFolder = setupViewModel::addFolder,
                         onRemoveFolder = setupViewModel::removeFolder,
+                        onToggleFolder = setupViewModel::toggleFolder,
+                        onClearFolders = setupViewModel::clearSelectedFolders,
                         onStorageSelected = setupViewModel::selectStorage
                     )
                     SetupPage.NotificationsPermission -> NotificationsPermissionPage(
@@ -442,6 +444,8 @@ fun DirectorySelectionPage(
     onModeChange: (Boolean) -> Unit,
     onAddFolder: (String) -> Unit,
     onRemoveFolder: (String) -> Unit,
+    onToggleFolder: (String) -> Unit = onAddFolder,
+    onClearFolders: () -> Unit = {},
     onStorageSelected: (Int) -> Unit
 ) {
     var showDirectoryPicker by remember { mutableStateOf(false) }
@@ -526,14 +530,17 @@ fun DirectorySelectionPage(
         onNavigateUp = onNavigateUp,
         onNavigateHome = { onNavigateTo(explorerRoot) },
         onFolderPicked = { file ->
-            onAddFolder(file.absolutePath)
-            showDirectoryPicker = false
+            onToggleFolder(file.absolutePath)
         },
         onRefresh = onRefresh,
         onStorageSelected = onStorageSelected,
         onDone = { showDirectoryPicker = false },
         onDismiss = { showDirectoryPicker = false },
-        title = stringResource(R.string.manage_folders_add)
+        title = "",
+        isWhitelist = isWhitelist,
+        selectedFolders = folders.toSet(),
+        onToggleFolder = { file -> onToggleFolder(file.absolutePath) },
+        onClearSelection = onClearFolders
     )
 }
 

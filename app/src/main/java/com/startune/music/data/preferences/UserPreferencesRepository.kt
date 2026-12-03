@@ -111,6 +111,7 @@ constructor(
         PreferencesKeys.APPLIED_LOCAL_ALBUM_GROUPING_VERSION.name,
         "cloud_download_export_tree_uri",
         "cloud_download_export_tree_name",
+        PreferencesKeys.DATA_STORAGE_TREE_URI.name,
         PreferencesKeys.INITIAL_SETUP_DONE.name,
         "listenbrainz_token",
         "lastfm_session_key"
@@ -2725,9 +2726,16 @@ constructor(
                     }
             }
 
+            var folderRulesRestored = false
             entries.forEach { entry ->
                 if (entry.key in backupExcludedKeyNames) {
                     return@forEach
+                }
+                if (entry.key == PreferencesKeys.ALLOWED_DIRECTORIES.name ||
+                    entry.key == PreferencesKeys.BLOCKED_DIRECTORIES.name ||
+                    entry.key == PreferencesKeys.FOLDER_FILTER_MODE.name
+                ) {
+                    folderRulesRestored = true
                 }
                 when (entry.type) {
                     "string" -> {
@@ -2769,6 +2777,11 @@ constructor(
                         preferences[stringSetPreferencesKey(entry.key)] = value
                     }
                 }
+            }
+            if (folderRulesRestored) {
+                preferences[PreferencesKeys.LAST_SYNC_TIMESTAMP] = 0L
+                val currentVersion = preferences[PreferencesKeys.DIRECTORY_RULES_VERSION] ?: 0
+                preferences[PreferencesKeys.DIRECTORY_RULES_VERSION] = currentVersion + 1
             }
         }
     }

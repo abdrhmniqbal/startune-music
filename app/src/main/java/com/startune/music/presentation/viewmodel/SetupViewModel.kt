@@ -242,6 +242,47 @@ class SetupViewModel @Inject constructor(
         }
     }
 
+    fun toggleFolder(path: String) {
+        viewModelScope.launch {
+            val normalized = File(path).absolutePath
+            val allowed = userPreferencesRepository.allowedDirectoriesFlow.first()
+            val blocked = userPreferencesRepository.blockedDirectoriesFlow.first()
+            val whitelist = userPreferencesRepository.folderFilterModeFlow.first() ?: allowed.isNotEmpty()
+            val (nextAllowed, nextBlocked) = if (whitelist) {
+                if (normalized in allowed) {
+                    (allowed - normalized) to blocked
+                } else {
+                    (allowed + normalized) to (blocked - normalized)
+                }
+            } else {
+                if (normalized in blocked) {
+                    allowed to (blocked - normalized)
+                } else {
+                    (allowed - normalized) to (blocked + normalized)
+                }
+            }
+            fileExplorerStateHolder.noteDirectorySelections(nextAllowed, nextBlocked)
+            userPreferencesRepository.updateDirectorySelections(nextAllowed, nextBlocked)
+        }
+    }
+
+    fun clearSelectedFolders() {
+        viewModelScope.launch {
+            val allowed = userPreferencesRepository.allowedDirectoriesFlow.first()
+            val blocked = userPreferencesRepository.blockedDirectoriesFlow.first()
+            val whitelist = userPreferencesRepository.folderFilterModeFlow.first() ?: allowed.isNotEmpty()
+            val (nextAllowed, nextBlocked) = if (whitelist) {
+                if (allowed.isEmpty()) return@launch
+                emptySet<String>() to blocked
+            } else {
+                if (blocked.isEmpty()) return@launch
+                allowed to emptySet<String>()
+            }
+            fileExplorerStateHolder.noteDirectorySelections(nextAllowed, nextBlocked)
+            userPreferencesRepository.updateDirectorySelections(nextAllowed, nextBlocked)
+        }
+    }
+
     fun setFolderFilterMode(whitelist: Boolean) {
         viewModelScope.launch {
             userPreferencesRepository.setFolderFilterMode(whitelist)
