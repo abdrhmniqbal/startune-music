@@ -71,6 +71,7 @@ class SyncManager @Inject constructor(
     private val workManager = WorkManager.getInstance(context)
     private val sharingScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private var mediaStoreAutoSyncJob: Job? = null
+    private var volumeSettleSyncJob: Job? = null
     private val autoSyncLock = Any()
     // Delayed follow-up once the consecutive follow-up cap is hit; see scheduleBackoffFollowUpSync.
     private var cappedFollowUpJob: Job? = null
@@ -352,6 +353,24 @@ class SyncManager @Inject constructor(
                 scheduleLocalAutoSync()
             }
         }
+        sharingScope.launch {
+            mediaStoreObserver.storageVolumeChanges.collect {
+                // After an SD card or USB volume mounts/unmounts, Android's MediaScanner
+                // can take several seconds to populate MediaStore on the new volume.
+                // Schedule a follow-up local scan once MediaStore settles.
+                synchronized(autoSyncLock) {
+                    volumeSettleSyncJob?.cancel()
+                    volumeSettleSyncJob = sharingScope.launch {
+                        delay(VOLUME_MOUNT_SETTLE_MS)
+                        mediaStoreObserver.refreshVolumeObservers(force = true)
+                        if (!userPreferencesRepository.initialSetupDoneFlow.first()) return@launch
+                        localLibraryChangeTracker.onMediaStoreChanged()
+                        Timber.tag(TAG).i("Volume mount settle check - scheduling local incremental sync")
+                        enqueueBypassLocalSync()
+                    }
+                }
+            }
+        }
     }
 
     private fun scheduleLocalAutoSync() {
@@ -551,6 +570,7 @@ class SyncManager @Inject constructor(
         private const val TAG = "SyncManager"
         private const val MIN_SYNC_INTERVAL_MS = 6 * 60 * 60 * 1000L
         private const val MEDIASTORE_CHANGE_DEBOUNCE_MS = 1_500L
+        private const val VOLUME_MOUNT_SETTLE_MS = 5_000L
         private const val FOREGROUND_SYNC_COOLDOWN_MS = 60_000L
         private const val FOLLOW_UP_CAP_BACKOFF_MS = 30_000L
 

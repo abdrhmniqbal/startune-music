@@ -136,9 +136,9 @@ class MusicRepositoryImpl @Inject constructor(
         userPreferencesRepository.blockedDirectoriesFlow
     ) { allowed, blocked -> allowed to blocked }
         .flatMapLatest { (allowed, blocked) ->
-            if (blocked.isEmpty()) {
-                // No blocked dirs => no directory filter is applied. Avoid observing the
-                // songs table at all in this (common) case.
+            if (allowed.isEmpty() && blocked.isEmpty()) {
+                // No allowed or blocked dirs => no directory filter is applied. Avoid observing
+                // the songs table at all in this (common) case.
                 flowOf(CachedDirFilter(emptyList(), false))
             } else {
                 // Recompute whenever the set of song folders changes (e.g. after a sync),
@@ -187,17 +187,13 @@ class MusicRepositoryImpl @Inject constructor(
             userPreferencesRepository.blockedDirectoriesFlow
         ) { allowedDirs, blockedDirs ->
             allowedDirs to blockedDirs
-        }.flatMapLatest { (allowedDirs, blockedDirs) ->
-            flow {
-                val (allowedParentDirs, applyDirectoryFilter) =
-                    computeAllowedDirs(allowedDirs, blockedDirs)
-                emit(
-                    musicDao.getAllSongs(
-                        allowedParentDirs = allowedParentDirs,
-                        applyDirectoryFilter = applyDirectoryFilter
-                    )
+        }.distinctUntilChanged().flatMapLatest { (allowedDirs, blockedDirs) ->
+            reactiveAllowedDirsFlow(allowedDirs, blockedDirs).flatMapLatest { (allowedParentDirs, applyDirectoryFilter) ->
+                musicDao.getAllSongs(
+                    allowedParentDirs = allowedParentDirs,
+                    applyDirectoryFilter = applyDirectoryFilter
                 )
-            }.flatMapLatest { it }
+            }
         }.map { entities ->
             entities.map { it.toSong() }
         }.distinctUntilChanged().conflate().flowOn(Dispatchers.IO)
@@ -219,25 +215,21 @@ class MusicRepositoryImpl @Inject constructor(
             userPreferencesRepository.blockedDirectoriesFlow
         ) { allowedDirs, blockedDirs ->
             allowedDirs to blockedDirs
-        }.flatMapLatest { (allowedDirs, blockedDirs) ->
-            flow {
-                val (allowedParentDirs, applyDirectoryFilter) =
-                    computeAllowedDirs(allowedDirs, blockedDirs)
-                emit(
-                    Pager(
-                        config = defaultLibraryPagingConfig,
-                        pagingSourceFactory = {
-                            musicDao.getAlbumsPaginated(
-                                allowedParentDirs = allowedParentDirs,
-                                applyDirectoryFilter = applyDirectoryFilter,
-                                filterMode = storageFilter.toFilterMode(),
-                                sortOrder = sortOption.storageKey,
-                                minTracks = minTracks
-                            )
-                        }
-                    ).flow
-                )
-            }.flatMapLatest { it }
+        }.distinctUntilChanged().flatMapLatest { (allowedDirs, blockedDirs) ->
+            reactiveAllowedDirsFlow(allowedDirs, blockedDirs).flatMapLatest { (allowedParentDirs, applyDirectoryFilter) ->
+                Pager(
+                    config = defaultLibraryPagingConfig,
+                    pagingSourceFactory = {
+                        musicDao.getAlbumsPaginated(
+                            allowedParentDirs = allowedParentDirs,
+                            applyDirectoryFilter = applyDirectoryFilter,
+                            filterMode = storageFilter.toFilterMode(),
+                            sortOrder = sortOption.storageKey,
+                            minTracks = minTracks
+                        )
+                    }
+                ).flow
+            }
         }.map { pagingData ->
             pagingData.map { entity -> entity.toAlbum() }
         }.flowOn(Dispatchers.IO)
@@ -254,25 +246,21 @@ class MusicRepositoryImpl @Inject constructor(
             userPreferencesRepository.minTracksPerArtistFlow
         ) { allowedDirs, blockedDirs, minTracks ->
             Triple(allowedDirs, blockedDirs, minTracks)
-        }.flatMapLatest { (allowedDirs, blockedDirs, minTracks) ->
-            flow {
-                val (allowedParentDirs, applyDirectoryFilter) =
-                    computeAllowedDirs(allowedDirs, blockedDirs)
-                emit(
-                    Pager(
-                        config = defaultLibraryPagingConfig,
-                        pagingSourceFactory = {
-                            musicDao.getArtistsPaginated(
-                                allowedParentDirs = allowedParentDirs,
-                                applyDirectoryFilter = applyDirectoryFilter,
-                                filterMode = storageFilter.toFilterMode(),
-                                sortOrder = sortOption.storageKey,
-                                minTracks = minTracks
-                            )
-                        }
-                    ).flow
-                )
-            }.flatMapLatest { it }
+        }.distinctUntilChanged().flatMapLatest { (allowedDirs, blockedDirs, minTracks) ->
+            reactiveAllowedDirsFlow(allowedDirs, blockedDirs).flatMapLatest { (allowedParentDirs, applyDirectoryFilter) ->
+                Pager(
+                    config = defaultLibraryPagingConfig,
+                    pagingSourceFactory = {
+                        musicDao.getArtistsPaginated(
+                            allowedParentDirs = allowedParentDirs,
+                            applyDirectoryFilter = applyDirectoryFilter,
+                            filterMode = storageFilter.toFilterMode(),
+                            sortOrder = sortOption.storageKey,
+                            minTracks = minTracks
+                        )
+                    }
+                ).flow
+            }
         }.map { pagingData ->
             pagingData.map { entity -> entity.toArtist().withFolderArtwork() }
         }.flowOn(Dispatchers.IO)
@@ -289,25 +277,21 @@ class MusicRepositoryImpl @Inject constructor(
             userPreferencesRepository.minTracksPerArtistFlow
         ) { allowedDirs, blockedDirs, minTracks ->
             Triple(allowedDirs, blockedDirs, minTracks)
-        }.flatMapLatest { (allowedDirs, blockedDirs, minTracks) ->
-            flow {
-                val (allowedParentDirs, applyDirectoryFilter) =
-                    computeAllowedDirs(allowedDirs, blockedDirs)
-                emit(
-                    Pager(
-                        config = defaultLibraryPagingConfig,
-                        pagingSourceFactory = {
-                            musicDao.getArtistsPaginatedByAlbumArtist(
-                                allowedParentDirs = allowedParentDirs,
-                                applyDirectoryFilter = applyDirectoryFilter,
-                                filterMode = storageFilter.toFilterMode(),
-                                sortOrder = sortOption.storageKey,
-                                minTracks = minTracks
-                            )
-                        }
-                    ).flow
-                )
-            }.flatMapLatest { it }
+        }.distinctUntilChanged().flatMapLatest { (allowedDirs, blockedDirs, minTracks) ->
+            reactiveAllowedDirsFlow(allowedDirs, blockedDirs).flatMapLatest { (allowedParentDirs, applyDirectoryFilter) ->
+                Pager(
+                    config = defaultLibraryPagingConfig,
+                    pagingSourceFactory = {
+                        musicDao.getArtistsPaginatedByAlbumArtist(
+                            allowedParentDirs = allowedParentDirs,
+                            applyDirectoryFilter = applyDirectoryFilter,
+                            filterMode = storageFilter.toFilterMode(),
+                            sortOrder = sortOption.storageKey,
+                            minTracks = minTracks
+                        )
+                    }
+                ).flow
+            }
         }.map { pagingData ->
             pagingData.map { entity -> entity.toArtist().withFolderArtwork() }
         }.flowOn(Dispatchers.IO)
@@ -460,6 +444,27 @@ class MusicRepositoryImpl @Inject constructor(
         )
     }
 
+    @OptIn(ExperimentalCoroutinesApi::class)
+    private fun reactiveAllowedDirsFlow(
+        allowedDirs: Set<String>,
+        blockedDirs: Set<String>
+    ): Flow<Pair<List<String>, Boolean>> {
+        if (allowedDirs.isEmpty() && blockedDirs.isEmpty()) {
+            return flowOf(emptyList<String>() to false)
+        }
+        return musicDao.getDistinctParentDirectoriesFlow()
+            .distinctUntilChanged()
+            .map { parentDirs ->
+                DirectoryFilterUtils.computeAllowedParentDirs(
+                    allowedDirs = allowedDirs,
+                    blockedDirs = blockedDirs,
+                    getAllParentDirs = { parentDirs },
+                    normalizePath = ::normalizePath
+                )
+            }
+            .distinctUntilChanged()
+    }
+
     private fun StorageFilter.toFilterMode(): Int = when (this) {
         StorageFilter.ALL -> 0
         StorageFilter.OFFLINE -> 1
@@ -473,11 +478,12 @@ class MusicRepositoryImpl @Inject constructor(
             userPreferencesRepository.blockedDirectoriesFlow
         ) { allowedDirs, blockedDirs ->
             allowedDirs to blockedDirs
-        }.flatMapLatest { (allowedDirs, blockedDirs) ->
-            val (allowedParentDirs, applyFilter) = computeAllowedDirs(allowedDirs, blockedDirs)
-            musicDao.getAlbums(allowedParentDirs, applyFilter, storageFilter.toFilterMode(), minTracks)
-                .map { entities -> entities.map { it.toAlbum() } }
-                .distinctUntilChanged()
+        }.distinctUntilChanged().flatMapLatest { (allowedDirs, blockedDirs) ->
+            reactiveAllowedDirsFlow(allowedDirs, blockedDirs).flatMapLatest { (allowedParentDirs, applyFilter) ->
+                musicDao.getAlbums(allowedParentDirs, applyFilter, storageFilter.toFilterMode(), minTracks)
+                    .map { entities -> entities.map { it.toAlbum() } }
+                    .distinctUntilChanged()
+            }
         }.conflate().flowOn(Dispatchers.IO)
     }
 
@@ -492,25 +498,26 @@ class MusicRepositoryImpl @Inject constructor(
             userPreferencesRepository.blockedDirectoriesFlow
         ) { allowedDirs, blockedDirs ->
             allowedDirs to blockedDirs
-        }.flatMapLatest { (allowedDirs, blockedDirs) ->
-            val (allowedParentDirs, applyFilter) = computeAllowedDirs(allowedDirs, blockedDirs)
-            musicDao.getArtistsWithSongCountsFiltered(
-                allowedParentDirs = allowedParentDirs,
-                applyDirectoryFilter = applyFilter,
-                filterMode = storageFilter.toFilterMode()
-            )
-                .distinctUntilChanged()
-                .map { entities ->
-                    val artists = entities.map { it.toArtist() }
-                    val missingImages = artists.missingImageCandidates()
-                    if (missingImages.isNotEmpty()) {
-                        prefetchJob?.cancel()
-                        prefetchJob = repositoryScope.launch {
-                            artistImageRepository.prefetchArtistImages(missingImages)
+        }.distinctUntilChanged().flatMapLatest { (allowedDirs, blockedDirs) ->
+            reactiveAllowedDirsFlow(allowedDirs, blockedDirs).flatMapLatest { (allowedParentDirs, applyFilter) ->
+                musicDao.getArtistsWithSongCountsFiltered(
+                    allowedParentDirs = allowedParentDirs,
+                    applyDirectoryFilter = applyFilter,
+                    filterMode = storageFilter.toFilterMode()
+                )
+                    .distinctUntilChanged()
+                    .map { entities ->
+                        val artists = entities.map { it.toArtist() }
+                        val missingImages = artists.missingImageCandidates()
+                        if (missingImages.isNotEmpty()) {
+                            prefetchJob?.cancel()
+                            prefetchJob = repositoryScope.launch {
+                                artistImageRepository.prefetchArtistImages(missingImages)
+                            }
                         }
+                        artists
                     }
-                    artists
-                }
+            }
         }.withFolderArtwork().conflate().flowOn(Dispatchers.IO)
     }
 
@@ -638,19 +645,15 @@ class MusicRepositoryImpl @Inject constructor(
             userPreferencesRepository.blockedDirectoriesFlow
         ) { allowedDirs, blockedDirs ->
             allowedDirs to blockedDirs
-        }.flatMapLatest { (allowedDirs, blockedDirs) ->
-            flow {
-                val (allowedParentDirs, applyDirectoryFilter) =
-                    computeAllowedDirs(allowedDirs, blockedDirs)
-                emit(
-                    musicDao.searchSongsLimited(
-                        query = query,
-                        allowedParentDirs = allowedParentDirs,
-                        applyDirectoryFilter = applyDirectoryFilter,
-                        limit = SEARCH_RESULTS_LIMIT
-                    )
+        }.distinctUntilChanged().flatMapLatest { (allowedDirs, blockedDirs) ->
+            reactiveAllowedDirsFlow(allowedDirs, blockedDirs).flatMapLatest { (allowedParentDirs, applyDirectoryFilter) ->
+                musicDao.searchSongsLimited(
+                    query = query,
+                    allowedParentDirs = allowedParentDirs,
+                    applyDirectoryFilter = applyDirectoryFilter,
+                    limit = SEARCH_RESULTS_LIMIT
                 )
-            }.flatMapLatest { it }
+            }
         }.map { entities ->
             entities.map { it.toSong() }
         }.flowOn(Dispatchers.IO)
@@ -781,32 +784,28 @@ class MusicRepositoryImpl @Inject constructor(
             userPreferencesRepository.unsplitGenresFlow
         ) { mockEnabled, allowedDirs, blockedDirs, genreDelimiters, unsplitGenres ->
             GenreBrowseParams(mockEnabled, allowedDirs, blockedDirs, genreDelimiters, unsplitGenres)
-        }.flatMapLatest { params ->
+        }.distinctUntilChanged().flatMapLatest { params ->
             val genreName = if (params.mockEnabled) "Mock" else genreId
-            flow {
-                val (allowedParentDirs, applyDirectoryFilter) =
-                    computeAllowedDirs(params.allowedDirs, params.blockedDirs)
-                emit(
-                    if (genreName.equals("unknown", ignoreCase = true)) {
-                        musicDao.getSongsWithNullGenre(
+            reactiveAllowedDirsFlow(params.allowedDirs, params.blockedDirs).flatMapLatest { (allowedParentDirs, applyDirectoryFilter) ->
+                if (genreName.equals("unknown", ignoreCase = true)) {
+                    musicDao.getSongsWithNullGenre(
+                        allowedParentDirs = allowedParentDirs,
+                        applyDirectoryFilter = applyDirectoryFilter
+                    )
+                } else {
+                    // LIKE patterns are built from the configured genre
+                    // delimiters, so a song stored as "Rock; Pop" is
+                    // returned when browsing either "Rock" or "Pop".
+                    musicDao.getSongsByGenreContainingRaw(
+                        buildGenreSongsQuery(
+                            genreName = genreName,
+                            delimiters = params.genreDelimiters,
                             allowedParentDirs = allowedParentDirs,
                             applyDirectoryFilter = applyDirectoryFilter
                         )
-                    } else {
-                        // LIKE patterns are built from the configured genre
-                        // delimiters, so a song stored as "Rock; Pop" is
-                        // returned when browsing either "Rock" or "Pop".
-                        musicDao.getSongsByGenreContainingRaw(
-                            buildGenreSongsQuery(
-                                genreName = genreName,
-                                delimiters = params.genreDelimiters,
-                                allowedParentDirs = allowedParentDirs,
-                                applyDirectoryFilter = applyDirectoryFilter
-                            )
-                        )
-                    }
-                )
-            }.flatMapLatest { it }.map { entities ->
+                    )
+                }
+            }.map { entities ->
                 // The LIKE patterns are a candidate pre-filter only: they can
                 // over-match when a raw genre is an unsplit whole (e.g. "Pop"
                 // matching "Pop/Rock"), so the exact membership check runs
@@ -881,17 +880,13 @@ class MusicRepositoryImpl @Inject constructor(
             userPreferencesRepository.blockedDirectoriesFlow
         ) { allowedDirs, blockedDirs ->
             allowedDirs to blockedDirs
-        }.flatMapLatest { (allowedDirs, blockedDirs) ->
-            flow {
-                val (allowedParentDirs, applyDirectoryFilter) =
-                    computeAllowedDirs(allowedDirs, blockedDirs)
-                emit(
-                    musicDao.getDistinctAlbumArtSongs(
-                        allowedParentDirs = allowedParentDirs,
-                        applyDirectoryFilter = applyDirectoryFilter
-                    )
+        }.distinctUntilChanged().flatMapLatest { (allowedDirs, blockedDirs) ->
+            reactiveAllowedDirsFlow(allowedDirs, blockedDirs).flatMapLatest { (allowedParentDirs, applyDirectoryFilter) ->
+                musicDao.getDistinctAlbumArtSongs(
+                    allowedParentDirs = allowedParentDirs,
+                    applyDirectoryFilter = applyDirectoryFilter
                 )
-            }.flatMapLatest { it }
+            }
         }.map { entities ->
             entities.map { it.toSong() }
         }.distinctUntilChanged().flowOn(Dispatchers.IO)
@@ -904,18 +899,14 @@ class MusicRepositoryImpl @Inject constructor(
             userPreferencesRepository.blockedDirectoriesFlow
         ) { allowedDirs, blockedDirs ->
             allowedDirs to blockedDirs
-        }.flatMapLatest { (allowedDirs, blockedDirs) ->
-            flow {
-                val (allowedParentDirs, applyDirectoryFilter) =
-                    computeAllowedDirs(allowedDirs, blockedDirs)
-                emit(
-                    musicDao.getHomeMixPreviewSongs(
-                        limit = limit,
-                        allowedParentDirs = allowedParentDirs,
-                        applyDirectoryFilter = applyDirectoryFilter
-                    )
+        }.distinctUntilChanged().flatMapLatest { (allowedDirs, blockedDirs) ->
+            reactiveAllowedDirsFlow(allowedDirs, blockedDirs).flatMapLatest { (allowedParentDirs, applyDirectoryFilter) ->
+                musicDao.getHomeMixPreviewSongs(
+                    limit = limit,
+                    allowedParentDirs = allowedParentDirs,
+                    applyDirectoryFilter = applyDirectoryFilter
                 )
-            }.flatMapLatest { it }
+            }
         }.map { entities ->
             entities.map { it.toSong() }
         }.distinctUntilChanged().flowOn(Dispatchers.IO)
@@ -1079,21 +1070,18 @@ class MusicRepositoryImpl @Inject constructor(
             userPreferencesRepository.unsplitGenresFlow
         ) { allowedDirs, blockedDirs, genreDelimiters, unsplitGenres ->
             GenreListParams(allowedDirs, blockedDirs, genreDelimiters, unsplitGenres)
-        }.flatMapLatest { (allowedDirs, blockedDirs, genreDelimiters, unsplitGenres) ->
-            flow {
-                val (allowedParentDirs, applyDirectoryFilter) =
-                    computeAllowedDirs(allowedDirs, blockedDirs)
-                emit(
-                    combine(
-                        musicDao.getUniqueGenres(
-                            allowedParentDirs = allowedParentDirs,
-                            applyDirectoryFilter = applyDirectoryFilter
-                        ),
-                        musicDao.hasUnknownGenre(
-                            allowedParentDirs = allowedParentDirs,
-                            applyDirectoryFilter = applyDirectoryFilter
-                        )
-                    ) { genreNames, hasUnknown ->
+        }.distinctUntilChanged().flatMapLatest { (allowedDirs, blockedDirs, genreDelimiters, unsplitGenres) ->
+            reactiveAllowedDirsFlow(allowedDirs, blockedDirs).flatMapLatest { (allowedParentDirs, applyDirectoryFilter) ->
+                combine(
+                    musicDao.getUniqueGenres(
+                        allowedParentDirs = allowedParentDirs,
+                        applyDirectoryFilter = applyDirectoryFilter
+                    ),
+                    musicDao.hasUnknownGenre(
+                        allowedParentDirs = allowedParentDirs,
+                        applyDirectoryFilter = applyDirectoryFilter
+                    )
+                ) { genreNames, hasUnknown ->
                         val knownGenres = genreNames
                             .asSequence()
                             .flatMap { raw -> raw.splitArtistsByDelimiters(genreDelimiters, emptyList(), unsplitGenres) }
@@ -1108,8 +1096,7 @@ class MusicRepositoryImpl @Inject constructor(
                             knownGenres
                         }
                     }
-                )
-            }.flatMapLatest { it }
+            }
         }.conflate().flowOn(Dispatchers.IO)
     }
 
@@ -1190,29 +1177,26 @@ class MusicRepositoryImpl @Inject constructor(
                 isFolderFilterActive = isFolderFilterActive,
                 folderSource = folderSource
             )
-        }.flatMapLatest { config ->
-            flow {
-                val (allowedParentDirs, applyDirectoryFilter) = computeAllowedDirs(
-                    allowedDirs = config.allowedDirs,
-                    blockedDirs = config.blockedDirs
-                )
-                emit(
-                    musicDao.getFolderSongs(
-                        allowedParentDirs = allowedParentDirs,
-                        applyDirectoryFilter = applyDirectoryFilter,
-                        filterMode = storageFilter.toFilterMode()
-                    ).map { folderSongs ->
-                        folderTreeBuilder.buildFolderTree(
-                            folderSongs = folderSongs,
-                            allowedDirs = config.allowedDirs,
-                            blockedDirs = config.blockedDirs,
-                            isFolderFilterActive = config.isFolderFilterActive,
-                            folderSource = config.folderSource,
-                            context = context
-                        )
-                    }
-                )
-            }.flatMapLatest { it }
+        }.distinctUntilChanged().flatMapLatest { config ->
+            reactiveAllowedDirsFlow(
+                allowedDirs = config.allowedDirs,
+                blockedDirs = config.blockedDirs
+            ).flatMapLatest { (allowedParentDirs, applyDirectoryFilter) ->
+                musicDao.getFolderSongs(
+                    allowedParentDirs = allowedParentDirs,
+                    applyDirectoryFilter = applyDirectoryFilter,
+                    filterMode = storageFilter.toFilterMode()
+                ).map { folderSongs ->
+                    folderTreeBuilder.buildFolderTree(
+                        folderSongs = folderSongs,
+                        allowedDirs = config.allowedDirs,
+                        blockedDirs = config.blockedDirs,
+                        isFolderFilterActive = config.isFolderFilterActive,
+                        folderSource = config.folderSource,
+                        context = context
+                    )
+                }
+            }
         }.conflate().flowOn(Dispatchers.IO)
     }
 
