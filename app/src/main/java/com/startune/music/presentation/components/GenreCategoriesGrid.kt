@@ -1,5 +1,10 @@
 ﻿package com.startune.music.presentation.components
 
+import androidx.compose.ui.graphics.drawscope.clipPath
+import androidx.compose.ui.graphics.addOutline
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.draw.drawWithCache
 import androidx.annotation.OptIn
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.foundation.background
@@ -25,8 +30,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.MoreVert
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -180,22 +183,17 @@ internal fun GenreCard(
         Modifier.fillMaxWidth().height(100.dp)
     }
 
-    Card(
+    Box(
         modifier = cardModifier
-            .clip(shape)
+            .clipShapePath(shape)
+            .background(backgroundColor)
             .combinedClickable(
                 onClick = { if (isSelectionMode) onSelectionToggle() else onClick() },
                 onLongClick = onLongPress
-            ),
-        shape = shape,
-        colors = CardDefaults.cardColors(containerColor = backgroundColor),
-        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
+            )
     ) {
         Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .clip(shape)
-                .background(backgroundColor)
+            modifier = Modifier.fillMaxSize()
         ) {
             val showMoreOptions = onMoreOptionsClick != null && !isSelectionMode
             val titleStartPadding = 14.dp
@@ -241,6 +239,7 @@ internal fun GenreCard(
                     style = titlePresentation.style.copy(color = onBackgroundColor),
                     gradientEdgeColor = backgroundColor,
                     gradientWidth = 16.dp,
+                    useOffscreenMask = false,
                     modifier = Modifier.fillMaxWidth()
                 )
 
@@ -250,6 +249,7 @@ internal fun GenreCard(
                         style = titlePresentation.style.copy(color = onBackgroundColor),
                         gradientEdgeColor = backgroundColor,
                         gradientWidth = 16.dp,
+                        useOffscreenMask = false,
                         modifier = Modifier.fillMaxWidth(titlePresentation.secondLineWidthFraction)
                     )
                 }
@@ -325,4 +325,23 @@ internal fun randomizedGenreCardShape(genreId: String): RoundedCornerShape {
         bottomEnd = corner(2),
         bottomStart = corner(3)
     )
+}
+
+/**
+ * Clips the composable using Skia [clipPath] instead of Android's hardware
+ * RenderNode outline clip (`Modifier.clip`). Non-uniform [RoundedCornerShape]
+ * outlines (where corners have different radii) fall back to `Outline.setPath`
+ * in HWUI, which is dropped at rest on some Android devices when a descendant
+ * animates or subcomposes; canvas `clipPath` stays crisp both at rest and
+ * during scroll.
+ */
+private fun Modifier.clipShapePath(shape: Shape): Modifier = drawWithCache {
+    val path = Path().apply {
+        addOutline(shape.createOutline(size, layoutDirection, this@drawWithCache))
+    }
+    onDrawWithContent {
+        clipPath(path) {
+            this@onDrawWithContent.drawContent()
+        }
+    }
 }

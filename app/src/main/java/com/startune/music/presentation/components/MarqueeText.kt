@@ -77,7 +77,8 @@ fun AutoScrollingText(
     textAlign: TextAlign? = null,
     gradientEdgeColor: Color,
     gradientWidth: Dp = 24.dp,
-    canScroll: Boolean = true
+    canScroll: Boolean = true,
+    useOffscreenMask: Boolean = true
 ) {
     SubcomposeLayout(modifier = modifier.clipToBounds()) { constraints ->
         val textPlaceable = subcompose("text") {
@@ -99,13 +100,17 @@ fun AutoScrollingText(
                 }
 
                 val animatedLeftGradientStartColor by animateColorAsState(
-                    targetValue = if (isScrolling) Color.Transparent else gradientEdgeColor,
+                    targetValue = if (useOffscreenMask) {
+                        if (isScrolling) Color.Transparent else gradientEdgeColor
+                    } else {
+                        if (isScrolling) gradientEdgeColor else Color.Transparent
+                    },
                     animationSpec = tween(durationMillis = fadeAnimationDuration),
                     label = "LeftGradientStartColor"
                 )
 
-                Box(
-                    modifier = Modifier
+                val edgeFadeModifier = if (useOffscreenMask) {
+                    Modifier
                         .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
                         .drawWithContent {
                             drawContent()
@@ -128,7 +133,29 @@ fun AutoScrollingText(
                                 blendMode = BlendMode.DstIn
                             )
                         }
-                ) {
+                } else {
+                    Modifier.drawWithContent {
+                        drawContent()
+                        val gradientWidthPx = gradientWidth.toPx()
+
+                        drawRect(
+                            brush = Brush.horizontalGradient(
+                                colors = listOf(animatedLeftGradientStartColor, Color.Transparent),
+                                startX = 0f,
+                                endX = gradientWidthPx
+                            )
+                        )
+                        drawRect(
+                            brush = Brush.horizontalGradient(
+                                colors = listOf(Color.Transparent, gradientEdgeColor),
+                                startX = size.width - gradientWidthPx,
+                                endX = size.width
+                            )
+                        )
+                    }
+                }
+
+                Box(modifier = edgeFadeModifier) {
                     Text(
                         text = text,
                         style = style,
@@ -143,8 +170,8 @@ fun AutoScrollingText(
                     )
                 }
             } else if (isOverflowing) {
-                Box(
-                    modifier = Modifier
+                val staticFadeModifier = if (useOffscreenMask) {
+                    Modifier
                         .fillMaxWidth()
                         .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
                         .drawWithContent {
@@ -159,7 +186,22 @@ fun AutoScrollingText(
                                 blendMode = BlendMode.DstIn
                             )
                         }
-                ) {
+                } else {
+                    Modifier
+                        .fillMaxWidth()
+                        .drawWithContent {
+                            drawContent()
+                            val gradientWidthPx = gradientWidth.toPx()
+                            drawRect(
+                                brush = Brush.horizontalGradient(
+                                    colors = listOf(Color.Transparent, gradientEdgeColor),
+                                    startX = size.width - gradientWidthPx,
+                                    endX = size.width
+                                )
+                            )
+                        }
+                }
+                Box(modifier = staticFadeModifier) {
                     Text(
                         text = text,
                         style = style,
