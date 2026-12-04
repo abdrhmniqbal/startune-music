@@ -237,8 +237,7 @@ class StartuneGlanceWidget : GlanceAppWidget() {
                         isFavorite = isFavorite,
                         isShuffleEnabled = playerInfo.isShuffleEnabled,
                         repeatMode = playerInfo.repeatMode,
-                        currentPositionMs = playerInfo.currentPositionMs,
-                        totalDurationMs = playerInfo.totalDurationMs,
+                        widgetHeight = size.height,
                         backgroundColor = actualBackgroundColor,
                         bgCornerRadius = 32.dp,
                         textColor = onBackgroundColor,
@@ -919,8 +918,7 @@ class StartuneGlanceWidget : GlanceAppWidget() {
         isFavorite: Boolean,
         isShuffleEnabled: Boolean,
         repeatMode: Int,
-        currentPositionMs: Long,
-        totalDurationMs: Long,
+        widgetHeight: Dp,
         backgroundColor: ColorProvider,
         bgCornerRadius: Dp,
         textColor: ColorProvider,
@@ -979,18 +977,7 @@ class StartuneGlanceWidget : GlanceAppWidget() {
                     )
                 }
 
-                if (totalDurationMs > 0L) {
-                    Spacer(GlanceModifier.height(10.dp))
-                    WidgetProgressBar(
-                        currentPositionMs = currentPositionMs,
-                        totalDurationMs = totalDurationMs,
-                        activeColor = GlanceTheme.colors.primaryContainer,
-                        trackColor = buttonBg,
-                        textColor = artistColor
-                    )
-                }
-
-                Spacer(GlanceModifier.height(10.dp))
+                Spacer(GlanceModifier.height(12.dp))
 
                 Row(
                     modifier = GlanceModifier.fillMaxWidth(),
@@ -1066,7 +1053,8 @@ class StartuneGlanceWidget : GlanceAppWidget() {
                         )
                         Spacer(GlanceModifier.height(8.dp))
 
-                        val upNextItems = queue.take(3)
+                        val maxUpNext = if (widgetHeight >= 285.dp) 3 else 2
+                        val upNextItems = queue.take(maxUpNext)
                         if (upNextItems.isEmpty()) {
                             Box(
                                 modifier = GlanceModifier.fillMaxSize(),

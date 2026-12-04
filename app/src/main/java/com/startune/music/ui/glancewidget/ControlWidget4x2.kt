@@ -61,7 +61,7 @@ class ControlWidget4x2 : GlanceAppWidget() {
         val repeatMode = playerInfo.repeatMode
         val colors = playerInfo.getWidgetColors()
 
-        val playButtonCornerRadius = if (isPlaying) 16.dp else 22.dp
+        val playButtonCornerRadius = if (isPlaying) 18.dp else 25.dp
 
         Box(
             modifier = GlanceModifier
@@ -80,12 +80,12 @@ class ControlWidget4x2 : GlanceAppWidget() {
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     AlbumArtImage(
-                        modifier = GlanceModifier.size(60.dp),
+                        modifier = GlanceModifier.size(76.dp),
                         bitmapData = playerInfo.albumArtBitmapData,
                         albumArtUri = playerInfo.albumArtUri,
-                        size = 60.dp,
+                        size = 76.dp,
                         context = context,
-                        cornerRadius = 18.dp
+                        cornerRadius = 20.dp
                     )
 
                     Spacer(GlanceModifier.width(12.dp))
@@ -97,13 +97,13 @@ class ControlWidget4x2 : GlanceAppWidget() {
                         Text(
                             text = title,
                             style = TextStyle(
-                                fontSize = 16.sp,
+                                fontSize = 17.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = colors.onSurface
                             ),
-                            maxLines = 1
+                            maxLines = 2
                         )
-                        Spacer(GlanceModifier.height(2.dp))
+                        Spacer(GlanceModifier.height(3.dp))
                         Text(
                             text = artist,
                             style = TextStyle(
@@ -117,26 +117,16 @@ class ControlWidget4x2 : GlanceAppWidget() {
                     Spacer(GlanceModifier.width(8.dp))
 
                     FavoriteButton(
-                        modifier = GlanceModifier.size(40.dp),
+                        modifier = GlanceModifier.size(42.dp),
                         isFavorite = isFavorite,
                         backgroundColor = if (isFavorite) colors.prevNextBackground else colors.surfaceHigh,
                         iconColor = if (isFavorite) colors.prevNextIcon else colors.artist,
-                        cornerRadius = 20.dp
+                        cornerRadius = 21.dp,
+                        iconSize = 21.dp
                     )
                 }
 
                 Spacer(GlanceModifier.defaultWeight())
-
-                if (playerInfo.totalDurationMs > 0L) {
-                    WidgetProgressBar(
-                        currentPositionMs = playerInfo.currentPositionMs,
-                        totalDurationMs = playerInfo.totalDurationMs,
-                        activeColor = colors.playPauseBackground,
-                        trackColor = colors.surfaceHighest,
-                        textColor = colors.artist
-                    )
-                    Spacer(GlanceModifier.height(10.dp))
-                }
 
                 Row(
                     modifier = GlanceModifier.fillMaxWidth(),
@@ -144,39 +134,41 @@ class ControlWidget4x2 : GlanceAppWidget() {
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
                     ShuffleButton(
-                        modifier = GlanceModifier.size(44.dp),
+                        modifier = GlanceModifier.size(48.dp),
                         backgroundColor = if (isShuffleEnabled) colors.prevNextBackground else colors.surfaceHigh,
                         iconColor = if (isShuffleEnabled) colors.prevNextIcon else colors.artist,
-                        cornerRadius = 22.dp
+                        cornerRadius = 24.dp
                     )
 
                     Spacer(GlanceModifier.width(6.dp))
 
                     PreviousButton(
-                        modifier = GlanceModifier.defaultWeight().height(44.dp),
+                        modifier = GlanceModifier.defaultWeight().height(50.dp),
                         backgroundColor = colors.surfaceHigh,
                         iconColor = colors.onSurface,
-                        cornerRadius = 22.dp
+                        cornerRadius = 25.dp,
+                        iconSize = 22.dp
                     )
 
                     Spacer(GlanceModifier.width(6.dp))
 
                     PlayPauseButton(
-                        modifier = GlanceModifier.width(72.dp).height(44.dp),
+                        modifier = GlanceModifier.width(78.dp).height(50.dp),
                         isPlaying = isPlaying,
                         backgroundColor = colors.playPauseBackground,
                         iconColor = colors.playPauseIcon,
                         cornerRadius = playButtonCornerRadius,
-                        iconSize = 24.dp
+                        iconSize = 26.dp
                     )
 
                     Spacer(GlanceModifier.width(6.dp))
 
                     NextButton(
-                        modifier = GlanceModifier.defaultWeight().height(44.dp),
+                        modifier = GlanceModifier.defaultWeight().height(50.dp),
                         backgroundColor = colors.surfaceHigh,
                         iconColor = colors.onSurface,
-                        cornerRadius = 22.dp
+                        cornerRadius = 25.dp,
+                        iconSize = 22.dp
                     )
 
                     Spacer(GlanceModifier.width(6.dp))
@@ -188,11 +180,11 @@ class ControlWidget4x2 : GlanceAppWidget() {
                         R.drawable.rounded_repeat_24
                     }
                     RepeatButton(
-                        modifier = GlanceModifier.size(44.dp),
+                        modifier = GlanceModifier.size(48.dp),
                         iconRes = repeatIcon,
                         backgroundColor = if (isRepeatActive) colors.prevNextBackground else colors.surfaceHigh,
                         iconColor = if (isRepeatActive) colors.prevNextIcon else colors.artist,
-                        cornerRadius = 22.dp
+                        cornerRadius = 24.dp
                     )
                 }
             }

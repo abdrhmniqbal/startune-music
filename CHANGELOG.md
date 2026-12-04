@@ -21,6 +21,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Fixed asymmetric GenreCard corners snapping to sharp edges at rest.
 - Unified Material 3 Expressive top bars, sheets, loaders, and surface containers.
 - Redesigned Glance widgets with Material 3 Expressive layouts.
+- Removed the static widget seekbar, fixed the 4x4 default height and clipping, and balanced 4x2 spacing.
 
 ## [2.0.2-beta] - 2026-12-02
 
