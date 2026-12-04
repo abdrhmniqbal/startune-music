@@ -356,10 +356,15 @@
     <string name="cloud_download_export_copy">Exporter une copie</string>
     <string name="cloud_download_export_completed">Copie enregistrée dans le dossier d\'exportation.</string>
     <string name="cloud_download_export_failed">Impossible d\'enregistrer la copie. Vérifiez l\'accès au dossier d\'exportation.</string>
+    <string name="cloud_download_progress_channel">Progression du téléchargement hors ligne</string>
+    <string name="cloud_download_notification_title">Téléchargement du morceau</string>
+    <string name="cloud_download_notification_progress">%1$s · %2$d%%</string>
+    <string name="cloud_download_cancelled">Téléchargement annulé</string>
     <string name="cloud_download_results_channel">Résultats des téléchargements cloud</string>
     <string name="cloud_download_saved_offline">Piste enregistrée pour une lecture hors ligne</string>
     <string name="cloud_download_saved_and_exported">Piste enregistrée hors ligne et exportée</string>
     <string name="cloud_download_saved_export_failed">Piste enregistrée hors ligne, mais l\'exportation a échoué</string>
+    <string name="dictionaries_downloading_indeterminate">Téléchargement du dictionnaire…</string>
     <string name="cloud_playlist_download">Télécharger la playlist</string>
     <string name="duplicates_group_count">%1$d exemplaires</string>
     <string name="duplicates_group_title_format">%1$s — %2$s</string>
