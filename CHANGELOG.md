@@ -22,6 +22,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Unified Material 3 Expressive top bars, sheets, loaders, and surface containers.
 - Redesigned Glance widgets with Material 3 Expressive layouts.
 - Removed the static widget seekbar, fixed the 4x4 default height and clipping, and balanced 4x2 spacing.
+- Fixed artist bio fetching with a MusicBrainz and Wikipedia fallback when Last.fm is unavailable, gated Choose artist behind the external bios setting, and redesigned the bio card.
 
 ## [2.0.2-beta] - 2026-12-02
 

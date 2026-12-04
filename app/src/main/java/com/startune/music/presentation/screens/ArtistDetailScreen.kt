@@ -2,6 +2,11 @@
 
 package com.startune.music.presentation.screens
 
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.rounded.KeyboardArrowUp
+import androidx.compose.material.icons.rounded.KeyboardArrowDown
+import androidx.compose.material.icons.rounded.AutoStories
+import androidx.compose.animation.animateContentSize
 import com.startune.music.presentation.components.rememberSwipeToQueue
 import com.startune.music.presentation.navigation.navigateSafely
 import com.startune.music.presentation.navigation.navigateSafelyReplacing
@@ -152,6 +157,7 @@ fun ArtistDetailScreen(
     playlistViewModel: PlaylistViewModel = hiltViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val externalArtistBiosEnabled by viewModel.externalArtistBiosEnabled.collectAsStateWithLifecycle()
     val stablePlayerState by playerViewModel.stablePlayerState.collectAsStateWithLifecycle()
     
 
@@ -687,7 +693,7 @@ fun ArtistDetailScreen(
                             onAddToPlaylistClick = { showArtistPlaylistSheet = true },
                             onChangeImage = { showArtworkSheet = true },
                             onClearCustomImage = { viewModel.clearCustomImage() },
-                            onChooseArtist = { viewModel.openArtistPicker(artist) }
+                            onChooseArtist = if (externalArtistBiosEnabled) ({ viewModel.openArtistPicker(artist) }) else null
                         )
                     } else {
                         CustomCollapsingTopBar(
@@ -736,7 +742,7 @@ fun ArtistDetailScreen(
                             hasCustomImage = !artist.customImageUri.isNullOrBlank(),
                             onChangeImage = { showArtworkSheet = true },
                             onClearCustomImage = { viewModel.clearCustomImage() },
-                            onChooseArtist = { viewModel.openArtistPicker(artist) }
+                            onChooseArtist = if (externalArtistBiosEnabled) ({ viewModel.openArtistPicker(artist) }) else null
                         )
                     }
 
@@ -768,7 +774,7 @@ fun ArtistDetailScreen(
     val showArtistPicker by viewModel.showArtistPicker.collectAsStateWithLifecycle()
     val artistCandidates by viewModel.artistCandidates.collectAsStateWithLifecycle()
     val isResolvingArtist by viewModel.isResolvingArtist.collectAsStateWithLifecycle()
-    if (showArtistPicker) {
+    if (showArtistPicker && externalArtistBiosEnabled) {
         ArtistIdentitySheet(
             artistName = uiState.artist?.name ?: "",
             candidates = artistCandidates,
@@ -985,7 +991,7 @@ private fun SharedArtistTopBarProbe(
     onAddToPlaylistClick: () -> Unit,
     onChangeImage: () -> Unit,
     onClearCustomImage: () -> Unit,
-    onChooseArtist: () -> Unit
+    onChooseArtist: (() -> Unit)? = null
 ) {
     var showMoreMenu by remember { mutableStateOf(false) }
     val surfaceColor = MaterialTheme.colorScheme.surface
@@ -1105,7 +1111,7 @@ private fun CustomCollapsingTopBar(
     onAddToPlaylistClick: () -> Unit,
     onChangeImage: () -> Unit,
     onClearCustomImage: () -> Unit,
-    onChooseArtist: () -> Unit
+    onChooseArtist: (() -> Unit)? = null
 ) {
     var showMoreMenu by remember { mutableStateOf(false) }
     val surfaceColor = MaterialTheme.colorScheme.surface
@@ -1374,43 +1380,101 @@ private fun MusicIconPattern(modifier: Modifier = Modifier) {
 }
 
 @Composable
-private fun ArtistBioSection(bio: String) {
+internal fun ArtistBioSection(bio: String) {
+    val displayBio = remember(bio) {
+        com.startune.music.data.musicbrainz.MusicBrainzApiService.trimBioForDisplay(bio)
+            .ifBlank { bio.trim() }
+    }
     var expanded by remember { mutableStateOf(false) }
     var hasOverflow by remember { mutableStateOf(false) }
-    Card(
+    val canExpand = hasOverflow || expanded
+
+    Surface(
         shape = RoundedCornerShape(28.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
-        ),
-        modifier = Modifier.fillMaxWidth()
+        color = MaterialTheme.colorScheme.surfaceContainer,
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(28.dp))
+            .clickable(enabled = canExpand) { expanded = !expanded }
+            .animateContentSize()
     ) {
         Column(
-            modifier = Modifier.padding(20.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
+            modifier = Modifier.padding(18.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            Text(
-                text = stringResource(R.string.artist_info_title),
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onSurface
-            )
-            Text(
-                text = bio,
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = if (expanded) Int.MAX_VALUE else 4,
-                overflow = TextOverflow.Ellipsis,
-                onTextLayout = { hasOverflow = it.hasVisualOverflow }
-            )
-            if (hasOverflow || expanded) {
-                TextButton(onClick = { expanded = !expanded }) {
-                    Text(
-                        text = stringResource(
-                            if (expanded) R.string.artist_bio_show_less else R.string.artist_bio_show_more
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(34.dp)
+                            .clip(CircleShape)
+                            .background(MaterialTheme.colorScheme.secondaryContainer),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.AutoStories,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onSecondaryContainer,
+                            modifier = Modifier.size(18.dp)
                         )
+                    }
+                    Text(
+                        text = stringResource(R.string.artist_info_title),
+                        fontFamily = RoundedSans,
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onSurface
                     )
                 }
+
+                if (canExpand) {
+                    Surface(
+                        shape = CircleShape,
+                        color = MaterialTheme.colorScheme.surfaceContainerHigh
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
+                            Text(
+                                text = stringResource(
+                                    if (expanded) R.string.artist_bio_show_less else R.string.artist_bio_show_more
+                                ),
+                                style = MaterialTheme.typography.labelMedium,
+                                fontWeight = FontWeight.SemiBold,
+                                color = MaterialTheme.colorScheme.onSurface
+                            )
+                            Icon(
+                                imageVector = if (expanded) Icons.Rounded.KeyboardArrowUp else Icons.Rounded.KeyboardArrowDown,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.size(16.dp)
+                            )
+                        }
+                    }
+                }
             }
+
+            Text(
+                text = displayBio,
+                style = MaterialTheme.typography.bodyMedium.copy(lineHeight = 21.sp),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = if (expanded) Int.MAX_VALUE else 3,
+                overflow = TextOverflow.Ellipsis,
+                onTextLayout = {
+                    if (!expanded) {
+                        hasOverflow = it.hasVisualOverflow
+                    }
+                }
+            )
         }
     }
 }

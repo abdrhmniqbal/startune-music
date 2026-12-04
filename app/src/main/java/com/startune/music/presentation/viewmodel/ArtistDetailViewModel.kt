@@ -1,5 +1,7 @@
 ﻿package com.startune.music.presentation.viewmodel
 
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.stateIn
 import android.content.Context
 import android.net.Uri
 import androidx.compose.runtime.Immutable
@@ -109,6 +111,10 @@ class ArtistDetailViewModel @Inject constructor(
     val isResolvingArtist: StateFlow<Boolean> = _isResolvingArtist.asStateFlow()
 
     /** True while the "choose artist" picker sheet is open. */
+    val externalArtistBiosEnabled: StateFlow<Boolean> =
+        userPreferencesRepository.externalArtistBiosEnabledFlow
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
+
     private val _showArtistPicker = MutableStateFlow(false)
     val showArtistPicker: StateFlow<Boolean> = _showArtistPicker.asStateFlow()
 
@@ -296,24 +302,61 @@ class ArtistDetailViewModel @Inject constructor(
             fetchAndSaveBio(artist, mbid, replaceImage = hadDisambiguationBio)
             return
         }
-        val fetched = lastFmRepository.fetchArtistBio(artist.name) ?: return
-        if (isDisambiguationBio(fetched.bio)) {
-            openArtistPicker(artist)
+        val lastFmFetched = lastFmRepository.fetchArtistBio(artist.name)
+        if (lastFmFetched != null) {
+            if (isDisambiguationBio(lastFmFetched.bio)) {
+                openArtistPicker(artist)
+                return
+            }
+            runCatching {
+                musicRepository.updateArtistBio(artist.id, lastFmFetched.bio, lastFmFetched.imageUrl)
+            }.onFailure {
+                Timber.tag("ArtistDebug").w("Failed to save Last.fm bio: ${it.message}")
+            }
             return
         }
-        runCatching {
-            musicRepository.updateArtistBio(artist.id, fetched.bio, fetched.imageUrl)
-        }.onFailure {
-            Timber.tag("ArtistDebug").w("Failed to save Last.fm bio: ${it.message}")
+
+        // Last.fm artist.getInfo unavailable (e.g. HTTP 403 Pro Required): resolve via MusicBrainz + Wikipedia.
+        val candidates = musicBrainzRepository.searchArtists(artist.name)
+        val exactMatches = candidates.filter {
+            it.name.equals(artist.name.trim(), ignoreCase = true) && it.score >= 90
+        }
+        val topScoreMatches = exactMatches.filter { it.score >= 95 }
+        when {
+            exactMatches.size == 1 || topScoreMatches.size == 1 -> {
+                val chosen = (if (exactMatches.size == 1) exactMatches else topScoreMatches).first()
+                val bio = musicBrainzRepository.fetchArtistBioByMbid(chosen.mbid)
+                    ?: musicBrainzRepository.fetchArtistBioByName(artist.name)
+                    ?: return
+                runCatching {
+                    musicRepository.updateArtistMbid(artist.id, chosen.mbid)
+                    musicRepository.updateArtistBio(artist.id, bio.bio, bio.imageUrl, replaceImage = hadDisambiguationBio)
+                }.onFailure {
+                    Timber.tag("ArtistDebug").w("Failed to save resolved artist bio: ${it.message}")
+                }
+            }
+            topScoreMatches.size > 1 -> {
+                openArtistPicker(artist)
+            }
+            else -> {
+                val bio = musicBrainzRepository.fetchArtistBioByName(artist.name) ?: return
+                runCatching {
+                    musicRepository.updateArtistBio(artist.id, bio.bio, bio.imageUrl, replaceImage = hadDisambiguationBio)
+                }.onFailure {
+                    Timber.tag("ArtistDebug").w("Failed to save Wikipedia artist bio: ${it.message}")
+                }
+            }
         }
     }
 
     private suspend fun fetchAndSaveBio(artist: Artist, mbid: String, replaceImage: Boolean) {
-        val fetched = lastFmRepository.fetchArtistBio(artist.name, mbid) ?: return
+        val fetched = lastFmRepository.fetchArtistBio(artist.name, mbid)
+            ?: musicBrainzRepository.fetchArtistBioByMbid(mbid)
+            ?: return
         runCatching {
             musicRepository.updateArtistBio(artist.id, fetched.bio, fetched.imageUrl, replaceImage)
         }.onFailure {
-            Timber.tag("ArtistDebug").w("Failed to save Last.fm bio: ${it.message}")
+            Timber.tag("ArtistDebug").w("Failed to save artist bio: ${it.message}")
         }
     }
 
@@ -323,6 +366,7 @@ class ArtistDetailViewModel @Inject constructor(
      * the bio stays empty rather than showing the wrong artist.
      */
     fun openArtistPicker(artist: Artist) {
+        if (!externalArtistBiosEnabled.value) return
         pendingArtistForPicker = artist
         _showArtistPicker.value = true
         viewModelScope.launch {

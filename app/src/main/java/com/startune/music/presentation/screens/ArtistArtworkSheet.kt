@@ -415,7 +415,7 @@ fun ArtistImageOptionsSheet(
     onAddToPlaylistClick: () -> Unit,
     onChangeImage: () -> Unit,
     onClearCustomImage: () -> Unit,
-    onChooseArtist: () -> Unit
+    onChooseArtist: (() -> Unit)? = null
 ) {
     val sheetState = rememberModalSheetState(skipPartiallyExpanded = true)
     ModalBottomSheet(
@@ -497,14 +497,16 @@ fun ArtistImageOptionsSheet(
                         onDismiss()
                     }
                 )
-                MoreMenuListRow(
-                    label = stringResource(R.string.artist_choose_artist),
-                    icon = Icons.Rounded.Person,
-                    onClick = {
-                        onChooseArtist()
-                        onDismiss()
-                    }
-                )
+                if (onChooseArtist != null) {
+                    MoreMenuListRow(
+                        label = stringResource(R.string.artist_choose_artist),
+                        icon = Icons.Rounded.Person,
+                        onClick = {
+                            onChooseArtist()
+                            onDismiss()
+                        }
+                    )
+                }
                 if (hasCustomImage) {
                     MoreMenuListRow(
                         label = stringResource(R.string.presentation_batch_d_reset_to_default),

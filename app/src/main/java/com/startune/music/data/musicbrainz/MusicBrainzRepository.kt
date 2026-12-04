@@ -1,5 +1,6 @@
 ﻿package com.startune.music.data.musicbrainz
 
+import com.startune.music.data.lastfm.LastFmArtistBio
 import com.startune.music.data.database.MusicDao
 import com.startune.music.data.model.Song
 import javax.inject.Inject
@@ -27,6 +28,25 @@ class MusicBrainzRepository @Inject constructor(
         } catch (e: Exception) {
             Timber.d(e, "MusicBrainz artist search failed for $name")
             emptyList()
+        }
+    }
+
+
+    suspend fun fetchArtistBioByMbid(mbid: String): LastFmArtistBio? = withContext(Dispatchers.IO) {
+        try {
+            api.fetchArtistBioByMbid(mbid)
+        } catch (e: Exception) {
+            Timber.d(e, "MusicBrainz/Wikipedia artist bio failed for mbid=$mbid")
+            null
+        }
+    }
+
+    suspend fun fetchArtistBioByName(artistName: String): LastFmArtistBio? = withContext(Dispatchers.IO) {
+        try {
+            api.fetchArtistBioByName(artistName)
+        } catch (e: Exception) {
+            Timber.d(e, "Wikipedia artist bio failed for $artistName")
+            null
         }
     }
 
