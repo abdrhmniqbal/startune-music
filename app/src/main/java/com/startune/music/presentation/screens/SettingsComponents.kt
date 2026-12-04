@@ -225,8 +225,8 @@ fun SwitchSettingItem(
                     checkedTrackColor = MaterialTheme.colorScheme.primary,
                     checkedIconColor = MaterialTheme.colorScheme.primary,
                     uncheckedThumbColor = MaterialTheme.colorScheme.onSurface,
-                    uncheckedTrackColor = MaterialTheme.colorScheme.surfaceVariant,
-                    uncheckedIconColor = MaterialTheme.colorScheme.surfaceVariant
+                    uncheckedTrackColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                    uncheckedIconColor = MaterialTheme.colorScheme.surfaceContainerHigh
                 )
             )
         }
@@ -612,7 +612,7 @@ fun RefreshLyricsItem(
         onRefresh: () -> Unit
 ) {
     Surface(
-            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.7f),
+            color = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.7f),
             modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp))
     ) {
         Column(modifier = Modifier.padding(16.dp)) {

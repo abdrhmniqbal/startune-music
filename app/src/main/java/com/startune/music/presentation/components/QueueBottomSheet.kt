@@ -1859,7 +1859,7 @@ fun SaveQueueAsPlaylistSheet(
                                     modifier = Modifier
                                         .size(36.dp)
                                         .background(
-                                            MaterialTheme.colorScheme.surfaceVariant,
+                                            MaterialTheme.colorScheme.surfaceContainerHigh,
                                             CircleShape
                                         )
                                 ) {
@@ -2101,7 +2101,7 @@ fun QueuePlaylistSongItem(
                                     .size(42.dp)
                                     .background(
                                         if (isSelected) MaterialTheme.colorScheme.primary
-                                        else MaterialTheme.colorScheme.surfaceVariant,
+                                        else MaterialTheme.colorScheme.surfaceContainerHigh,
                                         albumShape
                                     )
                                     .border(

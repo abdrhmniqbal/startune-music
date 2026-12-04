@@ -250,8 +250,8 @@ fun SearchResultSwitchItem(
                     checkedTrackColor = MaterialTheme.colorScheme.primary,
                     checkedIconColor = MaterialTheme.colorScheme.primary,
                     uncheckedThumbColor = MaterialTheme.colorScheme.onSurface,
-                    uncheckedTrackColor = MaterialTheme.colorScheme.surfaceVariant,
-                    uncheckedIconColor = MaterialTheme.colorScheme.surfaceVariant
+                    uncheckedTrackColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                    uncheckedIconColor = MaterialTheme.colorScheme.surfaceContainerHigh
                 )
             )
         }

@@ -1,5 +1,6 @@
 package com.startune.music.presentation.components
 
+import androidx.compose.material3.ContainedLoadingIndicator
 import android.content.ContentValues
 import android.content.Context
 import android.content.Intent
@@ -45,7 +46,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -625,7 +625,7 @@ internal fun ShareBottomSheetContent(
                     .background(Color.Black.copy(alpha = 0.3f)),
                 contentAlignment = Alignment.Center
             ) {
-                CircularProgressIndicator(color = MaterialTheme.colorScheme.primary)
+                ContainedLoadingIndicator()
             }
         }
     }
@@ -918,7 +918,7 @@ fun RecapShareBottomSheet(
                         .background(Color.Black.copy(alpha = 0.3f)),
                     contentAlignment = Alignment.Center
                 ) {
-                    CircularProgressIndicator(color = MaterialTheme.colorScheme.primary)
+                    ContainedLoadingIndicator()
                 }
             }
         }

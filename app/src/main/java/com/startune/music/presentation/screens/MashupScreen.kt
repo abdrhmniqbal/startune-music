@@ -193,7 +193,7 @@ private fun DeckUi(
                         modifier = Modifier
                             .size(100.dp)
                             .clip(MaterialTheme.shapes.medium)
-                            .background(MaterialTheme.colorScheme.surfaceVariant)
+                            .background(MaterialTheme.colorScheme.surfaceContainerHigh)
                             .clickable(enabled = !isLoading) { onSelectSong() },
                         contentAlignment = Alignment.Center
                     ) {
@@ -228,7 +228,7 @@ private fun DeckUi(
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(top = 12.dp, bottom = 4.dp)
-                            .background(MaterialTheme.colorScheme.surfaceVariant)
+                            .background(MaterialTheme.colorScheme.surfaceContainerHigh)
                             .padding(16.dp),
                         contentAlignment = Alignment.Center
                     ) {

@@ -1462,7 +1462,7 @@ fun LibraryScreen(
                                                 modifier = Modifier.weight(1f),
                                                 active = playerUiState.folderSource == FolderSource.INTERNAL,
                                                 activeColor = MaterialTheme.colorScheme.primary,
-                                                inactiveColor = MaterialTheme.colorScheme.surfaceVariant,
+                                                inactiveColor = MaterialTheme.colorScheme.surfaceContainerHigh,
                                                 activeContentColor = MaterialTheme.colorScheme.onPrimary,
                                                 inactiveContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
                                                 activeCornerRadius = 32.dp,
@@ -1475,7 +1475,7 @@ fun LibraryScreen(
                                                     .alpha(if (isSdAvailable) 1f else 0.5f),
                                                 active = playerUiState.folderSource == FolderSource.SD_CARD,
                                                 activeColor = MaterialTheme.colorScheme.primary,
-                                                inactiveColor = MaterialTheme.colorScheme.surfaceVariant,
+                                                inactiveColor = MaterialTheme.colorScheme.surfaceContainerHigh,
                                                 activeContentColor = MaterialTheme.colorScheme.onPrimary,
                                                 inactiveContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
                                                 activeCornerRadius = 32.dp,
@@ -3395,7 +3395,7 @@ fun AlbumGridItemRedesigned(
         Card(
             modifier = Modifier.fillMaxWidth(),
             shape = cardShape,
-            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f))
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.3f))
         ) {
             Column(
                 modifier = Modifier.background(
@@ -3936,7 +3936,7 @@ fun AlbumListItem(
                 .fillMaxWidth()
                 .height(80.dp),
             shape = cardShape,
-            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f))
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.3f))
         ) {
             Row(modifier = Modifier.fillMaxSize()) {
                 ShimmerBox(

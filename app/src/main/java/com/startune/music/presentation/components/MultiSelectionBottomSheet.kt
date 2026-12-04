@@ -118,7 +118,8 @@ fun MultiSelectionBottomSheet(
     
     ModalBottomSheet(
         onDismissRequest = onDismiss,
-        sheetState = sheetState
+        sheetState = sheetState,
+        containerColor = MaterialTheme.colorScheme.surfaceContainerLow
     ) {
         Box(
             modifier = Modifier
@@ -368,7 +369,7 @@ private fun StackedAlbumArts(
                         .matchParentSize()
                         .padding(borderWidth)
                         .clip(CircleShape)
-                        .background(MaterialTheme.colorScheme.surfaceVariant)
+                        .background(MaterialTheme.colorScheme.surfaceContainerHigh)
                 ) {
                     SmartImage(
                         model = song.albumArtUriString,

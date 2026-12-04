@@ -368,7 +368,7 @@ private fun MonthlyHorizontalListeningTimeline(
                         .weight(1f)
                         .height(12.dp)
                         .clip(CircleShape)
-                        .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f))
+                        .background(MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.45f))
                 ) {
                     Box(
                         modifier = Modifier
@@ -390,6 +390,6 @@ private fun PlaceholderLine(width: Dp) {
             .width(width)
             .height(18.dp)
             .clip(RoundedCornerShape(8.dp))
-            .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f))
+            .background(MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.4f))
     )
 }

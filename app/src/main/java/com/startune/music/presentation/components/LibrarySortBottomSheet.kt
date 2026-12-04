@@ -376,7 +376,7 @@ private fun LibrarySheetSortTargetSwitcher(
             modifier = Modifier.weight(1f),
             active = !secondarySelected,
             activeColor = MaterialTheme.colorScheme.primary,
-            inactiveColor = MaterialTheme.colorScheme.surfaceVariant,
+            inactiveColor = MaterialTheme.colorScheme.surfaceContainerHigh,
             activeContentColor = MaterialTheme.colorScheme.onPrimary,
             inactiveContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
             activeCornerRadius = 32.dp,
@@ -387,7 +387,7 @@ private fun LibrarySheetSortTargetSwitcher(
             modifier = Modifier.weight(1f),
             active = secondarySelected,
             activeColor = MaterialTheme.colorScheme.primary,
-            inactiveColor = MaterialTheme.colorScheme.surfaceVariant,
+            inactiveColor = MaterialTheme.colorScheme.surfaceContainerHigh,
             activeContentColor = MaterialTheme.colorScheme.onPrimary,
             inactiveContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
             activeCornerRadius = 32.dp,
@@ -569,7 +569,7 @@ internal fun LibrarySheetToggleCard(
                     checkedBorderColor = MaterialTheme.colorScheme.onTertiary,
                     checkedIconColor = MaterialTheme.colorScheme.onTertiary,
                     uncheckedThumbColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                    uncheckedTrackColor = MaterialTheme.colorScheme.surfaceVariant
+                    uncheckedTrackColor = MaterialTheme.colorScheme.surfaceContainerHigh
                 ),
                 thumbContent = if (checked) {
                     {

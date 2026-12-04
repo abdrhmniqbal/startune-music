@@ -90,7 +90,7 @@ fun WavySliderExpressive(
     onValueChangeFinished: (() -> Unit)? = null,
     onValueCommit: ((Float) -> Unit)? = null,
     activeTrackColor: Color = androidx.compose.material3.MaterialTheme.colorScheme.primary,
-    inactiveTrackColor: Color = androidx.compose.material3.MaterialTheme.colorScheme.surfaceVariant,
+    inactiveTrackColor: Color = androidx.compose.material3.MaterialTheme.colorScheme.surfaceContainerHighest,
     thumbColor: Color = androidx.compose.material3.MaterialTheme.colorScheme.primary,
 
     isPlaying: Boolean = true,

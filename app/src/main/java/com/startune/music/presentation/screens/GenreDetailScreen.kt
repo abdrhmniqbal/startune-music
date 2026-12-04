@@ -212,7 +212,7 @@ fun GenreDetailScreen(
         }
     }
 
-    val defaultContainer = MaterialTheme.colorScheme.surfaceVariant
+    val defaultContainer = MaterialTheme.colorScheme.surfaceContainerHigh
     val defaultOnContainer = MaterialTheme.colorScheme.onSurfaceVariant
     val themeGenre = uiState.genre
     val colorScheme = MaterialTheme.colorScheme

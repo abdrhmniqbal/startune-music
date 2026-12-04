@@ -2827,8 +2827,8 @@ private fun BackupSectionSelectableCard(
                         checkedTrackColor = MaterialTheme.colorScheme.primary,
                         checkedIconColor = MaterialTheme.colorScheme.primary,
                         uncheckedThumbColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                        uncheckedTrackColor = MaterialTheme.colorScheme.surfaceVariant,
-                        uncheckedIconColor = MaterialTheme.colorScheme.surfaceVariant
+                        uncheckedTrackColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                        uncheckedIconColor = MaterialTheme.colorScheme.surfaceContainerHigh
                     )
                 )
             }

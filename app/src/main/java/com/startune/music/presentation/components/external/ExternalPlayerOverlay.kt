@@ -216,7 +216,7 @@ fun ExternalPlayerOverlay(
                                     .width(40.dp)
                                     .height(5.dp)
                                     .clip(CircleShape)
-                                    .background(MaterialTheme.colorScheme.surfaceVariant)
+                                    .background(MaterialTheme.colorScheme.surfaceContainerHigh)
                             )
                         }
 

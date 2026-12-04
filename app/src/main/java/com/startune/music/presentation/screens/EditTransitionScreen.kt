@@ -473,7 +473,7 @@ private fun TransitionDurationSection(
             FilledIconButton(
                 onClick = { onDurationChange(TransitionSettings().durationMs) },
                 colors = IconButtonDefaults.filledIconButtonColors(
-                    containerColor = MaterialTheme.colorScheme.surfaceVariant,
+                    containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
                     contentColor = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             ) {

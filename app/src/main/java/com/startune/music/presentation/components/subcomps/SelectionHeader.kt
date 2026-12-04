@@ -217,7 +217,7 @@ private fun StackedCoverArts(
                     .shadow(2.dp, CircleShape)
                     .clip(CircleShape)
                     .border(2.dp, MaterialTheme.colorScheme.surface, CircleShape)
-                    .background(MaterialTheme.colorScheme.surfaceVariant)
+                    .background(MaterialTheme.colorScheme.surfaceContainerHigh)
             ) {
                 SmartImage(
                     model = song.albumArtUriString,

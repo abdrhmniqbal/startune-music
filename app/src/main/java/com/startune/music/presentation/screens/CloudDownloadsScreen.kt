@@ -1,5 +1,7 @@
 ﻿package com.startune.music.presentation.screens
 
+import com.startune.music.presentation.components.CollapsibleTopBarScaffold
+import com.startune.music.ui.theme.RoundedSans
 import android.text.format.Formatter
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -115,34 +117,11 @@ fun CloudDownloadsScreen(
 
     val lazyListState = rememberLazyListState()
 
-    Scaffold(
-        topBar = {
-            TopAppBar(
-                title = {
-                    Text(
-                        text = stringResource(R.string.cloud_downloads_title),
-                        fontWeight = FontWeight.Bold
-                    )
-                },
-                navigationIcon = {
-                    FilledTonalIconButton(
-                        onClick = onBack,
-                        colors = IconButtonDefaults.filledTonalIconButtonColors(
-                            containerColor = MaterialTheme.colorScheme.surfaceContainerHighest
-                        )
-                    ) {
-                        Icon(
-                            Icons.AutoMirrored.Rounded.ArrowBack,
-                            contentDescription = stringResource(R.string.auth_cd_back)
-                        )
-                    }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.surfaceContainerLow
-                )
-            )
-        }
-    ) { scaffoldPadding ->
+    CollapsibleTopBarScaffold(
+        title = stringResource(R.string.cloud_downloads_title),
+        lazyListState = lazyListState,
+        onBackClick = onBack
+    ) { topPadding ->
         Box(modifier = Modifier.fillMaxSize()) {
             LazyColumn(
                 state = lazyListState,
@@ -151,7 +130,7 @@ fun CloudDownloadsScreen(
                     .background(MaterialTheme.colorScheme.background),
                 contentPadding = PaddingValues(
                     start = 16.dp,
-                    top = scaffoldPadding.calculateTopPadding() + 12.dp,
+                    top = topPadding + 8.dp,
                     end = 16.dp,
                     bottom = MiniPlayerHeight + ListExtraBottomGap
                 ),
@@ -245,7 +224,7 @@ fun CloudDownloadsScreen(
                 modifier = Modifier
                     .align(Alignment.CenterEnd)
                     .padding(
-                        top = scaffoldPadding.calculateTopPadding() + 12.dp,
+                        top = topPadding + 12.dp,
                         bottom = MiniPlayerHeight + 24.dp,
                         end = 14.dp
                     )

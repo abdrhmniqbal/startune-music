@@ -1,5 +1,9 @@
 ﻿package com.startune.music.presentation.screens
 
+import com.startune.music.ui.theme.RoundedSans
+import androidx.compose.ui.text.font.FontWeight
+import com.startune.music.presentation.components.MoreMenuListRow
+import androidx.compose.foundation.layout.navigationBarsPadding
 import kotlinx.collections.immutable.toImmutableList
 import com.startune.music.presentation.components.PlaylistCover
 import com.startune.music.presentation.components.AutoScrollingText
@@ -910,200 +914,178 @@ fun PlaylistDetailScreen(
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        // Scrolls so Export stays reachable in landscape and at large font scales.
                         .verticalScroll(rememberScrollState())
-                        .padding(vertical = 12.dp)
+                        .navigationBarsPadding()
+                        .padding(horizontal = 20.dp)
+                        .padding(bottom = 24.dp),
+                    verticalArrangement = Arrangement.spacedBy(16.dp)
                 ) {
                     Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 24.dp, vertical = 8.dp),
+                        modifier = Modifier.fillMaxWidth(),
                         verticalArrangement = Arrangement.spacedBy(2.dp)
                     ) {
                         Text(
                             text = playlistOptionsTitle,
+                            fontFamily = RoundedSans,
                             style = MaterialTheme.typography.titleLarge,
+                            fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.onSurface
                         )
                         currentPlaylist?.name?.let {
                             Text(
                                 text = it,
                                 style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
                             )
                         }
                     }
-                    // One segmented group: 4dp apart, only the group's outer corners round.
-                    // Our sheet adds Add / Remove / Reorder above upstream's actions.
-                    val playbackCount = 5
-                    val editableCount = if (isEditablePlaylist) 3 else 0
-                    val optionCount = playbackCount + editableCount + 3 +
-                        (if (cloudSongsInPlaylist.isNotEmpty()) 1 else 0) + 1
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 16.dp, vertical = 8.dp),
-                        verticalArrangement = Arrangement.spacedBy(4.dp)
-                    ) {
-                    PlaylistActionItem(
-                        icon = rememberVectorPainter(Icons.Rounded.PlayArrow),
-                        label = stringResource(R.string.play_playback),
-                        shape = getSegmentedItemShape(0, optionCount),
-                        onClick = {
-                            showPlaylistOptionsSheet = false
-                            if (localReorderableSongs.isNotEmpty()) {
-                                playerViewModel.playSongs(
-                                    localReorderableSongs,
-                                    localReorderableSongs.first(),
-                                    queueName = currentPlaylist?.name ?: fallbackPlaylistName,
-                                    playbackSource = currentPlaylist?.let { PlaybackSource.Playlist(it.id, it.name) }
-                                )
-                            }
-                        }
-                    )
-                    PlaylistActionItem(
-                        icon = rememberVectorPainter(Icons.Rounded.Shuffle),
-                        label = stringResource(R.string.shortcut_shuffle_short),
-                        shape = getSegmentedItemShape(1, optionCount),
-                        onClick = {
-                            showPlaylistOptionsSheet = false
-                            if (localReorderableSongs.isNotEmpty()) {
-                                playerViewModel.playSongsShuffled(
-                                    localReorderableSongs,
-                                    currentPlaylist?.name ?: fallbackPlaylistName,
-                                    startAtZero = true,
-                                    playbackSource = currentPlaylist?.let { PlaybackSource.Playlist(it.id, it.name) }
-                                )
-                            }
-                        }
-                    )
-                    PlaylistActionItem(
-                        icon = rememberVectorPainter(Icons.Rounded.SkipNext),
-                        label = stringResource(R.string.detail_hero_play_next),
-                        shape = getSegmentedItemShape(2, optionCount),
-                        onClick = {
-                            showPlaylistOptionsSheet = false
-                            if (localReorderableSongs.isNotEmpty()) {
-                                playerViewModel.addSelectedAsNext(localReorderableSongs)
-                                playerViewModel.sendToast(toastPlayingNext)
-                            }
-                        }
-                    )
-                    PlaylistActionItem(
-                        icon = rememberVectorPainter(Icons.AutoMirrored.Rounded.QueueMusic),
-                        label = stringResource(R.string.action_add_to_queue),
-                        shape = getSegmentedItemShape(3, optionCount),
-                        onClick = {
-                            showPlaylistOptionsSheet = false
-                            if (localReorderableSongs.isNotEmpty()) {
-                                playerViewModel.addSelectedToQueue(localReorderableSongs)
-                                playerViewModel.sendToast(toastAddedToQueue)
-                            }
-                        }
-                    )
-                    PlaylistActionItem(
-                        icon = rememberVectorPainter(Icons.AutoMirrored.Rounded.PlaylistAdd),
-                        label = stringResource(R.string.cd_add_to_playlist),
-                        shape = getSegmentedItemShape(4, optionCount),
-                        onClick = {
-                            showPlaylistOptionsSheet = false
-                            showAddAllToPlaylistSheet = true
-                        }
-                    )
-                    if (isEditablePlaylist) {
-                        PlaylistActionItem(
-                            icon = rememberVectorPainter(Icons.Rounded.Add),
-                            label = addSongsCd,
-                            shape = getSegmentedItemShape(playbackCount, optionCount),
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        MoreMenuListRow(
+                            label = stringResource(R.string.play_playback),
+                            icon = Icons.Rounded.PlayArrow,
                             onClick = {
                                 showPlaylistOptionsSheet = false
-                                showAddSongsSheet = true
-                            }
-                        )
-                        PlaylistActionItem(
-                            icon = rememberVectorPainter(Icons.Filled.RemoveCircleOutline),
-                            label = removeSongsCd,
-                            shape = getSegmentedItemShape(playbackCount + 1, optionCount),
-                            selected = isRemoveModeEnabled,
-                            onClick = {
-                                showPlaylistOptionsSheet = false
-                                isRemoveModeEnabled = !isRemoveModeEnabled
-                            }
-                        )
-                        PlaylistActionItem(
-                            icon = painterResource(R.drawable.drag_order_icon),
-                            label = reorderSongsCd,
-                            shape = getSegmentedItemShape(playbackCount + 2, optionCount),
-                            onClick = {
-                                showPlaylistOptionsSheet = false
-                                // Reorder never multi-selects: clear any selection
-                                // before the drag handles appear.
-                                if (!isReorderModeEnabled) {
-                                    multiSelectionState.clearSelection()
+                                if (localReorderableSongs.isNotEmpty()) {
+                                    playerViewModel.playSongs(
+                                        localReorderableSongs,
+                                        localReorderableSongs.first(),
+                                        queueName = currentPlaylist?.name ?: fallbackPlaylistName,
+                                        playbackSource = currentPlaylist?.let { PlaybackSource.Playlist(it.id, it.name) }
+                                    )
                                 }
-                                isReorderModeEnabled = !isReorderModeEnabled
                             }
                         )
-                    }
-                    PlaylistActionItem(
-                        icon = painterResource(R.drawable.rounded_edit_24),
-                        label = editPlaylistLabel,
-                        shape = getSegmentedItemShape(playbackCount + editableCount, optionCount),
-                        onClick = {
-                            showPlaylistOptionsSheet = false
-                            showEditPlaylistDialog = true
-                        }
-                    )
-                    PlaylistActionItem(
-                        icon = painterResource(R.drawable.rounded_delete_24),
-                        label = deletePlaylistLabel,
-                        shape = getSegmentedItemShape(playbackCount + editableCount + 1, optionCount),
-                        onClick = {
-                            showPlaylistOptionsSheet = false
-                            showDeleteConfirmation = true
-                        }
-                    )
-                    PlaylistActionItem(
-                        icon = painterResource(R.drawable.outline_graph_1_24),
-                        label = setDefaultTransitionLabel,
-                        shape = getSegmentedItemShape(playbackCount + editableCount + 2, optionCount),
-                        onClick = {
-                            showPlaylistOptionsSheet = false
-                            navController.navigateSafely(Screen.EditTransition.createRoute(playlistId))
-                        }
-                    )
-                    if (cloudSongsInPlaylist.isNotEmpty()) {
-                        PlaylistActionItem(
-                            icon = rememberVectorPainter(Icons.Rounded.CloudDownload),
-                            label = downloadPlaylistLabel,
-                        shape = getSegmentedItemShape(playbackCount + editableCount + 3, optionCount),
+                        MoreMenuListRow(
+                            label = stringResource(R.string.shortcut_shuffle_short),
+                            icon = Icons.Rounded.Shuffle,
                             onClick = {
                                 showPlaylistOptionsSheet = false
-                                cloudDownloadsViewModel.downloadSelected(cloudSongsInPlaylist)
-                                Toast.makeText(
-                                    context,
-                                    context.resources.getQuantityString(
-                                        R.plurals.cloud_download_selected_started,
-                                        cloudSongsInPlaylist.size,
-                                        cloudSongsInPlaylist.size,
-                                    ),
-                                    Toast.LENGTH_SHORT,
-                                ).show()
-                            },
+                                if (localReorderableSongs.isNotEmpty()) {
+                                    playerViewModel.playSongsShuffled(
+                                        localReorderableSongs,
+                                        currentPlaylist?.name ?: fallbackPlaylistName,
+                                        startAtZero = true,
+                                        playbackSource = currentPlaylist?.let { PlaybackSource.Playlist(it.id, it.name) }
+                                    )
+                                }
+                            }
                         )
-                    }
-                    PlaylistActionItem(
-                        icon = painterResource(R.drawable.rounded_attach_file_24),
-                        label = exportPlaylistLabel,
-                        shape = getSegmentedItemShape(optionCount - 1, optionCount),
-                        onClick = {
-                            showPlaylistOptionsSheet = false
-                            val sanitizedName = PlaylistViewModel.sanitizeFileName(
-                                currentPlaylist?.name ?: fallbackPlaylistName
+                        MoreMenuListRow(
+                            label = stringResource(R.string.detail_hero_play_next),
+                            icon = Icons.Rounded.SkipNext,
+                            onClick = {
+                                showPlaylistOptionsSheet = false
+                                if (localReorderableSongs.isNotEmpty()) {
+                                    playerViewModel.addSelectedAsNext(localReorderableSongs)
+                                    playerViewModel.sendToast(toastPlayingNext)
+                                }
+                            }
+                        )
+                        MoreMenuListRow(
+                            label = stringResource(R.string.action_add_to_queue),
+                            icon = Icons.AutoMirrored.Rounded.QueueMusic,
+                            onClick = {
+                                showPlaylistOptionsSheet = false
+                                if (localReorderableSongs.isNotEmpty()) {
+                                    playerViewModel.addSelectedToQueue(localReorderableSongs)
+                                    playerViewModel.sendToast(toastAddedToQueue)
+                                }
+                            }
+                        )
+                        MoreMenuListRow(
+                            label = stringResource(R.string.cd_add_to_playlist),
+                            icon = Icons.AutoMirrored.Rounded.PlaylistAdd,
+                            onClick = {
+                                showPlaylistOptionsSheet = false
+                                showAddAllToPlaylistSheet = true
+                            }
+                        )
+                        if (isEditablePlaylist) {
+                            MoreMenuListRow(
+                                label = addSongsCd,
+                                icon = Icons.Rounded.Add,
+                                onClick = {
+                                    showPlaylistOptionsSheet = false
+                                    showAddSongsSheet = true
+                                }
                             )
-                            m3uExportLauncher.launch("$sanitizedName.m3u")
+                            MoreMenuListRow(
+                                label = removeSongsCd,
+                                icon = if (isRemoveModeEnabled) Icons.Rounded.Check else Icons.Filled.RemoveCircleOutline,
+                                onClick = {
+                                    showPlaylistOptionsSheet = false
+                                    isRemoveModeEnabled = !isRemoveModeEnabled
+                                }
+                            )
+                            MoreMenuListRow(
+                                label = reorderSongsCd,
+                                painter = painterResource(R.drawable.drag_order_icon),
+                                onClick = {
+                                    showPlaylistOptionsSheet = false
+                                    if (!isReorderModeEnabled) {
+                                        multiSelectionState.clearSelection()
+                                    }
+                                    isReorderModeEnabled = !isReorderModeEnabled
+                                }
+                            )
                         }
-                    )
+                        MoreMenuListRow(
+                            label = editPlaylistLabel,
+                            painter = painterResource(R.drawable.rounded_edit_24),
+                            onClick = {
+                                showPlaylistOptionsSheet = false
+                                showEditPlaylistDialog = true
+                            }
+                        )
+                        MoreMenuListRow(
+                            label = setDefaultTransitionLabel,
+                            painter = painterResource(R.drawable.outline_graph_1_24),
+                            onClick = {
+                                showPlaylistOptionsSheet = false
+                                navController.navigateSafely(Screen.EditTransition.createRoute(playlistId))
+                            }
+                        )
+                        if (cloudSongsInPlaylist.isNotEmpty()) {
+                            MoreMenuListRow(
+                                label = downloadPlaylistLabel,
+                                icon = Icons.Rounded.CloudDownload,
+                                onClick = {
+                                    showPlaylistOptionsSheet = false
+                                    cloudDownloadsViewModel.downloadSelected(cloudSongsInPlaylist)
+                                    Toast.makeText(
+                                        context,
+                                        context.resources.getQuantityString(
+                                            R.plurals.cloud_download_selected_started,
+                                            cloudSongsInPlaylist.size,
+                                            cloudSongsInPlaylist.size,
+                                        ),
+                                        Toast.LENGTH_SHORT,
+                                    ).show()
+                                }
+                            )
+                        }
+                        MoreMenuListRow(
+                            label = exportPlaylistLabel,
+                            painter = painterResource(R.drawable.rounded_attach_file_24),
+                            onClick = {
+                                showPlaylistOptionsSheet = false
+                                val sanitizedName = PlaylistViewModel.sanitizeFileName(
+                                    currentPlaylist?.name ?: fallbackPlaylistName
+                                )
+                                m3uExportLauncher.launch("$sanitizedName.m3u")
+                            }
+                        )
+                        MoreMenuListRow(
+                            label = deletePlaylistLabel,
+                            painter = painterResource(R.drawable.rounded_delete_24),
+                            destructive = true,
+                            onClick = {
+                                showPlaylistOptionsSheet = false
+                                showDeleteConfirmation = true
+                            }
+                        )
                     }
                 }
             }

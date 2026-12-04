@@ -349,10 +349,7 @@ private fun CreatePlaylistContent(
                                 }
                                 else -> stringResource(R.string.presentation_batch_f_add_songs)
                             },
-                            style = MaterialTheme.typography.titleMedium.copy(
-                                fontSize = 24.sp,
-                                textGeometricTransform = TextGeometricTransform(scaleX = 1.2f),
-                            ),
+                            style = MaterialTheme.typography.titleLarge,
                             fontFamily = RoundedSans,
                             fontWeight = FontWeight.Bold
                         )
@@ -362,7 +359,7 @@ private fun CreatePlaylistContent(
                     FilledIconButton(
                         modifier = Modifier.padding(start = 6.dp),
                         colors = IconButtonDefaults.iconButtonColors(
-                            containerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
+                            containerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
                             contentColor = MaterialTheme.colorScheme.onSurface
                         ),
                         onClick = {
@@ -384,7 +381,7 @@ private fun CreatePlaylistContent(
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.surfaceContainer
+                    containerColor = MaterialTheme.colorScheme.background
                 )
             )
         },
@@ -727,10 +724,7 @@ fun EditPlaylistContent(
                 title = {
                     Text(
                         stringResource(R.string.presentation_batch_f_edit_playlist),
-                        style = MaterialTheme.typography.titleMedium.copy(
-                            fontSize = 24.sp,
-                            textGeometricTransform = TextGeometricTransform(scaleX = 1.2f),
-                        ),
+                        style = MaterialTheme.typography.titleLarge,
                         fontFamily = RoundedSans,
                         fontWeight = FontWeight.Bold
                     )
@@ -739,7 +733,7 @@ fun EditPlaylistContent(
                     FilledIconButton(
                         modifier = Modifier.padding(start = 6.dp),
                         colors = IconButtonDefaults.iconButtonColors(
-                            containerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
+                            containerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
                             contentColor = MaterialTheme.colorScheme.onSurface
                         ),
                         onClick = {
@@ -753,7 +747,7 @@ fun EditPlaylistContent(
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.surfaceContainer
+                    containerColor = MaterialTheme.colorScheme.background
                 )
             )
         },

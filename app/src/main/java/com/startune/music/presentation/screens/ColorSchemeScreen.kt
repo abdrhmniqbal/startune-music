@@ -1,5 +1,9 @@
 package com.startune.music.presentation.screens
 
+import com.startune.music.presentation.components.CollapsibleTopBarScaffold
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -191,15 +195,20 @@ fun ColorSchemeScreen(
             title = { Text(stringResource(R.string.color_scheme_delete_title)) },
             text = { Text(stringResource(R.string.color_scheme_delete_message, scheme.name)) },
             confirmButton = {
-                TextButton(onClick = {
-                    viewModel.deleteCustomScheme(scheme.id)
-                    deleteScheme = null
-                    Toast.makeText(
-                        context,
-                        context.getString(R.string.color_scheme_deleted),
-                        Toast.LENGTH_SHORT
-                    ).show()
-                }) {
+                TextButton(
+                    onClick = {
+                        viewModel.deleteCustomScheme(scheme.id)
+                        deleteScheme = null
+                        Toast.makeText(
+                            context,
+                            context.getString(R.string.color_scheme_deleted),
+                            Toast.LENGTH_SHORT
+                        ).show()
+                    },
+                    colors = ButtonDefaults.textButtonColors(
+                        contentColor = MaterialTheme.colorScheme.error
+                    )
+                ) {
                     Text(stringResource(R.string.action_delete))
                 }
             },
@@ -262,62 +271,38 @@ internal fun ColorSchemePickerContent(
 
     val lazyListState = rememberLazyListState()
 
-    Scaffold(
-        containerColor = MaterialTheme.colorScheme.background,
-        topBar = {
-            TopAppBar(
-                title = {
-                    Text(
-                        text = stringResource(R.string.setcat_color_scheme_title),
-                        fontFamily = RoundedSans,
-                        fontWeight = FontWeight.Bold
-                    )
-                },
-                navigationIcon = {
-                    FilledTonalIconButton(
-                        onClick = onBack,
-                        modifier = Modifier.padding(start = 6.dp),
-                        colors = IconButtonDefaults.filledTonalIconButtonColors(
-                            containerColor = MaterialTheme.colorScheme.surfaceContainerHighest
-                        )
-                    ) {
-                        Icon(
-                            Icons.AutoMirrored.Rounded.ArrowBack,
-                            contentDescription = stringResource(R.string.auth_cd_back)
-                        )
-                    }
-                },
-                actions = {
-                    FilledTonalIconButton(
-                        onClick = onSortClick,
-                        colors = IconButtonDefaults.filledTonalIconButtonColors(
-                            containerColor = MaterialTheme.colorScheme.surfaceContainerHighest
-                        )
-                    ) {
-                        Icon(
-                            Icons.AutoMirrored.Rounded.Sort,
-                            contentDescription = stringResource(R.string.cd_sort_options)
-                        )
-                    }
-                    FilledTonalIconButton(
-                        onClick = onImportClick,
-                        modifier = Modifier.padding(end = 6.dp),
-                        colors = IconButtonDefaults.filledTonalIconButtonColors(
-                            containerColor = MaterialTheme.colorScheme.surfaceContainerHighest
-                        )
-                    ) {
-                        Icon(
-                            Icons.Rounded.FileOpen,
-                            contentDescription = stringResource(R.string.color_scheme_import)
-                        )
-                    }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.background
+    CollapsibleTopBarScaffold(
+        title = stringResource(R.string.setcat_color_scheme_title),
+        lazyListState = lazyListState,
+        onBackClick = onBack,
+        actions = {
+            FilledTonalIconButton(
+                onClick = onSortClick,
+                colors = IconButtonDefaults.filledTonalIconButtonColors(
+                    containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+                    contentColor = MaterialTheme.colorScheme.onSurface
                 )
-            )
+            ) {
+                Icon(
+                    Icons.AutoMirrored.Rounded.Sort,
+                    contentDescription = stringResource(R.string.cd_sort_options)
+                )
+            }
+            FilledTonalIconButton(
+                onClick = onImportClick,
+                modifier = Modifier.padding(end = 12.dp),
+                colors = IconButtonDefaults.filledTonalIconButtonColors(
+                    containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+                    contentColor = MaterialTheme.colorScheme.onSurface
+                )
+            ) {
+                Icon(
+                    Icons.Rounded.FileOpen,
+                    contentDescription = stringResource(R.string.color_scheme_import)
+                )
+            }
         }
-    ) { scaffoldPadding ->
+    ) { topPadding ->
         Box(modifier = Modifier.fillMaxSize()) {
             LazyColumn(
                 state = lazyListState,
@@ -326,9 +311,9 @@ internal fun ColorSchemePickerContent(
                     .background(MaterialTheme.colorScheme.background),
                 contentPadding = PaddingValues(
                     start = 16.dp,
-                    top = scaffoldPadding.calculateTopPadding() + 8.dp,
+                    top = topPadding + 8.dp,
                     end = 16.dp,
-                    bottom = scaffoldPadding.calculateBottomPadding() + MiniPlayerHeight + ListExtraBottomGap
+                    bottom = MiniPlayerHeight + ListExtraBottomGap
                 ),
                 verticalArrangement = Arrangement.spacedBy(14.dp)
             ) {
@@ -428,8 +413,8 @@ internal fun ColorSchemePickerContent(
                 modifier = Modifier
                     .align(Alignment.CenterEnd)
                     .padding(
-                        top = scaffoldPadding.calculateTopPadding() + 12.dp,
-                        bottom = scaffoldPadding.calculateBottomPadding() + MiniPlayerHeight + 24.dp,
+                        top = topPadding + 12.dp,
+                        bottom = MiniPlayerHeight + 24.dp,
                         end = 10.dp
                     )
             )
@@ -778,6 +763,8 @@ private fun ColorSchemeRowOptionsSheet(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
+                .navigationBarsPadding()
                 .padding(horizontal = 20.dp)
                 .padding(bottom = 24.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
@@ -851,6 +838,8 @@ private fun ColorSchemeSortSheet(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
+                .navigationBarsPadding()
                 .padding(bottom = 24.dp)
         ) {
             Text(

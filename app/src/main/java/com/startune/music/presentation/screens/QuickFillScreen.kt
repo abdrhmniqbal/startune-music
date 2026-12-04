@@ -103,8 +103,7 @@ fun QuickFillContent(
                             else stringResource(R.string.presentation_batch_b_quick_fill_choose_genre),
                             style = MaterialTheme.typography.titleLarge.copy(
                                 fontWeight = FontWeight.Bold,
-                                fontFamily = RoundedSans,
-                                textGeometricTransform = TextGeometricTransform(scaleX = 1.1f)
+                                fontFamily = RoundedSans
                             )
                         )
                     }
@@ -124,7 +123,7 @@ fun QuickFillContent(
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.surface
+                    containerColor = MaterialTheme.colorScheme.background
                 )
             )
 

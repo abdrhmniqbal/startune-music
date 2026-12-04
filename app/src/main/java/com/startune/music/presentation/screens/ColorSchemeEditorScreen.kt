@@ -1051,7 +1051,7 @@ private fun ColorPickerDialog(
                         modifier = Modifier
                             .size(56.dp)
                             .clip(CircleShape)
-                            .background(if (valid) hexToColor(normalized) else MaterialTheme.colorScheme.surfaceVariant)
+                            .background(if (valid) hexToColor(normalized) else MaterialTheme.colorScheme.surfaceContainerHigh)
                             .border(
                                 width = 1.dp,
                                 color = MaterialTheme.colorScheme.outlineVariant,

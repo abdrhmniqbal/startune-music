@@ -630,7 +630,7 @@ private fun SongPickerRow(
             modifier = Modifier
                 .size(36.dp)
                 .background(
-                    MaterialTheme.colorScheme.surfaceVariant,
+                    MaterialTheme.colorScheme.surfaceContainerHigh,
                     CircleShape
                 )
         ) {
@@ -675,7 +675,7 @@ private fun SongPickerPlaceholderRow() {
             modifier = Modifier
                 .size(24.dp)
                 .background(
-                    color = MaterialTheme.colorScheme.surfaceVariant,
+                    color = MaterialTheme.colorScheme.surfaceContainerHigh,
                     shape = CircleShape
                 )
         )
@@ -684,7 +684,7 @@ private fun SongPickerPlaceholderRow() {
             modifier = Modifier
                 .size(36.dp)
                 .background(
-                    MaterialTheme.colorScheme.surfaceVariant,
+                    MaterialTheme.colorScheme.surfaceContainerHigh,
                     CircleShape
                 )
         )
@@ -695,7 +695,7 @@ private fun SongPickerPlaceholderRow() {
                     .width(132.dp)
                     .height(14.dp)
                     .background(
-                        color = MaterialTheme.colorScheme.surfaceVariant,
+                        color = MaterialTheme.colorScheme.surfaceContainerHigh,
                         shape = CircleShape
                     )
             )
@@ -704,7 +704,7 @@ private fun SongPickerPlaceholderRow() {
                     .width(96.dp)
                     .height(12.dp)
                     .background(
-                        color = MaterialTheme.colorScheme.surfaceVariant,
+                        color = MaterialTheme.colorScheme.surfaceContainerHigh,
                         shape = CircleShape
                     )
             )

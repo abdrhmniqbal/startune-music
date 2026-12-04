@@ -1,5 +1,13 @@
 ﻿package com.startune.music.presentation.screens
 
+import com.startune.music.presentation.components.CollapsibleTopBarScaffold
+import androidx.compose.foundation.layout.PaddingValues
+import com.startune.music.presentation.components.MiniPlayerHeight
+import com.startune.music.ui.theme.RoundedSans
+import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.FilledTonalIconButton
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -11,12 +19,10 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.ContainedLoadingIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -50,27 +56,20 @@ fun DuplicateSongsScreen(
     val duplicatesQueueName = stringResource(R.string.duplicates_title)
     val lazyListState = rememberLazyListState()
 
-    Scaffold(
-        topBar = {
-            TopAppBar(
-                title = { Text(stringResource(R.string.duplicates_title)) },
-                navigationIcon = {
-                    IconButton(onClick = { navController.navigateUp() }) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.auth_cd_back))
-                    }
-                }
-            )
-        }
-    ) { padding ->
+    CollapsibleTopBarScaffold(
+        title = stringResource(R.string.duplicates_title),
+        lazyListState = lazyListState,
+        onBackClick = { navController.navigateUp() }
+    ) { topPadding ->
         when {
             uiState.isLoading -> {
-                Box(Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.Center) {
+                Box(Modifier.fillMaxSize().padding(top = topPadding), contentAlignment = Alignment.Center) {
                     ContainedLoadingIndicator()
                 }
             }
 
             uiState.groups.isEmpty() -> {
-                Box(Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.Center) {
+                Box(Modifier.fillMaxSize().padding(top = topPadding), contentAlignment = Alignment.Center) {
                     ExpressiveEmptyState(
                         iconRes = R.drawable.rounded_music_off_24,
                         titleRes = R.string.duplicates_none,
@@ -80,45 +79,46 @@ fun DuplicateSongsScreen(
             }
 
             else -> {
-                Box(modifier = Modifier.fillMaxSize()) {
-                    LazyColumn(
-                        state = lazyListState,
-                        modifier = Modifier.fillMaxSize(),
-                        contentPadding = padding,
-                        verticalArrangement = Arrangement.spacedBy(4.dp)
-                    ) {
-                        item {
-                            Text(
-                                text = stringResource(
-                                    R.string.duplicates_summary,
-                                    uiState.groups.size,
-                                    uiState.totalDuplicates
-                                ),
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
-                            )
-                        }
-                        items(uiState.groups, key = { it.title + "|" + it.artist + "|" + it.songs.first().id }) { group ->
-                            DuplicateGroupCard(
-                                group = group,
-                                onSongClick = { song ->
-                                    playerViewModel.playSongs(group.songs, song, queueName = duplicatesQueueName)
-                                }
-                            )
-                        }
+                LazyColumn(
+                    state = lazyListState,
+                    modifier = Modifier.fillMaxSize(),
+                    contentPadding = PaddingValues(
+                        top = topPadding,
+                        bottom = MiniPlayerHeight + ListExtraBottomGap
+                    ),
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    item {
+                        Text(
+                            text = stringResource(
+                                R.string.duplicates_summary,
+                                uiState.groups.size,
+                                uiState.totalDuplicates
+                            ),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
+                        )
                     }
-                    ExpressiveScrollBar(
-                        listState = lazyListState,
-                        modifier = Modifier
-                            .align(Alignment.CenterEnd)
-                            .padding(
-                                top = padding.calculateTopPadding() + 12.dp,
-                                bottom = padding.calculateBottomPadding() + 16.dp,
-                                end = 14.dp
-                            )
-                    )
+                    items(uiState.groups, key = { it.title + "|" + it.artist + "|" + it.songs.first().id }) { group ->
+                        DuplicateGroupCard(
+                            group = group,
+                            onSongClick = { song ->
+                                playerViewModel.playSongs(group.songs, song, queueName = duplicatesQueueName)
+                            }
+                        )
+                    }
                 }
+                ExpressiveScrollBar(
+                    listState = lazyListState,
+                    modifier = Modifier
+                        .align(Alignment.CenterEnd)
+                        .padding(
+                            top = topPadding + 12.dp,
+                            bottom = MiniPlayerHeight + 16.dp,
+                            end = 14.dp
+                        )
+                )
             }
         }
     }

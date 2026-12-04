@@ -1,5 +1,7 @@
 ﻿package com.startune.music.presentation.screens
 
+import androidx.compose.material3.ButtonDefaults
+import com.startune.music.presentation.components.MoreMenuListRow
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.rememberScrollState
@@ -735,117 +737,123 @@ fun MixDetailScreen(
                         .fillMaxWidth()
                         .verticalScroll(rememberScrollState())
                         .navigationBarsPadding()
-                        .padding(vertical = 12.dp)
+                        .padding(horizontal = 20.dp)
+                        .padding(bottom = 24.dp),
+                    verticalArrangement = Arrangement.spacedBy(16.dp)
                 ) {
                     Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 24.dp, vertical = 8.dp),
+                        modifier = Modifier.fillMaxWidth(),
                         verticalArrangement = Arrangement.spacedBy(2.dp)
                     ) {
                         Text(
                             text = stringResource(R.string.presentation_batch_b_mix_options_title),
+                            fontFamily = RoundedSans,
                             style = MaterialTheme.typography.titleLarge,
+                            fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.onSurface
                         )
                         Text(
                             text = mixTitle,
                             style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                         )
                     }
-                    MixOptionsItem(
-                        icon = rememberVectorPainter(Icons.Rounded.PlayArrow),
-                        label = stringResource(R.string.play_playback),
-                        onClick = {
-                            showMixOptionsSheet = false
-                            if (mixSongs.isNotEmpty()) {
-                                playerViewModel.playSongs(mixSongs, mixSongs.first(), queueName = mixTitle, playbackSource = PlaybackSource.Mix(mixId, mixTitle))
-                            }
-                        }
-                    )
-                    MixOptionsItem(
-                        icon = rememberVectorPainter(Icons.Rounded.Shuffle),
-                        label = stringResource(R.string.shortcut_shuffle_short),
-                        onClick = {
-                            showMixOptionsSheet = false
-                            if (mixSongs.isNotEmpty()) {
-                                playerViewModel.playSongsShuffled(mixSongs, mixTitle, startAtZero = true, playbackSource = PlaybackSource.Mix(mixId, mixTitle))
-                            }
-                        }
-                    )
-                    MixOptionsItem(
-                        icon = rememberVectorPainter(Icons.Rounded.SkipNext),
-                        label = stringResource(R.string.detail_hero_play_next),
-                        onClick = {
-                            showMixOptionsSheet = false
-                            if (mixSongs.isNotEmpty()) {
-                                playerViewModel.addSelectedAsNext(mixSongs)
-                                playerViewModel.sendToast(toastPlayingNext)
-                            }
-                        }
-                    )
-                    MixOptionsItem(
-                        icon = rememberVectorPainter(Icons.AutoMirrored.Rounded.QueueMusic),
-                        label = stringResource(R.string.action_add_to_queue),
-                        onClick = {
-                            showMixOptionsSheet = false
-                            if (mixSongs.isNotEmpty()) {
-                                playerViewModel.addSelectedToQueue(mixSongs)
-                                playerViewModel.sendToast(toastAddedToQueue)
-                            }
-                        }
-                    )
-                    MixOptionsItem(
-                        icon = rememberVectorPainter(Icons.AutoMirrored.Rounded.PlaylistAdd),
-                        label = stringResource(R.string.cd_add_to_playlist),
-                        onClick = {
-                            showMixOptionsSheet = false
-                            showAddAllToPlaylistSheet = true
-                        }
-                    )
-                    MixOptionsItem(
-                        icon = painterResource(R.drawable.rounded_edit_24),
-                        label = stringResource(R.string.mix_edit_title),
-                        onClick = {
-                            showMixOptionsSheet = false
-                            showEditMixForm = true
-                        }
-                    )
-                    MixOptionsItem(
-                        icon = rememberVectorPainter(Icons.Filled.RemoveCircleOutline),
-                        label = stringResource(R.string.presentation_batch_b_remove_songs),
-                        selected = isRemoveModeEnabled,
-                        onClick = {
-                            showMixOptionsSheet = false
-                            isRemoveModeEnabled = !isRemoveModeEnabled
-                        }
-                    )
-                    MixOptionsItem(
-                        icon = painterResource(R.drawable.outline_graph_1_24),
-                        label = stringResource(R.string.presentation_batch_b_set_default_transition),
-                        onClick = {
-                            showMixOptionsSheet = false
-                            navController.navigateSafely(Screen.EditTransition.createRoute(mixId))
-                        }
-                    )
-                    MixOptionsItem(
-                        icon = rememberVectorPainter(Icons.Filled.LibraryAdd),
-                        label = stringResource(R.string.presentation_batch_e_action_save_as_playlist),
-                        onClick = {
-                            showMixOptionsSheet = false
-                            showSaveAsPlaylistSheet = true
-                        }
-                    )
-                    if (isUserMix) {
-                        MixOptionsItem(
-                            icon = painterResource(R.drawable.rounded_delete_24),
-                            label = stringResource(R.string.mix_delete_title),
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        MoreMenuListRow(
+                            label = stringResource(R.string.play_playback),
+                            icon = Icons.Rounded.PlayArrow,
                             onClick = {
                                 showMixOptionsSheet = false
-                                showDeleteConfirmation = true
+                                if (mixSongs.isNotEmpty()) {
+                                    playerViewModel.playSongs(mixSongs, mixSongs.first(), queueName = mixTitle, playbackSource = PlaybackSource.Mix(mixId, mixTitle))
+                                }
                             }
                         )
+                        MoreMenuListRow(
+                            label = stringResource(R.string.shortcut_shuffle_short),
+                            icon = Icons.Rounded.Shuffle,
+                            onClick = {
+                                showMixOptionsSheet = false
+                                if (mixSongs.isNotEmpty()) {
+                                    playerViewModel.playSongsShuffled(mixSongs, mixTitle, startAtZero = true, playbackSource = PlaybackSource.Mix(mixId, mixTitle))
+                                }
+                            }
+                        )
+                        MoreMenuListRow(
+                            label = stringResource(R.string.detail_hero_play_next),
+                            icon = Icons.Rounded.SkipNext,
+                            onClick = {
+                                showMixOptionsSheet = false
+                                if (mixSongs.isNotEmpty()) {
+                                    playerViewModel.addSelectedAsNext(mixSongs)
+                                    playerViewModel.sendToast(toastPlayingNext)
+                                }
+                            }
+                        )
+                        MoreMenuListRow(
+                            label = stringResource(R.string.action_add_to_queue),
+                            icon = Icons.AutoMirrored.Rounded.QueueMusic,
+                            onClick = {
+                                showMixOptionsSheet = false
+                                if (mixSongs.isNotEmpty()) {
+                                    playerViewModel.addSelectedToQueue(mixSongs)
+                                    playerViewModel.sendToast(toastAddedToQueue)
+                                }
+                            }
+                        )
+                        MoreMenuListRow(
+                            label = stringResource(R.string.cd_add_to_playlist),
+                            icon = Icons.AutoMirrored.Rounded.PlaylistAdd,
+                            onClick = {
+                                showMixOptionsSheet = false
+                                showAddAllToPlaylistSheet = true
+                            }
+                        )
+                        MoreMenuListRow(
+                            label = stringResource(R.string.mix_edit_title),
+                            painter = painterResource(R.drawable.rounded_edit_24),
+                            onClick = {
+                                showMixOptionsSheet = false
+                                showEditMixForm = true
+                            }
+                        )
+                        MoreMenuListRow(
+                            label = stringResource(R.string.presentation_batch_b_remove_songs),
+                            icon = if (isRemoveModeEnabled) Icons.Rounded.Check else Icons.Filled.RemoveCircleOutline,
+                            onClick = {
+                                showMixOptionsSheet = false
+                                isRemoveModeEnabled = !isRemoveModeEnabled
+                            }
+                        )
+                        MoreMenuListRow(
+                            label = stringResource(R.string.presentation_batch_b_set_default_transition),
+                            painter = painterResource(R.drawable.outline_graph_1_24),
+                            onClick = {
+                                showMixOptionsSheet = false
+                                navController.navigateSafely(Screen.EditTransition.createRoute(mixId))
+                            }
+                        )
+                        MoreMenuListRow(
+                            label = stringResource(R.string.presentation_batch_e_action_save_as_playlist),
+                            icon = Icons.Filled.LibraryAdd,
+                            onClick = {
+                                showMixOptionsSheet = false
+                                showSaveAsPlaylistSheet = true
+                            }
+                        )
+                        if (isUserMix) {
+                            MoreMenuListRow(
+                                label = stringResource(R.string.mix_delete_title),
+                                painter = painterResource(R.drawable.rounded_delete_24),
+                                destructive = true,
+                                onClick = {
+                                    showMixOptionsSheet = false
+                                    showDeleteConfirmation = true
+                                }
+                            )
+                        }
                     }
                 }
             }
@@ -932,7 +940,10 @@ fun MixDetailScreen(
                             playlistViewModel.deletePlaylist(mixId)
                             navController.popBackStack()
                             showDeleteConfirmation = false
-                        }
+                        },
+                        colors = ButtonDefaults.textButtonColors(
+                            contentColor = MaterialTheme.colorScheme.error
+                        )
                     ) {
                         Text(stringResource(R.string.action_delete), maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
@@ -963,49 +974,3 @@ fun MixDetailScreen(
     }
 }
 
-@Composable
-private fun MixOptionsItem(
-    icon: androidx.compose.ui.graphics.painter.Painter,
-    label: String,
-    onClick: () -> Unit,
-    selected: Boolean = false
-) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 6.dp)
-            .clip(RoundedCornerShape(18.dp))
-            .background(MaterialTheme.colorScheme.surfaceContainerHigh)
-            .clickable(onClick = onClick)
-            .padding(horizontal = 16.dp, vertical = 14.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Box(
-            modifier = Modifier
-                .size(40.dp)
-                .clip(CircleShape)
-                .background(MaterialTheme.colorScheme.surfaceContainerHighest),
-            contentAlignment = Alignment.Center
-        ) {
-            Icon(
-                painter = icon,
-                contentDescription = label,
-                tint = MaterialTheme.colorScheme.primary
-            )
-        }
-        Spacer(Modifier.width(14.dp))
-        Text(
-            text = label,
-            style = MaterialTheme.typography.titleMedium,
-            color = MaterialTheme.colorScheme.onSurface,
-            modifier = Modifier.weight(1f)
-        )
-        if (selected) {
-            Icon(
-                imageVector = Icons.Rounded.Check,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.primary
-            )
-        }
-    }
-}

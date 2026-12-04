@@ -1,5 +1,6 @@
 package com.startune.music.presentation.components
 
+import androidx.compose.material3.LoadingIndicator
 import android.Manifest
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateContentSize
@@ -70,7 +71,6 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
@@ -1335,12 +1335,9 @@ private fun ActiveDeviceHero(
                         contentAlignment = Alignment.Center
                     ) {
                         if (device.isConnecting) {
-                            CircularProgressIndicator(
-                                modifier = Modifier.size(34.dp),
-                                color = MaterialTheme.colorScheme.onTertiaryContainer,
-                                trackColor = MaterialTheme.colorScheme.onTertiaryContainer.copy(alpha = 0.2f),
-                                strokeWidth = 4.dp,
-                                strokeCap = StrokeCap.Round
+                            LoadingIndicator(
+                                modifier = Modifier.size(32.dp),
+                                color = MaterialTheme.colorScheme.onTertiaryContainer
                             )
                         } else {
                             Icon(
@@ -1524,7 +1521,7 @@ private fun CastDeviceRow(
     val (containerColor, onContainer) = when {
         device.isSelected -> MaterialTheme.colorScheme.primaryContainer to MaterialTheme.colorScheme.onPrimaryContainer
         device.isBluetooth -> MaterialTheme.colorScheme.secondaryContainer to MaterialTheme.colorScheme.onSecondaryContainer
-        else -> MaterialTheme.colorScheme.surfaceVariant to MaterialTheme.colorScheme.onSurface
+        else -> MaterialTheme.colorScheme.surfaceContainerHigh to MaterialTheme.colorScheme.onSurface
     }
 
     val isActiveDevice = device.isSelected && device.connectionState == MediaRouter.RouteInfo.CONNECTION_STATE_CONNECTED

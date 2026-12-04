@@ -63,7 +63,8 @@ fun AlbumMultiSelectionOptionSheet(
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
-        sheetState = sheetState
+        sheetState = sheetState,
+        containerColor = MaterialTheme.colorScheme.surfaceContainerLow
     ) {
         Column(
             modifier = Modifier
@@ -183,7 +184,7 @@ private fun StackedAlbumCovers(
                         .fillMaxSize()
                         .padding(borderWidth)
                         .clip(CircleShape)
-                        .background(MaterialTheme.colorScheme.surfaceVariant)
+                        .background(MaterialTheme.colorScheme.surfaceContainerHigh)
                 ) {
                     SmartImage(
                         model = album.albumArtUriString,

@@ -361,7 +361,7 @@ private fun ResultItemCard(
                     .clip(CircleShape)
                     .background(
                         if (hasSyncedLyrics) MaterialTheme.colorScheme.primaryContainer
-                        else MaterialTheme.colorScheme.surfaceVariant
+                        else MaterialTheme.colorScheme.surfaceContainerHigh
                     ),
                 contentAlignment = Alignment.Center
             ) {

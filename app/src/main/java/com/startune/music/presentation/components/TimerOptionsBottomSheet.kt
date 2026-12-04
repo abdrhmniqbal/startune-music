@@ -365,7 +365,7 @@ fun TimerOptionsBottomSheet(
                             checkedThumbColor = MaterialTheme.colorScheme.tertiary,
                             checkedTrackColor = MaterialTheme.colorScheme.tertiaryContainer,
                             uncheckedThumbColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                            uncheckedTrackColor = MaterialTheme.colorScheme.surfaceVariant
+                            uncheckedTrackColor = MaterialTheme.colorScheme.surfaceContainerHigh
                         ),
                         thumbContent = if (isSwitchEnabled) {
                             {
