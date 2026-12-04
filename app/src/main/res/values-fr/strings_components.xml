@@ -155,4 +155,27 @@
     <string name="song_info_tone_success">« %1$s » défini comme %2$s</string>
     <string name="cast_section_controls">COMMANDES</string>
     <string name="cast_section_devices">APPAREILS</string>
+    <string name="folder_picker_title_include">Inclure les dossiers</string>
+    <string name="folder_picker_title_exclude">Exclure des dossiers</string>
+    <string name="folder_picker_search_placeholder">Dossiers de recherche</string>
+    <string name="folder_picker_audio_only">Audio uniquement</string>
+    <string name="folder_picker_select_current">Sélectionner le dossier actuel</string>
+    <string name="folder_picker_selected_badge">Sélectionné</string>
+    <string name="folder_picker_inherited_badge">Par l\'intermédiaire d\'un parent</string>
+    <string name="folder_picker_scanning">Analyse en cours…</string>
+    <string name="folder_picker_no_audio">Aucun son</string>
+    <string name="folder_picker_one_song">1 titre</string>
+    <string name="folder_picker_many_songs">%1$d titres</string>
+    <string name="folder_picker_overflow_songs">Plus de 99 titres</string>
+    <string name="folder_picker_empty_search">Aucun dossier correspondant</string>
+    <string name="folder_picker_empty_audio_filter">Aucun dossier contenant de l\'audio ici</string>
+    <string name="folder_picker_preparing">Préparation des dossiers…</string>
+    <string name="folder_picker_loading">Chargement des dossiers…</string>
+    <string name="folder_picker_preparing_hint">Cela peut prendre quelques instants, le temps que Startune Music analyse les sous-dossiers disponibles.</string>
+    <string name="folder_picker_footer_empty">Appuyez sur + pour sélectionner des dossiers</string>
+    <string name="folder_picker_footer_included_one">1 dossier inclus</string>
+    <string name="folder_picker_footer_included_many">%1$d dossiers inclus</string>
+    <string name="folder_picker_footer_excluded_one">1 dossier exclu</string>
+    <string name="folder_picker_footer_excluded_many">%1$d dossiers exclus</string>
+    <string name="folder_picker_clear_selection">Effacer</string>
 </resources>
