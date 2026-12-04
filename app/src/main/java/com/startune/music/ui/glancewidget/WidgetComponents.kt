@@ -1,5 +1,15 @@
 ﻿package com.startune.music.ui.glancewidget
 
+import java.util.Locale
+import androidx.glance.text.TextStyle
+import androidx.glance.text.Text
+import androidx.glance.layout.width
+import androidx.glance.layout.height
+import androidx.glance.layout.fillMaxWidth
+import androidx.glance.layout.Spacer
+import androidx.glance.layout.Row
+import androidx.glance.appwidget.LinearProgressIndicator
+import androidx.compose.ui.unit.sp
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
@@ -273,4 +283,78 @@ fun RepeatButton(
         contentDescription = context.getString(R.string.cd_repeat),
         cornerRadius = cornerRadius
     )
+}
+
+@Composable
+fun FavoriteButton(
+    modifier: GlanceModifier,
+    isFavorite: Boolean,
+    backgroundColor: ColorProvider,
+    iconColor: ColorProvider,
+    cornerRadius: Dp = 20.dp,
+    iconSize: Dp = 20.dp
+) {
+    val context = LocalContext.current
+    val params = actionParametersOf(PlayerActions.key to PlayerActions.FAVORITE)
+    WidgetIconButton(
+        modifier = modifier,
+        action = actionRunCallback<PlayerControlActionCallback>(params),
+        backgroundColor = backgroundColor,
+        iconColor = iconColor,
+        imageProvider = ImageProvider(
+            if (isFavorite) R.drawable.round_favorite_24
+            else R.drawable.round_favorite_border_24
+        ),
+        contentDescription = context.getString(
+            if (isFavorite) R.string.cd_remove_from_favorites else R.string.cd_add_to_favorites
+        ),
+        iconSize = iconSize,
+        cornerRadius = cornerRadius
+    )
+}
+
+@Composable
+fun WidgetProgressBar(
+    currentPositionMs: Long,
+    totalDurationMs: Long,
+    activeColor: ColorProvider,
+    trackColor: ColorProvider,
+    textColor: ColorProvider,
+    modifier: GlanceModifier = GlanceModifier
+) {
+    if (totalDurationMs <= 0L) return
+    val progress = (currentPositionMs.toFloat() / totalDurationMs.toFloat()).coerceIn(0f, 1f)
+    Row(
+        modifier = modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(
+            text = formatWidgetDuration(currentPositionMs),
+            style = TextStyle(fontSize = 10.sp, color = textColor),
+            maxLines = 1
+        )
+        Spacer(GlanceModifier.width(8.dp))
+        LinearProgressIndicator(
+            progress = progress,
+            modifier = GlanceModifier
+                .defaultWeight()
+                .height(5.dp)
+                .cornerRadius(4.dp),
+            color = activeColor,
+            backgroundColor = trackColor
+        )
+        Spacer(GlanceModifier.width(8.dp))
+        Text(
+            text = formatWidgetDuration(totalDurationMs),
+            style = TextStyle(fontSize = 10.sp, color = textColor),
+            maxLines = 1
+        )
+    }
+}
+
+internal fun formatWidgetDuration(millis: Long): String {
+    val totalSeconds = (millis / 1000L).coerceAtLeast(0L)
+    val minutes = totalSeconds / 60L
+    val seconds = totalSeconds % 60L
+    return String.format(Locale.getDefault(), "%d:%02d", minutes, seconds)
 }

@@ -1,5 +1,6 @@
 ﻿package com.startune.music.ui.glancewidget
 
+import androidx.media3.common.Player
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
@@ -233,8 +234,13 @@ class StartuneGlanceWidget : GlanceAppWidget() {
                         albumArtBitmapData = albumArtBitmapData,
                         albumArtUri = albumArtUri,
                         isPlaying = isPlaying,
+                        isFavorite = isFavorite,
+                        isShuffleEnabled = playerInfo.isShuffleEnabled,
+                        repeatMode = playerInfo.repeatMode,
+                        currentPositionMs = playerInfo.currentPositionMs,
+                        totalDurationMs = playerInfo.totalDurationMs,
                         backgroundColor = actualBackgroundColor,
-                        bgCornerRadius = 28.dp,
+                        bgCornerRadius = 32.dp,
                         textColor = onBackgroundColor,
                         context = context,
                         queue = playerInfo.queue
@@ -904,22 +910,40 @@ class StartuneGlanceWidget : GlanceAppWidget() {
 
     @Composable
     fun ExtraLargeWidgetLayout(
-        modifier: GlanceModifier, title: String, artist: String, albumArtBitmapData: ByteArray?,
+        modifier: GlanceModifier,
+        title: String,
+        artist: String,
+        albumArtBitmapData: ByteArray?,
         albumArtUri: String?,
-        isPlaying: Boolean, backgroundColor: ColorProvider, bgCornerRadius: Dp,
+        isPlaying: Boolean,
+        isFavorite: Boolean,
+        isShuffleEnabled: Boolean,
+        repeatMode: Int,
+        currentPositionMs: Long,
+        totalDurationMs: Long,
+        backgroundColor: ColorProvider,
+        bgCornerRadius: Dp,
         textColor: ColorProvider,
         context: Context,
         queue: List<QueueItem>
     ) {
-        val playButtonCornerRadius = if (isPlaying) 16.dp else 60.dp
+        val playButtonCornerRadius = if (isPlaying) 16.dp else 22.dp
+        val artistColor = GlanceTheme.colors.onSurfaceVariant
+        val trayColor = GlanceTheme.colors.background
+        val buttonBg = GlanceTheme.colors.surfaceVariant
+        val activeToggleBg = GlanceTheme.colors.secondaryContainer
+        val activeToggleIcon = GlanceTheme.colors.onSecondaryContainer
 
         Box(
             modifier = modifier
                 .background(backgroundColor)
                 .cornerRadius(bgCornerRadius)
-                .padding(16.dp)
+                .padding(14.dp)
         ) {
-            Column(modifier = GlanceModifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
+            Column(
+                modifier = GlanceModifier.fillMaxSize(),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     modifier = GlanceModifier.fillMaxWidth()
@@ -927,130 +951,184 @@ class StartuneGlanceWidget : GlanceAppWidget() {
                     AlbumArtImageGlance(
                         bitmapData = albumArtBitmapData,
                         albumArtUri = albumArtUri,
-                        size = 68.dp,
+                        size = 66.dp,
                         context = context,
-                        cornerRadius = 16.dp
+                        cornerRadius = 18.dp
                     )
-                    Spacer(GlanceModifier.width(16.dp))
+                    Spacer(GlanceModifier.width(12.dp))
                     Column(modifier = GlanceModifier.defaultWeight()) {
                         Text(
                             text = title,
-                            style = TextStyle(fontSize = 20.sp, fontWeight = FontWeight.Bold, color = textColor),
-                            maxLines = 2
+                            style = TextStyle(fontSize = 17.sp, fontWeight = FontWeight.Bold, color = textColor),
+                            maxLines = 1
                         )
+                        Spacer(GlanceModifier.height(2.dp))
                         Text(
                             text = artist,
-                            style = TextStyle(fontSize = 16.sp, color = textColor),
+                            style = TextStyle(fontSize = 13.sp, color = artistColor),
                             maxLines = 1
                         )
                     }
+                    Spacer(GlanceModifier.width(8.dp))
+                    FavoriteButton(
+                        modifier = GlanceModifier.size(40.dp),
+                        isFavorite = isFavorite,
+                        backgroundColor = if (isFavorite) activeToggleBg else buttonBg,
+                        iconColor = if (isFavorite) activeToggleIcon else artistColor,
+                        cornerRadius = 20.dp
+                    )
                 }
 
-                Spacer(GlanceModifier.height(14.dp))
+                if (totalDurationMs > 0L) {
+                    Spacer(GlanceModifier.height(10.dp))
+                    WidgetProgressBar(
+                        currentPositionMs = currentPositionMs,
+                        totalDurationMs = totalDurationMs,
+                        activeColor = GlanceTheme.colors.primaryContainer,
+                        trackColor = buttonBg,
+                        textColor = artistColor
+                    )
+                }
+
+                Spacer(GlanceModifier.height(10.dp))
 
                 Row(
-                    modifier = GlanceModifier
-                        .defaultWeight()
-                        .fillMaxWidth()
-                        .height(56.dp)
-                    ,
+                    modifier = GlanceModifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    val secondaryColor = GlanceTheme.colors.secondaryContainer
-                    val onSecondaryColor = GlanceTheme.colors.onSecondaryContainer
-                    val primaryContainerColor = GlanceTheme.colors.primaryContainer
-                    val onPrimaryContainerColor = GlanceTheme.colors.onPrimaryContainer
-                    val buttonCornerRadius = 60.dp
-
-                    PreviousButtonGlance(
-                        modifier = GlanceModifier
-                            .defaultWeight()
-                            .fillMaxHeight(),
-                        iconColor = onSecondaryColor,
-                        backgroundColor = secondaryColor,
-                        iconSize = 28.dp,
-                        cornerRadius = buttonCornerRadius
+                    ShuffleButton(
+                        modifier = GlanceModifier.size(44.dp),
+                        backgroundColor = if (isShuffleEnabled) activeToggleBg else buttonBg,
+                        iconColor = if (isShuffleEnabled) activeToggleIcon else artistColor,
+                        cornerRadius = 22.dp
                     )
-                    Spacer(GlanceModifier.width(10.dp))
+                    Spacer(GlanceModifier.width(6.dp))
+                    PreviousButtonGlance(
+                        modifier = GlanceModifier.defaultWeight().height(44.dp),
+                        iconColor = textColor,
+                        backgroundColor = buttonBg,
+                        iconSize = 20.dp,
+                        cornerRadius = 22.dp
+                    )
+                    Spacer(GlanceModifier.width(6.dp))
                     PlayPauseButtonGlance(
-                        modifier = GlanceModifier
-                            .defaultWeight()
-                            .fillMaxHeight(),
+                        modifier = GlanceModifier.width(72.dp).height(44.dp),
                         isPlaying = isPlaying,
-                        iconColor = onPrimaryContainerColor,
-                        backgroundColor = primaryContainerColor,
-                        iconSize = 30.dp,
+                        iconColor = GlanceTheme.colors.onPrimaryContainer,
+                        backgroundColor = GlanceTheme.colors.primaryContainer,
+                        iconSize = 24.dp,
                         cornerRadius = playButtonCornerRadius
                     )
-                    Spacer(GlanceModifier.width(10.dp))
+                    Spacer(GlanceModifier.width(6.dp))
                     NextButtonGlance(
-                        modifier = GlanceModifier
-                            .defaultWeight()
-                            .fillMaxHeight(),
-                        iconColor = onSecondaryColor,
-                        backgroundColor = secondaryColor,
-                        iconSize = 28.dp,
-                        cornerRadius = buttonCornerRadius
+                        modifier = GlanceModifier.defaultWeight().height(44.dp),
+                        iconColor = textColor,
+                        backgroundColor = buttonBg,
+                        iconSize = 20.dp,
+                        cornerRadius = 22.dp
                     )
-                }
-
-                Spacer(GlanceModifier.defaultWeight())
-
-                Box(
-                    modifier = GlanceModifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 30.dp)
-                        .background(textColor.getColor(context).copy(alpha = 0.15f))
-                        .height(2.dp)
-                        .cornerRadius(60.dp)
-                ) {
-
+                    Spacer(GlanceModifier.width(6.dp))
+                    val isRepeatActive = repeatMode != Player.REPEAT_MODE_OFF
+                    val repeatIcon = if (repeatMode == Player.REPEAT_MODE_ONE) {
+                        R.drawable.rounded_repeat_one_24
+                    } else {
+                        R.drawable.rounded_repeat_24
+                    }
+                    RepeatButton(
+                        modifier = GlanceModifier.size(44.dp),
+                        iconRes = repeatIcon,
+                        backgroundColor = if (isRepeatActive) activeToggleBg else buttonBg,
+                        iconColor = if (isRepeatActive) activeToggleIcon else artistColor,
+                        cornerRadius = 22.dp
+                    )
                 }
 
                 Spacer(GlanceModifier.height(12.dp))
 
-                Row(
+                // Nested Up Next tray — tap any row directly to play (no play button clutter)
+                Box(
                     modifier = GlanceModifier
                         .fillMaxWidth()
-                        .height(58.dp),
-                    verticalAlignment = Alignment.CenterVertically
+                        .defaultWeight()
+                        .background(trayColor)
+                        .cornerRadius(22.dp)
+                        .padding(12.dp)
                 ) {
-                    val items = queue.take(4)
-                    val itemSize = 58.dp
-                    val cornerRadius = 14.dp
+                    Column(modifier = GlanceModifier.fillMaxSize()) {
+                        Text(
+                            text = context.getString(R.string.widget_up_next).uppercase(context.resources.configuration.locales[0]),
+                            style = TextStyle(
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = GlanceTheme.colors.primary
+                            ),
+                            maxLines = 1
+                        )
+                        Spacer(GlanceModifier.height(8.dp))
 
-                    for (i in 0 until 4) {
-                        Box(
-                            modifier = GlanceModifier.defaultWeight(),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            if (i < items.size) {
-                                val queueItem = items[i]
-                                AlbumArtImageGlance(
-                                    modifier = GlanceModifier.clickable(
-                                        actionRunCallback<PlayerControlActionCallback>(
-                                            actionParametersOf(
-                                                PlayerActions.key to PlayerActions.PLAY_FROM_QUEUE,
-                                                PlayerActions.songIdKey to queueItem.id
-                                            )
-                                        )
-                                    ),
-                                    bitmapData = null,
-                                    albumArtUri = queueItem.albumArtUri,
-                                    size = itemSize,
-                                    context = context,
-                                    cornerRadius = cornerRadius
-                                )
-                            } else {
-                                EndOfQueuePlaceholder(
-                                    size = itemSize,
-                                    cornerRadius = cornerRadius
+                        val upNextItems = queue.take(3)
+                        if (upNextItems.isEmpty()) {
+                            Box(
+                                modifier = GlanceModifier.fillMaxSize(),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text(
+                                    text = context.getString(R.string.widget_tap_to_open),
+                                    style = TextStyle(fontSize = 12.sp, color = artistColor),
+                                    maxLines = 1
                                 )
                             }
-                        }
-
-                        if (i < 3) {
-                            Spacer(GlanceModifier.width(8.dp))
+                        } else {
+                            upNextItems.forEachIndexed { idx, queueItem ->
+                                Row(
+                                    modifier = GlanceModifier
+                                        .fillMaxWidth()
+                                        .cornerRadius(12.dp)
+                                        .clickable(
+                                            actionRunCallback<PlayerControlActionCallback>(
+                                                actionParametersOf(
+                                                    PlayerActions.key to PlayerActions.PLAY_FROM_QUEUE,
+                                                    PlayerActions.songIdKey to queueItem.id
+                                                )
+                                            )
+                                        )
+                                        .padding(vertical = 3.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    AlbumArtImageGlance(
+                                        bitmapData = null,
+                                        albumArtUri = queueItem.albumArtUri,
+                                        size = 38.dp,
+                                        context = context,
+                                        cornerRadius = 11.dp
+                                    )
+                                    Spacer(GlanceModifier.width(10.dp))
+                                    Column(modifier = GlanceModifier.defaultWeight()) {
+                                        Text(
+                                            text = queueItem.title.ifEmpty { context.getString(R.string.app_name) },
+                                            style = TextStyle(
+                                                fontSize = 13.sp,
+                                                fontWeight = FontWeight.Medium,
+                                                color = textColor
+                                            ),
+                                            maxLines = 1
+                                        )
+                                        if (queueItem.artist.isNotEmpty()) {
+                                            Text(
+                                                text = queueItem.artist,
+                                                style = TextStyle(
+                                                    fontSize = 11.sp,
+                                                    color = artistColor
+                                                ),
+                                                maxLines = 1
+                                            )
+                                        }
+                                    }
+                                }
+                                if (idx < upNextItems.lastIndex) {
+                                    Spacer(GlanceModifier.height(4.dp))
+                                }
+                            }
                         }
                     }
                 }

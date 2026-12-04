@@ -1,4 +1,4 @@
-﻿package com.startune.music.ui.glancewidget
+package com.startune.music.ui.glancewidget
 
 import android.content.Context
 import androidx.compose.runtime.Composable
@@ -33,7 +33,6 @@ import androidx.media3.common.Player
 import com.startune.music.MainActivity
 import com.startune.music.R
 import com.startune.music.data.model.PlayerInfo
-import kotlin.text.ifEmpty
 
 class ControlWidget4x2 : GlanceAppWidget() {
 
@@ -54,26 +53,22 @@ class ControlWidget4x2 : GlanceAppWidget() {
         playerInfo: PlayerInfo,
         context: Context
     ) {
-        val title = playerInfo.songTitle.ifEmpty { "Startune Music" }
-        val artist = playerInfo.artistName.ifEmpty { "Tap to open" }
+        val title = playerInfo.songTitle.ifEmpty { context.getString(R.string.app_name) }
+        val artist = playerInfo.artistName.ifEmpty { context.getString(R.string.widget_tap_to_open) }
         val isPlaying = playerInfo.isPlaying
+        val isFavorite = playerInfo.isFavorite
         val isShuffleEnabled = playerInfo.isShuffleEnabled
         val repeatMode = playerInfo.repeatMode
-        val albumArtBitmapData = playerInfo.albumArtBitmapData
-        val albumArtUri = playerInfo.albumArtUri
-
         val colors = playerInfo.getWidgetColors()
 
-        val widgetCornerRadius = 28.dp
-        val albumArtCornerRadius = 16.dp
-        val playButtonCornerRadius = if (isPlaying) 16.dp else 20.dp
-        val controlButtonCornerRadius = 16.dp
+        val playButtonCornerRadius = if (isPlaying) 16.dp else 22.dp
 
         Box(
             modifier = GlanceModifier
+                .fillMaxSize()
                 .background(colors.surface)
-                .cornerRadius(widgetCornerRadius)
-                .padding(16.dp)
+                .cornerRadius(30.dp)
+                .padding(14.dp)
                 .clickable(actionStartActivity<MainActivity>())
         ) {
             Column(
@@ -82,18 +77,18 @@ class ControlWidget4x2 : GlanceAppWidget() {
             ) {
                 Row(
                     modifier = GlanceModifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.Top
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
                     AlbumArtImage(
-                        modifier = GlanceModifier.size(80.dp),
-                        bitmapData = albumArtBitmapData,
-                        albumArtUri = albumArtUri,
-                        size = 80.dp,
+                        modifier = GlanceModifier.size(60.dp),
+                        bitmapData = playerInfo.albumArtBitmapData,
+                        albumArtUri = playerInfo.albumArtUri,
+                        size = 60.dp,
                         context = context,
-                        cornerRadius = albumArtCornerRadius
+                        cornerRadius = 18.dp
                     )
 
-                    Spacer(GlanceModifier.width(8.dp))
+                    Spacer(GlanceModifier.width(12.dp))
 
                     Column(
                         modifier = GlanceModifier.defaultWeight(),
@@ -106,87 +101,98 @@ class ControlWidget4x2 : GlanceAppWidget() {
                                 fontWeight = FontWeight.Bold,
                                 color = colors.onSurface
                             ),
-                            maxLines = 2
+                            maxLines = 1
                         )
                         Spacer(GlanceModifier.height(2.dp))
                         Text(
                             text = artist,
                             style = TextStyle(
-                                fontSize = 14.sp,
+                                fontSize = 13.sp,
                                 color = colors.artist
                             ),
                             maxLines = 1
                         )
                     }
+
+                    Spacer(GlanceModifier.width(8.dp))
+
+                    FavoriteButton(
+                        modifier = GlanceModifier.size(40.dp),
+                        isFavorite = isFavorite,
+                        backgroundColor = if (isFavorite) colors.prevNextBackground else colors.surfaceHigh,
+                        iconColor = if (isFavorite) colors.prevNextIcon else colors.artist,
+                        cornerRadius = 20.dp
+                    )
                 }
 
                 Spacer(GlanceModifier.defaultWeight())
 
+                if (playerInfo.totalDurationMs > 0L) {
+                    WidgetProgressBar(
+                        currentPositionMs = playerInfo.currentPositionMs,
+                        totalDurationMs = playerInfo.totalDurationMs,
+                        activeColor = colors.playPauseBackground,
+                        trackColor = colors.surfaceHighest,
+                        textColor = colors.artist
+                    )
+                    Spacer(GlanceModifier.height(10.dp))
+                }
+
                 Row(
-                    modifier = GlanceModifier
-                        .fillMaxWidth(),
+                    modifier = GlanceModifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
-                    val buttonModifier = GlanceModifier
-                        .defaultWeight()
-                        .height(48.dp)
-
                     ShuffleButton(
-                        modifier = buttonModifier,
-                        backgroundColor = if (isShuffleEnabled) colors.onSurface else colors.prevNextBackground,
-                        iconColor = if (isShuffleEnabled) colors.surface else colors.prevNextIcon,
-                        cornerRadius = controlButtonCornerRadius
+                        modifier = GlanceModifier.size(44.dp),
+                        backgroundColor = if (isShuffleEnabled) colors.prevNextBackground else colors.surfaceHigh,
+                        iconColor = if (isShuffleEnabled) colors.prevNextIcon else colors.artist,
+                        cornerRadius = 22.dp
                     )
 
                     Spacer(GlanceModifier.width(6.dp))
 
                     PreviousButton(
-                        modifier = buttonModifier,
-                        backgroundColor = colors.prevNextBackground,
-                        iconColor = colors.prevNextIcon,
-                        cornerRadius = controlButtonCornerRadius
+                        modifier = GlanceModifier.defaultWeight().height(44.dp),
+                        backgroundColor = colors.surfaceHigh,
+                        iconColor = colors.onSurface,
+                        cornerRadius = 22.dp
                     )
 
                     Spacer(GlanceModifier.width(6.dp))
 
                     PlayPauseButton(
-                        modifier = buttonModifier,
+                        modifier = GlanceModifier.width(72.dp).height(44.dp),
                         isPlaying = isPlaying,
                         backgroundColor = colors.playPauseBackground,
                         iconColor = colors.playPauseIcon,
-                        cornerRadius = playButtonCornerRadius
+                        cornerRadius = playButtonCornerRadius,
+                        iconSize = 24.dp
                     )
 
                     Spacer(GlanceModifier.width(6.dp))
 
                     NextButton(
-                        modifier = buttonModifier,
-                        backgroundColor = colors.prevNextBackground,
-                        iconColor = colors.prevNextIcon,
-                        cornerRadius = controlButtonCornerRadius
+                        modifier = GlanceModifier.defaultWeight().height(44.dp),
+                        backgroundColor = colors.surfaceHigh,
+                        iconColor = colors.onSurface,
+                        cornerRadius = 22.dp
                     )
 
                     Spacer(GlanceModifier.width(6.dp))
 
-                    val buttonColor = when (repeatMode) {
-                        Player.REPEAT_MODE_OFF -> colors.prevNextBackground
-                        else -> colors.onSurface
-                    }
-                    val iconRes = when (repeatMode) {
-                        Player.REPEAT_MODE_ONE -> R.drawable.rounded_repeat_one_24
-                        else -> R.drawable.rounded_repeat_24
-                    }
-                    val iconColor = when (repeatMode) {
-                        Player.REPEAT_MODE_OFF -> colors.prevNextIcon
-                        else -> colors.surface
+                    val isRepeatActive = repeatMode != Player.REPEAT_MODE_OFF
+                    val repeatIcon = if (repeatMode == Player.REPEAT_MODE_ONE) {
+                        R.drawable.rounded_repeat_one_24
+                    } else {
+                        R.drawable.rounded_repeat_24
                     }
                     RepeatButton(
-                        modifier = buttonModifier,
-                        backgroundColor = buttonColor,
-                        iconRes = iconRes,
-                        iconColor = iconColor,
-                        cornerRadius = controlButtonCornerRadius
+                        modifier = GlanceModifier.size(44.dp),
+                        iconRes = repeatIcon,
+                        backgroundColor = if (isRepeatActive) colors.prevNextBackground else colors.surfaceHigh,
+                        iconColor = if (isRepeatActive) colors.prevNextIcon else colors.artist,
+                        cornerRadius = 22.dp
                     )
                 }
             }

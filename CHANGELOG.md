@@ -20,6 +20,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Made action bottom sheets scrollable and balanced the mix card action pills.
 - Fixed asymmetric GenreCard corners snapping to sharp edges at rest.
 - Unified Material 3 Expressive top bars, sheets, loaders, and surface containers.
+- Redesigned Glance widgets with Material 3 Expressive layouts.
 
 ## [2.0.2-beta] - 2026-12-02
 

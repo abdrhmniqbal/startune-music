@@ -1,4 +1,4 @@
-﻿package com.startune.music.ui.glancewidget
+package com.startune.music.ui.glancewidget
 
 import android.graphics.Bitmap
 import android.util.LruCache
@@ -35,6 +35,9 @@ object AlbumArtBitmapCache {
 
 data class WidgetColors(
     val surface: ColorProvider,
+    val surfaceLow: ColorProvider,
+    val surfaceHigh: ColorProvider,
+    val surfaceHighest: ColorProvider,
     val onSurface: ColorProvider,
     val artist: ColorProvider,
     val playPauseBackground: ColorProvider,
@@ -46,12 +49,34 @@ data class WidgetColors(
 @Composable
 fun PlayerInfo.getWidgetColors(): WidgetColors {
     val theme = this.themeColors
-    
+
     return if (theme != null) {
+        fun roleOrFallback(light: Int, dark: Int, fallbackLight: Int, fallbackDark: Int) = ColorProvider(
+            day = Color(light.takeUnless { it == 0 } ?: fallbackLight),
+            night = Color(dark.takeUnless { it == 0 } ?: fallbackDark)
+        )
         WidgetColors(
             surface = ColorProvider(
                 day = Color(theme.lightSurfaceContainer),
                 night = Color(theme.darkSurfaceContainer)
+            ),
+            surfaceLow = roleOrFallback(
+                theme.lightSurfaceContainerLow,
+                theme.darkSurfaceContainerLow,
+                theme.lightSurfaceContainer,
+                theme.darkSurfaceContainer
+            ),
+            surfaceHigh = roleOrFallback(
+                theme.lightSurfaceContainerHigh,
+                theme.darkSurfaceContainerHigh,
+                theme.lightPrevNextBackground,
+                theme.darkPrevNextBackground
+            ),
+            surfaceHighest = roleOrFallback(
+                theme.lightSurfaceContainerHighest,
+                theme.darkSurfaceContainerHighest,
+                theme.lightSurfaceContainerHigh.takeUnless { it == 0 } ?: theme.lightPrevNextBackground,
+                theme.darkSurfaceContainerHigh.takeUnless { it == 0 } ?: theme.darkPrevNextBackground
             ),
             onSurface = ColorProvider(
                 day = Color(theme.lightTitle),
@@ -81,8 +106,11 @@ fun PlayerInfo.getWidgetColors(): WidgetColors {
     } else {
         WidgetColors(
             surface = GlanceTheme.colors.surface,
+            surfaceLow = GlanceTheme.colors.background,
+            surfaceHigh = GlanceTheme.colors.surfaceVariant,
+            surfaceHighest = GlanceTheme.colors.surfaceVariant,
             onSurface = GlanceTheme.colors.onSurface,
-            artist = GlanceTheme.colors.onSurface,
+            artist = GlanceTheme.colors.onSurfaceVariant,
             playPauseBackground = GlanceTheme.colors.primaryContainer,
             playPauseIcon = GlanceTheme.colors.onPrimaryContainer,
             prevNextBackground = GlanceTheme.colors.secondaryContainer,
@@ -91,13 +119,6 @@ fun PlayerInfo.getWidgetColors(): WidgetColors {
     }
 }
 
-/**
- * Glance theme roles for widgets that read [androidx.glance.GlanceTheme] directly.
- * The mapping mirrors [getWidgetColors] so every widget agrees on what the album
- * palette looks like: surface container, title/artist text, the primary play button
- * and the onPrimary skip buttons. Roles the album palette does not carry (error,
- * outline, inverse) borrow the closest of those.
- */
 fun WidgetThemeColors.toGlanceColorProviders(): ColorProviders {
     fun role(light: Int, dark: Int) = ColorProvider(day = Color(light), night = Color(dark))
 
@@ -106,6 +127,10 @@ fun WidgetThemeColors.toGlanceColorProviders(): ColorProviders {
     val variant = role(
         lightSurfaceContainerHigh.takeUnless { it == 0 } ?: lightSurfaceContainer,
         darkSurfaceContainerHigh.takeUnless { it == 0 } ?: darkSurfaceContainer,
+    )
+    val low = role(
+        lightSurfaceContainerLow.takeUnless { it == 0 } ?: lightSurfaceContainer,
+        darkSurfaceContainerLow.takeUnless { it == 0 } ?: darkSurfaceContainer,
     )
     val onVariant = role(lightArtist, darkArtist)
     val playBackground = role(lightPlayPauseBackground, darkPlayPauseBackground)
@@ -132,7 +157,7 @@ fun WidgetThemeColors.toGlanceColorProviders(): ColorProviders {
         errorContainer = error,
         onError = onError,
         onErrorContainer = onError,
-        background = surface,
+        background = low,
         onBackground = onSurface,
         surface = surface,
         onSurface = onSurface,

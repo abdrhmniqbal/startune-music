@@ -1,4 +1,4 @@
-﻿package com.startune.music.ui.glancewidget
+package com.startune.music.ui.glancewidget
 
 import android.content.Context
 import androidx.compose.runtime.Composable
@@ -30,8 +30,8 @@ import androidx.glance.text.FontWeight
 import androidx.glance.text.Text
 import androidx.glance.text.TextStyle
 import com.startune.music.MainActivity
+import com.startune.music.R
 import com.startune.music.data.model.PlayerInfo
-import kotlin.text.ifEmpty
 
 class BarWidget4x1 : GlanceAppWidget() {
 
@@ -52,24 +52,20 @@ class BarWidget4x1 : GlanceAppWidget() {
         playerInfo: PlayerInfo,
         context: Context
     ) {
-        val title = playerInfo.songTitle.ifEmpty { "Startune Music" }
-        val artist = playerInfo.artistName.ifEmpty { "Tap to open" }
+        val title = playerInfo.songTitle.ifEmpty { context.getString(R.string.app_name) }
+        val artist = playerInfo.artistName.ifEmpty { context.getString(R.string.widget_tap_to_open) }
         val isPlaying = playerInfo.isPlaying
-        val albumArtBitmapData = playerInfo.albumArtBitmapData
-        val albumArtUri = playerInfo.albumArtUri
-
         val colors = playerInfo.getWidgetColors()
 
-        val widgetCornerRadius = 28.dp
-        val albumArtCornerRadius = 16.dp
-        val playButtonCornerRadius = if (isPlaying) 16.dp else 20.dp
-        val controlButtonCornerRadius = 16.dp
+        val widgetCornerRadius = 36.dp
+        val playButtonCornerRadius = if (isPlaying) 15.dp else 21.dp
 
         Box(
             modifier = GlanceModifier
+                .fillMaxSize()
                 .background(colors.surface)
                 .cornerRadius(widgetCornerRadius)
-                .padding(16.dp)
+                .padding(horizontal = 11.dp, vertical = 10.dp)
                 .clickable(actionStartActivity<MainActivity>())
         ) {
             Row(
@@ -78,15 +74,15 @@ class BarWidget4x1 : GlanceAppWidget() {
                 horizontalAlignment = Alignment.Horizontal.Start
             ) {
                 AlbumArtImage(
-                    modifier = GlanceModifier.size(44.dp),
-                    bitmapData = albumArtBitmapData,
-                    albumArtUri = albumArtUri,
-                    size = 44.dp,
+                    modifier = GlanceModifier.size(50.dp),
+                    bitmapData = playerInfo.albumArtBitmapData,
+                    albumArtUri = playerInfo.albumArtUri,
+                    size = 50.dp,
                     context = context,
-                    cornerRadius = albumArtCornerRadius
+                    cornerRadius = 25.dp
                 )
 
-                Spacer(GlanceModifier.width(8.dp))
+                Spacer(GlanceModifier.width(10.dp))
 
                 Column(
                     modifier = GlanceModifier
@@ -103,7 +99,7 @@ class BarWidget4x1 : GlanceAppWidget() {
                         ),
                         maxLines = 1
                     )
-                    Spacer(GlanceModifier.height(2.dp))
+                    Spacer(GlanceModifier.height(1.dp))
                     Text(
                         text = artist,
                         style = TextStyle(
@@ -117,29 +113,32 @@ class BarWidget4x1 : GlanceAppWidget() {
                 Spacer(GlanceModifier.width(8.dp))
 
                 PreviousButton(
-                    modifier = GlanceModifier.size(40.dp),
-                    backgroundColor = colors.prevNextBackground,
-                    iconColor = colors.prevNextIcon,
-                    cornerRadius = controlButtonCornerRadius
+                    modifier = GlanceModifier.size(38.dp),
+                    backgroundColor = colors.surfaceHigh,
+                    iconColor = colors.onSurface,
+                    cornerRadius = 19.dp,
+                    iconSize = 19.dp
                 )
 
                 Spacer(GlanceModifier.width(6.dp))
 
                 PlayPauseButton(
-                    modifier = GlanceModifier.size(40.dp),
+                    modifier = GlanceModifier.width(48.dp).height(42.dp),
                     isPlaying = isPlaying,
                     backgroundColor = colors.playPauseBackground,
                     iconColor = colors.playPauseIcon,
-                    cornerRadius = playButtonCornerRadius
+                    cornerRadius = playButtonCornerRadius,
+                    iconSize = 22.dp
                 )
 
                 Spacer(GlanceModifier.width(6.dp))
 
                 NextButton(
-                    modifier = GlanceModifier.size(40.dp),
-                    backgroundColor = colors.prevNextBackground,
-                    iconColor = colors.prevNextIcon,
-                    cornerRadius = controlButtonCornerRadius
+                    modifier = GlanceModifier.size(38.dp),
+                    backgroundColor = colors.surfaceHigh,
+                    iconColor = colors.onSurface,
+                    cornerRadius = 19.dp,
+                    iconSize = 19.dp
                 )
             }
         }
