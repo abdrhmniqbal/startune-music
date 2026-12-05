@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="widget_tap_to_open">Ketuk untuk membuka</string>
+    <string name="widget_up_next">Up next</string>
     <string name="widget_album_art">Sampul album</string>
     <string name="widget_album_art_placeholder">Placeholder sampul album</string>
     <string name="cd_favorite">Favorit</string>
