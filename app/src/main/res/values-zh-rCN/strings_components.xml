@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="widget_tap_to_open">点按打开</string>
+    <string name="widget_up_next">Up next</string>
     <string name="widget_album_art">专辑封面</string>
     <string name="widget_album_art_placeholder">专辑封面占位图</string>
     <string name="cd_favorite">收藏</string>
