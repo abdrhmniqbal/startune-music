@@ -14,4 +14,13 @@
     <string name="updates_action_check_again">Vérifier à nouveau</string>
     <string name="updates_action_install">Télécharger et installer</string>
     <string name="updates_action_release_notes">Notes de version</string>
+    <string name="updates_check_on_startup_title">Vérification au démarrage de l\'application</string>
+    <string name="updates_check_on_startup_subtitle">Vérifier automatiquement la disponibilité de nouvelles versions à l\'ouverture de l\'application</string>
+    <string name="updates_preferences_header">Mettre à jour les préférences</string>
+    <string name="update_action_download">Télécharger</string>
+    <string name="update_action_remind_later">Rappellez-le-moi plus tard</string>
+    <string name="update_action_skip">Ignorer</string>
+    <string name="update_downloading_indeterminate">Téléchargement en cours…</string>
+    <string name="update_version_transition">%1$s → %2$s</string>
+    <string name="update_whats_new">Quoi de neuf ?</string>
 </resources>

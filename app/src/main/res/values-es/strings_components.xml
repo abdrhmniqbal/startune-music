@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="widget_tap_to_open">Toca para abrir</string>
+    <string name="widget_up_next">Up next</string>
     <string name="widget_album_art">Carátula</string>
     <string name="widget_album_art_placeholder">Marcador de carátula</string>
     <string name="cd_favorite">Favorito</string>
@@ -155,4 +156,27 @@
     <string name="song_info_tone_success">Set \"%1$s\" as your %2$s</string>
     <string name="cast_section_controls">CONTROLS</string>
     <string name="cast_section_devices">DEVICES</string>
+    <string name="folder_picker_title_include">Include folders</string>
+    <string name="folder_picker_title_exclude">Exclude folders</string>
+    <string name="folder_picker_search_placeholder">Search folders</string>
+    <string name="folder_picker_audio_only">Audio only</string>
+    <string name="folder_picker_select_current">Select current folder</string>
+    <string name="folder_picker_selected_badge">Selected</string>
+    <string name="folder_picker_inherited_badge">Via parent</string>
+    <string name="folder_picker_scanning">Scanning…</string>
+    <string name="folder_picker_no_audio">No audio</string>
+    <string name="folder_picker_one_song">1 song</string>
+    <string name="folder_picker_many_songs">%1$d songs</string>
+    <string name="folder_picker_overflow_songs">99+ songs</string>
+    <string name="folder_picker_empty_search">No matching folders</string>
+    <string name="folder_picker_empty_audio_filter">No folders with audio here</string>
+    <string name="folder_picker_preparing">Preparing folders…</string>
+    <string name="folder_picker_loading">Loading folders…</string>
+    <string name="folder_picker_preparing_hint">This can take a moment while Startune Music scans available subfolders.</string>
+    <string name="folder_picker_footer_empty">Tap + to select folders</string>
+    <string name="folder_picker_footer_included_one">1 folder included</string>
+    <string name="folder_picker_footer_included_many">%1$d folders included</string>
+    <string name="folder_picker_footer_excluded_one">1 folder excluded</string>
+    <string name="folder_picker_footer_excluded_many">%1$d folders excluded</string>
+    <string name="folder_picker_clear_selection">Clear</string>
 </resources>

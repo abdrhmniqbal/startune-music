@@ -2,7 +2,7 @@
 <resources>
     <string name="dismiss">Fermer</string>
     <string name="all_files_access_title">Autorisation spéciale requise</string>
-    <string name="all_files_access_description">Pour modifier les métadonnées des titres (fichiers .mp3), Startune Music a besoin d\'un accès spécial à tous les fichiers. Cela permet de modifier directement les balises des pistes. Veuillez accorder cette autorisation sur l\'écran suivant pour activer l\'édition des métadonnées.</string>
+    <string name="all_files_access_description">Pour modifier les métadonnées des morceaux (fichiers .mp3), Startune Music a besoin d\'un accès spécial à tous les fichiers. Cela nous permet de modifier directement les balises des morceaux. Veuillez accorder cette autorisation sur l\'écran suivant pour activer la modification des métadonnées.</string>
     <string name="grant_permission_button">Accorder l\'autorisation</string>
     <string name="error">Erreur</string>
     <string name="ok">OK</string>
@@ -14,16 +14,16 @@
     <string name="loading_lyrics">Chargement des paroles…</string>
     <string name="lyrics_provided_by">Paroles fournies par</string>
     <string name="lyrics_not_found">Paroles introuvables</string>
-    <string name="search_lyrics_online_prompt">Voulez-vous rechercher les paroles en ligne ?</string>
-    <string name="lyrics_custom_search_hint">Nous n\'avons pas pu trouver les paroles automatiquement. Vous pouvez modifier le titre ou l\'artiste et essayer une recherche manuelle.</string>
+    <string name="search_lyrics_online_prompt">Souhaitez-vous rechercher des paroles de chansons en ligne ?</string>
+    <string name="lyrics_custom_search_hint">Nous n\'avons pas pu trouver les paroles automatiquement. Vous pouvez modifier le titre ou le nom de l\'artiste et essayer d\'effectuer une recherche manuellement.</string>
     <string name="failed_to_search_for_lyrics">Échec de la recherche des paroles</string>
-    <string name="failed_to_fetch_lyrics_from_remote">Échec de la récupération des paroles à distance</string>
-    <string name="lyrics_fetch_timeout">Délai de connexion dépassé. Veuillez vérifier votre connexion Internet.</string>
+    <string name="failed_to_fetch_lyrics_from_remote">Échec de la récupération des paroles depuis le serveur distant</string>
+    <string name="lyrics_fetch_timeout">Délai d\'attente de connexion dépassé. Veuillez vérifier votre connexion Internet.</string>
     <string name="lyrics_network_error">Erreur réseau. Veuillez vérifier votre connexion Internet.</string>
     <string name="lyrics_server_error">Erreur serveur (code %d). Veuillez réessayer plus tard.</string>
     <string name="found_n_matches_format">%d résultat(s) trouvé(s)</string>
-    <string name="searching_lyrics">Recherche des paroles…</string>
-    <string name="lyrics_already_available">Paroles déjà disponibles. Récupération en ligne ignorée.</string>
+    <string name="searching_lyrics">Recherche de paroles…</string>
+    <string name="lyrics_already_available">Les paroles sont déjà disponibles. La recherche en ligne a été ignorée.</string>
     <string name="lyrics_embedded_already_available">Paroles intégrées déjà trouvées. Récupération en ligne ignorée.</string>
     <string name="local_lrc_already_available">Paroles locales (.lrc) déjà trouvées. Récupération en ligne ignorée.</string>
     <string name="fetch_lyrics_show_options_title">Afficher les options de paroles</string>
@@ -356,10 +356,15 @@
     <string name="cloud_download_export_copy">Exporter une copie</string>
     <string name="cloud_download_export_completed">Copie enregistrée dans le dossier d\'exportation.</string>
     <string name="cloud_download_export_failed">Impossible d\'enregistrer la copie. Vérifiez l\'accès au dossier d\'exportation.</string>
+    <string name="cloud_download_progress_channel">Progression du téléchargement hors ligne</string>
+    <string name="cloud_download_notification_title">Téléchargement du morceau</string>
+    <string name="cloud_download_notification_progress">%1$s · %2$d%%</string>
+    <string name="cloud_download_cancelled">Téléchargement annulé</string>
     <string name="cloud_download_results_channel">Résultats des téléchargements cloud</string>
     <string name="cloud_download_saved_offline">Piste enregistrée pour une lecture hors ligne</string>
     <string name="cloud_download_saved_and_exported">Piste enregistrée hors ligne et exportée</string>
     <string name="cloud_download_saved_export_failed">Piste enregistrée hors ligne, mais l\'exportation a échoué</string>
+    <string name="dictionaries_downloading_indeterminate">Téléchargement du dictionnaire…</string>
     <string name="cloud_playlist_download">Télécharger la playlist</string>
     <string name="duplicates_group_count">%1$d exemplaires</string>
     <string name="duplicates_group_title_format">%1$s — %2$s</string>
