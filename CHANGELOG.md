@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.0.2] - 2026-12-09
+
 - Genre cards now use two asymmetric corner presets and wider 1.6f cards, with long titles scrolling instead of ellipsizing.
 - Added an optional online services onboarding step and a Last.fm artist bio opt-in, off by default, with its own Settings toggle and search entry.
 - User mixes now auto-refresh in the background when the library, favorites, or listening stats change, with a shuffle button on mix cards and working menus on mix details.
