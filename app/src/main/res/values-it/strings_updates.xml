@@ -14,4 +14,13 @@
     <string name="updates_action_check_again">Check again</string>
     <string name="updates_action_install">Download and install</string>
     <string name="updates_action_release_notes">Release notes</string>
+    <string name="updates_check_on_startup_title">Check on app startup</string>
+    <string name="updates_check_on_startup_subtitle">Automatically check for new releases when opening the app</string>
+    <string name="updates_preferences_header">Update preferences</string>
+    <string name="update_action_download">Download</string>
+    <string name="update_action_remind_later">Remind me later</string>
+    <string name="update_action_skip">Skip</string>
+    <string name="update_downloading_indeterminate">Downloading…</string>
+    <string name="update_version_transition">%1$s → %2$s</string>
+    <string name="update_whats_new">What\'s new</string>
 </resources>

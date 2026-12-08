@@ -360,10 +360,15 @@ Mehr</string>
     <string name="cloud_download_export_copy">Export a copy</string>
     <string name="cloud_download_export_completed">Copy saved to the export folder.</string>
     <string name="cloud_download_export_failed">Could not save the copy. Check access to the export folder.</string>
+    <string name="cloud_download_progress_channel">Offline download progress</string>
+    <string name="cloud_download_notification_title">Downloading track</string>
+    <string name="cloud_download_notification_progress">%1$s · %2$d%%</string>
+    <string name="cloud_download_cancelled">Download cancelled</string>
     <string name="cloud_download_results_channel">Cloud download results</string>
     <string name="cloud_download_saved_offline">Track saved for offline playback</string>
     <string name="cloud_download_saved_and_exported">Track saved offline and exported</string>
     <string name="cloud_download_saved_export_failed">Track saved offline, but export failed</string>
+    <string name="dictionaries_downloading_indeterminate">Downloading dictionary…</string>
     <string name="cloud_playlist_download">Playlist herunterladen</string>
     <string name="duplicates_group_count">%1$d copies</string>
     <string name="duplicates_group_title_format">%1$s — %2$s</string>
