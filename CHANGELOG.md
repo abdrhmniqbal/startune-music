@@ -7,6 +7,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- Made the widget Up Next list scrollable with up to 20 upcoming songs instead of a fixed 2-3.
 - Added an opt-in "Allow insecure connections" setting for self-hosted servers with self-signed certificates, moved user-installed certificates to debug builds only, and fixed notification permission crashes, BLE audio output detection, splash theme attributes, and Korean plural formats.
 
 ## [2.0.2] - 2026-12-09

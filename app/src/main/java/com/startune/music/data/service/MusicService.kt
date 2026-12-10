@@ -268,7 +268,7 @@ class MusicService : MediaSessionService() {
         private const val APP_PACKAGE_PREFIX = "com.startune.music"
         private const val DEFAULT_STREAM_BUFFER_SIZE = 8 * 1024
         private const val WIDGET_ART_FAILURE_RETRY_MS = 30_000L
-        private const val WIDGET_QUEUE_PREVIEW_LIMIT = 4
+        private const val WIDGET_QUEUE_PREVIEW_LIMIT = 20
         private const val HEADSET_RECONNECT_RESUME_WINDOW_MS = 15_000L
 
         fun markPendingTemporaryForegroundStart() {

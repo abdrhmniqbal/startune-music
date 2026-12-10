@@ -25,6 +25,8 @@ import androidx.glance.appwidget.GlanceAppWidget
 import androidx.glance.appwidget.SizeMode
 import androidx.glance.appwidget.action.actionRunCallback
 import androidx.glance.appwidget.cornerRadius
+import androidx.glance.appwidget.lazy.LazyColumn
+import androidx.glance.appwidget.lazy.itemsIndexed
 import androidx.glance.appwidget.provideContent
 import androidx.glance.background
 import androidx.glance.currentState
@@ -1053,8 +1055,7 @@ class StartuneGlanceWidget : GlanceAppWidget() {
                         )
                         Spacer(GlanceModifier.height(8.dp))
 
-                        val maxUpNext = if (widgetHeight >= 285.dp) 3 else 2
-                        val upNextItems = queue.take(maxUpNext)
+                        val upNextItems = queue.take(20)
                         if (upNextItems.isEmpty()) {
                             Box(
                                 modifier = GlanceModifier.fillMaxSize(),
@@ -1067,54 +1068,63 @@ class StartuneGlanceWidget : GlanceAppWidget() {
                                 )
                             }
                         } else {
-                            upNextItems.forEachIndexed { idx, queueItem ->
-                                Row(
-                                    modifier = GlanceModifier
-                                        .fillMaxWidth()
-                                        .cornerRadius(12.dp)
-                                        .clickable(
-                                            actionRunCallback<PlayerControlActionCallback>(
-                                                actionParametersOf(
-                                                    PlayerActions.key to PlayerActions.PLAY_FROM_QUEUE,
-                                                    PlayerActions.songIdKey to queueItem.id
+                            LazyColumn(
+                                modifier = GlanceModifier.fillMaxWidth().defaultWeight()
+                            ) {
+                                itemsIndexed(
+                                    items = upNextItems,
+                                    itemId = { idx, queueItem -> (queueItem.id shl 8) + idx }
+                                ) { idx, queueItem ->
+                                    Column(modifier = GlanceModifier.fillMaxWidth()) {
+                                        Row(
+                                            modifier = GlanceModifier
+                                                .fillMaxWidth()
+                                                .cornerRadius(12.dp)
+                                                .clickable(
+                                                    actionRunCallback<PlayerControlActionCallback>(
+                                                        actionParametersOf(
+                                                            PlayerActions.key to PlayerActions.PLAY_FROM_QUEUE,
+                                                            PlayerActions.songIdKey to queueItem.id
+                                                        )
+                                                    )
                                                 )
+                                                .padding(vertical = 3.dp),
+                                            verticalAlignment = Alignment.CenterVertically
+                                        ) {
+                                            AlbumArtImageGlance(
+                                                bitmapData = null,
+                                                albumArtUri = queueItem.albumArtUri,
+                                                size = 38.dp,
+                                                context = context,
+                                                cornerRadius = 11.dp
                                             )
-                                        )
-                                        .padding(vertical = 3.dp),
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    AlbumArtImageGlance(
-                                        bitmapData = null,
-                                        albumArtUri = queueItem.albumArtUri,
-                                        size = 38.dp,
-                                        context = context,
-                                        cornerRadius = 11.dp
-                                    )
-                                    Spacer(GlanceModifier.width(10.dp))
-                                    Column(modifier = GlanceModifier.defaultWeight()) {
-                                        Text(
-                                            text = queueItem.title.ifEmpty { context.getString(R.string.app_name) },
-                                            style = TextStyle(
-                                                fontSize = 13.sp,
-                                                fontWeight = FontWeight.Medium,
-                                                color = textColor
-                                            ),
-                                            maxLines = 1
-                                        )
-                                        if (queueItem.artist.isNotEmpty()) {
-                                            Text(
-                                                text = queueItem.artist,
-                                                style = TextStyle(
-                                                    fontSize = 11.sp,
-                                                    color = artistColor
-                                                ),
-                                                maxLines = 1
-                                            )
+                                            Spacer(GlanceModifier.width(10.dp))
+                                            Column(modifier = GlanceModifier.defaultWeight()) {
+                                                Text(
+                                                    text = queueItem.title.ifEmpty { context.getString(R.string.app_name) },
+                                                    style = TextStyle(
+                                                        fontSize = 13.sp,
+                                                        fontWeight = FontWeight.Medium,
+                                                        color = textColor
+                                                    ),
+                                                    maxLines = 1
+                                                )
+                                                if (queueItem.artist.isNotEmpty()) {
+                                                    Text(
+                                                        text = queueItem.artist,
+                                                        style = TextStyle(
+                                                            fontSize = 11.sp,
+                                                            color = artistColor
+                                                        ),
+                                                        maxLines = 1
+                                                    )
+                                                }
+                                            }
+                                        }
+                                        if (idx < upNextItems.lastIndex) {
+                                            Spacer(GlanceModifier.height(4.dp))
                                         }
                                     }
-                                }
-                                if (idx < upNextItems.lastIndex) {
-                                    Spacer(GlanceModifier.height(4.dp))
                                 }
                             }
                         }
