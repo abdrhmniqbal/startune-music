@@ -63,6 +63,7 @@ import androidx.compose.material.icons.filled.MusicOff
 import androidx.compose.material.icons.filled.RemoveCircleOutline
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.SkipNext
+import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.CloudDownload
@@ -174,6 +175,7 @@ import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.platform.LocalDensity
 import com.startune.music.presentation.components.CollapsibleCommonTopBar
+import com.startune.music.presentation.components.HeroPlayState
 import kotlin.math.roundToInt
 
 @androidx.annotation.OptIn(UnstableApi::class)
@@ -202,7 +204,9 @@ fun PlaylistDetailScreen(
     val moreOptionsLabel = stringResource(R.string.presentation_batch_b_more_options)
     val confirmLabel = stringResource(R.string.confirm)
     val shuffleLabel = stringResource(R.string.shortcut_shuffle_short)
-    val playItLabel = stringResource(R.string.action_play_all)
+    val playLabel = stringResource(R.string.play_playback)
+    val pauseLabel = stringResource(R.string.cd_pause)
+    val resumeLabel = stringResource(R.string.detail_hero_resume)
     val addSongsCd = stringResource(R.string.song_picker_title)
     val removeSongsCd = stringResource(R.string.presentation_batch_b_remove_songs)
     val reorderSongsCd = stringResource(R.string.presentation_batch_b_reorder_songs)
@@ -595,17 +599,35 @@ fun PlaylistDetailScreen(
                             .padding(bottom = playbackControlBottomPadding),
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
+                        val playlistSongIdsInScope = remember(localReorderableSongs) {
+                            localReorderableSongs.mapTo(HashSet()) { it.id }
+                        }
+                        val currentPlayingSongId = playerStableState.currentSong?.id
+                        val heroPlayState = when {
+                            currentPlayingSongId == null || currentPlayingSongId !in playlistSongIdsInScope -> HeroPlayState.Idle
+                            playerStableState.isPlaying -> HeroPlayState.Playing
+                            else -> HeroPlayState.Paused
+                        }
+                        val heroPlayLabel = when (heroPlayState) {
+                            HeroPlayState.Idle -> playLabel
+                            HeroPlayState.Playing -> pauseLabel
+                            HeroPlayState.Paused -> resumeLabel
+                        }
                         Button(
                             onClick = {
-                                if (localReorderableSongs.isNotEmpty()) {
-                                    playerViewModel.playSongs(
-                                        localReorderableSongs,
-                                        localReorderableSongs.first(),
-                                        currentPlaylist?.name ?: fallbackPlaylistName,
-                                        currentPlaylist?.id,
-                                        playbackSource = currentPlaylist?.let { PlaybackSource.Playlist(it.id, it.name) },
-                                    )
-                                    if (playerStableState.isShuffleEnabled) playerViewModel.toggleShuffle()
+                                if (heroPlayState == HeroPlayState.Idle) {
+                                    if (localReorderableSongs.isNotEmpty()) {
+                                        playerViewModel.playSongs(
+                                            localReorderableSongs,
+                                            localReorderableSongs.first(),
+                                            currentPlaylist?.name ?: fallbackPlaylistName,
+                                            currentPlaylist?.id,
+                                            playbackSource = currentPlaylist?.let { PlaybackSource.Playlist(it.id, it.name) },
+                                        )
+                                        if (playerStableState.isShuffleEnabled) playerViewModel.toggleShuffle()
+                                    }
+                                } else {
+                                    playerViewModel.playPause()
                                 }
                             },
                             modifier = Modifier
@@ -625,13 +647,13 @@ fun PlaylistDetailScreen(
                             contentPadding = PaddingValues(horizontal = 10.dp)
                         ) {
                             Icon(
-                                Icons.Rounded.PlayArrow,
-                                contentDescription = stringResource(R.string.play_playback),
+                                if (heroPlayState == HeroPlayState.Playing) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
+                                contentDescription = heroPlayLabel,
                                 modifier = Modifier.size(20.dp)
                             )
                             Spacer(Modifier.size(ButtonDefaults.IconSpacing))
                             TightWrapText(
-                                text = playItLabel,
+                                text = heroPlayLabel,
                                 modifier = Modifier.padding(end = 4.dp),
                                 overflow = TextOverflow.Ellipsis,
                                 maxLines = 2,

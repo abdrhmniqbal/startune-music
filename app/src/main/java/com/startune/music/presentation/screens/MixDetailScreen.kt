@@ -117,6 +117,7 @@ import androidx.navigation.NavController
 import com.startune.music.R
 import com.startune.music.data.model.Song
 import com.startune.music.presentation.components.CollapsibleCommonTopBar
+import com.startune.music.presentation.components.HeroPlayState
 import com.startune.music.presentation.components.MediaDetailHero
 import com.startune.music.presentation.components.rememberSongCollectionMenuActions
 import com.startune.music.presentation.components.MiniPlayerHeight
@@ -468,9 +469,16 @@ fun MixDetailScreen(
                                 }
                             }
                         )
+                        val songIdsInScope = remember(mixSongs) { mixSongs.mapTo(HashSet()) { it.id } }
+                        val heroPlayState = when {
+                            currentSongId == null || currentSongId !in songIdsInScope -> HeroPlayState.Idle
+                            isPlaying -> HeroPlayState.Playing
+                            else -> HeroPlayState.Paused
+                        }
                         MediaDetailHero(
                             title = mixTitle,
                             metaLine = mixMetaLine,
+                            playState = heroPlayState,
                             onShuffle = {
                                 if (mixSongs.isNotEmpty()) {
                                     playerViewModel.playSongsShuffled(
@@ -482,13 +490,18 @@ fun MixDetailScreen(
                                 }
                             },
                             onPlay = {
-                                if (mixSongs.isNotEmpty()) {
-                                    playerViewModel.playSongs(
-                                        songsToPlay = mixSongs,
-                                        startSong = mixSongs.first(),
-                                        queueName = mixTitle,
-                                        playbackSource = PlaybackSource.Mix(mixId, mixTitle)
-                                    )
+                                if (heroPlayState == HeroPlayState.Idle) {
+                                    if (mixSongs.isNotEmpty()) {
+                                        playerViewModel.playSongs(
+                                            songsToPlay = mixSongs,
+                                            startSong = mixSongs.first(),
+                                            queueName = mixTitle,
+                                            playbackSource = PlaybackSource.Mix(mixId, mixTitle)
+                                        )
+                                        if (isShuffleEnabled) playerViewModel.toggleShuffle()
+                                    }
+                                } else {
+                                    playerViewModel.playPause()
                                 }
                             },
                             menuActions = mixMenuActions,
