@@ -1,4 +1,4 @@
-﻿package com.startune.music.data.service
+package com.startune.music.data.service
 
 import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
@@ -20,10 +20,11 @@ import kotlin.math.abs
  * The processor encapsulates the RG enable/album-gain flags, the in-flight IO
  * read job, the "expected vs. user-selected" volume bookkeeping that keeps a
  * programmatic RG volume change from being mistaken for a user gesture, and the
- * crossfade-aware application of the computed gain. It reaches the players only
- * through the injected [DualPlayerEngine]; the service supplies the current
- * session media item via [currentSessionMediaItem] so stale IO results can be
- * discarded.
+ * crossfade-aware application of the computed gain. It reaches the players through
+ * [currentSessionPlayer] (so [com.startune.music.data.service.player.FadingPlayer]
+ * keeps its logical volume in sync without mid-ramp spikes) and [DualPlayerEngine];
+ * the service supplies the current session media item via [currentSessionMediaItem]
+ * so stale IO results can be discarded.
  *
  * All public methods are main-thread affine (the IO tag read is dispatched
  * internally), matching the original in-service behaviour.
@@ -33,6 +34,7 @@ class ReplayGainProcessor(
     private val replayGainManager: ReplayGainManager,
     private val scope: CoroutineScope,
     private val currentSessionMediaItem: () -> MediaItem?,
+    private val currentSessionPlayer: () -> Player = { engine.masterPlayer },
 ) {
     private companion object {
         private const val TAG = "MusicService_Startune"
@@ -118,7 +120,7 @@ class ReplayGainProcessor(
 
     /**
      * Applies ReplayGain volume normalization to [mediaItem]. Reads RG tags from
-     * the file on an IO thread and adjusts the master player's volume accordingly.
+     * the file on an IO thread and adjusts the session player's volume accordingly.
      */
     fun apply(mediaItem: MediaItem?) {
         job?.cancel()
@@ -132,7 +134,7 @@ class ReplayGainProcessor(
         if (!enabled) {
             pendingVolume = null
             if (!engine.isTransitionRunning()) {
-                setPlayerVolume(engine.masterPlayer, userSelectedVolume)
+                setPlayerVolume(currentSessionPlayer(), userSelectedVolume)
             }
             return
         }
@@ -144,7 +146,7 @@ class ReplayGainProcessor(
         if (filePath.isNullOrBlank()) {
             Timber.tag(TAG).d("ReplayGain: No file path for track, keeping user-selected volume")
             if (!engine.isTransitionRunning()) {
-                setPlayerVolume(engine.masterPlayer, userSelectedVolume)
+                setPlayerVolume(currentSessionPlayer(), userSelectedVolume)
             }
             return
         }
@@ -154,7 +156,7 @@ class ReplayGainProcessor(
         // Apply the last known RG volume immediately so there is no full-volume spike
         // while the IO coroutine reads the tags for the new track.
         if (!engine.isTransitionRunning()) {
-            lastAppliedVolume?.let { setPlayerVolume(engine.masterPlayer, it) }
+            lastAppliedVolume?.let { setPlayerVolume(currentSessionPlayer(), it) }
         }
 
         // Read ReplayGain tags on IO thread to avoid blocking main
@@ -192,7 +194,7 @@ class ReplayGainProcessor(
                 engine.incomingTrackReplayGainVolume = null
                 lastAppliedVolume = volume
                 lastMediaId = mediaId
-                setPlayerVolume(engine.masterPlayer, volume)
+                setPlayerVolume(currentSessionPlayer(), volume)
                 Timber.tag(TAG).d("ReplayGain: Applied volume=%.2f for %s",
                     volume, mediaItem.mediaMetadata.title
                 )
@@ -233,7 +235,7 @@ class ReplayGainProcessor(
      * triggers a fresh computation if none was pending.
      */
     fun onTransitionFinished() {
-        val player = engine.masterPlayer
+        val player = currentSessionPlayer()
         val pending = pendingVolume
         pendingVolume = null
 
@@ -268,7 +270,7 @@ class ReplayGainProcessor(
         if (currentMediaId != lastMediaId) {
             apply(currentItem)
         } else {
-            reapplyLastAppliedVolume(engine.masterPlayer)
+            reapplyLastAppliedVolume(currentSessionPlayer())
         }
     }
 }

@@ -1,4 +1,4 @@
-﻿package com.startune.music.data.service.player
+package com.startune.music.data.service.player
 
 import androidx.annotation.OptIn
 import androidx.media3.common.C
@@ -29,12 +29,33 @@ import kotlinx.coroutines.launch
 import timber.log.Timber
 import javax.inject.Inject
 import javax.inject.Singleton
+import kotlin.math.roundToLong
 
 private data class TransitionSettingsSnapshot(
     val resolution: TransitionResolution,
     val isCrossfadeEnabled: Boolean,
     val isSmartEnabled: Boolean,
 )
+
+/**
+ * Computes the adaptive poll delay (wall-clock ms) until the next transition check,
+ * accounting for the current [playbackSpeed] so fast playback does not oversleep past
+ * [remainingMediaMs].
+ */
+internal fun computeTransitionPollDelayMs(
+    remainingMediaMs: Long,
+    playbackSpeed: Float,
+): Long {
+    if (remainingMediaMs <= 0L) return 1L
+    val safeSpeed = playbackSpeed.takeIf { it.isFinite() && it > 0.1f } ?: 1f
+    val wallRemainingMs = (remainingMediaMs / safeSpeed).roundToLong().coerceAtLeast(1L)
+    val step = when {
+        wallRemainingMs > 5_000L -> 1_000L
+        wallRemainingMs > 1_000L -> 250L
+        else -> 50L
+    }
+    return step.coerceAtMost(wallRemainingMs).coerceAtLeast(1L)
+}
 
 /**
  * Orchestrates song transitions by observing the player state and
@@ -51,6 +72,7 @@ class TransitionController @Inject constructor(
     private var scope = CoroutineScope(Dispatchers.Main + SupervisorJob())
     private var transitionListener: Player.Listener? = null
     private var transitionSchedulerJob: Job? = null
+    private var postSwapScheduleJob: Job? = null
     private var currentObservedPlayer: Player? = null
     private var needsDurationReschedule = false
 
@@ -64,7 +86,8 @@ class TransitionController @Inject constructor(
             if (newPlayer.isPlaying) {
                 val item = newPlayer.currentMediaItem
                 if (item != null) {
-                    scope.launch {
+                    postSwapScheduleJob?.cancel()
+                    postSwapScheduleJob = scope.launch {
                         delay(1_000L)
                         if (currentObservedPlayer === newPlayer &&
                             newPlayer.currentMediaItem?.mediaId == item.mediaId
@@ -92,6 +115,7 @@ class TransitionController @Inject constructor(
         transitionListener = object : Player.Listener {
             override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
                 Timber.tag("TransitionDebug").d("onMediaItemTransition: %s (reason=%d)", mediaItem?.mediaId, reason)
+                postSwapScheduleJob?.cancel()
                 engine.setPauseAtEndOfMediaItems(shouldPause = false)
 
                 mediaItem?.let { scheduleTransitionFor(it) }
@@ -121,6 +145,7 @@ class TransitionController @Inject constructor(
             override fun onTimelineChanged(timeline: Timeline, reason: Int) {
                 if (reason == Player.TIMELINE_CHANGE_REASON_PLAYLIST_CHANGED) {
                     Timber.tag("TransitionDebug").d("Timeline changed (reason=%d). Cancelling pending transition.", reason)
+                    postSwapScheduleJob?.cancel()
                     transitionSchedulerJob?.cancel()
                     engine.cancelNext()
 
@@ -137,6 +162,7 @@ class TransitionController @Inject constructor(
 
             override fun onRepeatModeChanged(repeatMode: Int) {
                 Timber.tag("TransitionDebug").d("Repeat mode changed to %d. Rescheduling transition.", repeatMode)
+                postSwapScheduleJob?.cancel()
                 transitionSchedulerJob?.cancel()
                 engine.cancelNext()
                 engine.masterPlayer.currentMediaItem?.let { scheduleTransitionFor(it) }
@@ -163,6 +189,7 @@ class TransitionController @Inject constructor(
     }
 
     private fun scheduleTransitionFor(currentMediaItem: MediaItem) {
+        postSwapScheduleJob?.cancel()
         transitionSchedulerJob?.cancel()
         needsDurationReschedule = false
         engine.setPauseAtEndOfMediaItems(shouldPause = false)
@@ -312,29 +339,38 @@ class TransitionController @Inject constructor(
                     null
                 }
 
+                val speed = player.playbackParameters.speed.takeIf { it.isFinite() && it > 0.1f } ?: 1f
                 val maxFadeDuration = (duration - guardWindow).coerceAtLeast(minFade)
                 val effectiveSettings = smartPlan?.settings ?: settings
-                val effectiveDuration = effectiveSettings.durationMs.toLong()
+                val baseMediaDuration = (effectiveSettings.durationMs * speed).roundToLong()
+                val effectiveMediaDuration = baseMediaDuration
                     .coerceAtLeast(minFade)
                     .coerceAtMost(maxFadeDuration)
 
-                val transitionPoint = smartPlan?.transitionPointMs ?: (duration - effectiveDuration)
+                val transitionPoint = smartPlan?.transitionPointMs ?: (duration - effectiveMediaDuration)
 
                 Timber.tag("TransitionDebug").d(
-                    "Scheduled %s at %d ms (SongDur: %d). Fade duration: %d ms (smart=%s)",
-                    effectiveSettings.mode, transitionPoint, duration, effectiveDuration,
-                    smartPlan?.compatibility
+                    "Scheduled %s at %d ms (SongDur: %d). Media fade: %d ms (speed=%.2fx, smart=%s)",
+                    effectiveSettings.mode, transitionPoint, duration, effectiveMediaDuration,
+                    speed, smartPlan?.compatibility
                 )
 
                 engine.setPauseAtEndOfMediaItems(shouldPause = true)
                 Timber.tag("TransitionDebug").d("Enabled pauseAtEndOfMediaItems to prevent auto-skip.")
 
+                if (!player.isPlaying) {
+                    // Stop polling while paused; onIsPlayingChanged(true) reschedules on resume.
+                    return@collectLatest
+                }
+
                 if (transitionPoint <= player.currentPosition) {
                     val remaining = (duration - player.currentPosition).coerceAtLeast(0L)
                     if (remaining > 0L) {
-                        val adjustedDuration = remaining.coerceAtMost(effectiveDuration)
+                        val adjustedWallDuration = ((remaining / speed).roundToLong())
+                            .coerceAtMost(effectiveSettings.durationMs.toLong())
+                            .coerceAtLeast(1L)
                         Timber.tag("TransitionDebug").w("Already past transition point! Triggering immediately.")
-                        engine.performTransition(effectiveSettings.copy(durationMs = adjustedDuration.toInt()))
+                        engine.performTransition(effectiveSettings.copy(durationMs = adjustedWallDuration.toInt()))
                     } else {
                         Timber.tag("TransitionDebug").w("Too close to end (%d ms left). Skipping to avoid glitch.", remaining)
                         engine.cancelNext()
@@ -344,12 +380,12 @@ class TransitionController @Inject constructor(
                 }
 
                 while (player.currentPosition < transitionPoint && isActive) {
+                    if (!player.isPlaying) {
+                        return@collectLatest
+                    }
                     val remaining = transitionPoint - player.currentPosition
-                    val sleep = when {
-                        remaining > 5000 -> 1000L
-                        remaining > 1000 -> 250L
-                        else -> 50L
-                    }.coerceAtMost(remaining).coerceAtLeast(1L)
+                    val currentSpeed = player.playbackParameters.speed
+                    val sleep = computeTransitionPollDelayMs(remaining, currentSpeed)
                     if (remaining < 2000 && remaining % 500 < 50) {
                         Timber.tag("TransitionDebug").v("Countdown: %d ms to transition", remaining)
                     }
@@ -359,9 +395,12 @@ class TransitionController @Inject constructor(
                 if (isActive) {
                     val remaining = (duration - player.currentPosition).coerceAtLeast(0L)
                     if (remaining > 0L) {
-                        val adjustedDuration = remaining.coerceAtMost(effectiveDuration)
+                        val currentSpeed = player.playbackParameters.speed.takeIf { it.isFinite() && it > 0.1f } ?: 1f
+                        val adjustedWallDuration = ((remaining / currentSpeed).roundToLong())
+                            .coerceAtMost(effectiveSettings.durationMs.toLong())
+                            .coerceAtLeast(1L)
                         Timber.tag("TransitionDebug").d("FIRING TRANSITION NOW!")
-                        engine.performTransition(effectiveSettings.copy(durationMs = adjustedDuration.toInt()))
+                        engine.performTransition(effectiveSettings.copy(durationMs = adjustedWallDuration.toInt()))
                     } else {
                         Timber.tag("TransitionDebug").w("Too close to end (%d ms left). Skipping to avoid glitch.", remaining)
                         engine.cancelNext()
@@ -380,6 +419,7 @@ class TransitionController @Inject constructor(
      */
     fun release() {
         Timber.tag("TransitionDebug").d("Releasing controller.")
+        postSwapScheduleJob?.cancel()
         transitionSchedulerJob?.cancel()
         engine.removePlayerSwapListener(swapListener)
         transitionListener?.let { currentObservedPlayer?.removeListener(it) }

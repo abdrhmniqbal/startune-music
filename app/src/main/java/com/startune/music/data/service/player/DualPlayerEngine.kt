@@ -248,6 +248,43 @@ internal fun shouldDisableAudioOffloadOnEarlyBuffering(
         !isPostMediaItemTransition
 }
 
+internal fun isUsbDacAudioDeviceType(deviceType: Int): Boolean {
+    return deviceType == android.media.AudioDeviceInfo.TYPE_USB_DEVICE ||
+        deviceType == android.media.AudioDeviceInfo.TYPE_USB_HEADSET ||
+        deviceType == android.media.AudioDeviceInfo.TYPE_USB_ACCESSORY
+}
+
+internal fun shouldBypassEffectsForDac(
+    disableEffectsOnDac: Boolean,
+    usbDacConnected: Boolean,
+): Boolean = disableEffectsOnDac && usbDacConnected
+
+internal fun resolveNextTransitionIndex(
+    currentAbsoluteIndex: Int,
+    queueSize: Int,
+    repeatMode: Int,
+    playerNextIndex: Int,
+    activeWindowStartIndex: Int,
+    activePlayerUsesWindowedQueue: Boolean,
+): Int {
+    if (queueSize <= 0 || currentAbsoluteIndex !in 0 until queueSize) return C.INDEX_UNSET
+    if (repeatMode == Player.REPEAT_MODE_ONE) return currentAbsoluteIndex
+    if (playerNextIndex != C.INDEX_UNSET) {
+        val mapped = if (activePlayerUsesWindowedQueue) {
+            activeWindowStartIndex + playerNextIndex
+        } else {
+            playerNextIndex
+        }
+        if (mapped in 0 until queueSize) return mapped
+    }
+    val linearNext = currentAbsoluteIndex + 1
+    return when {
+        linearNext < queueSize -> linearNext
+        repeatMode == Player.REPEAT_MODE_ALL -> 0
+        else -> C.INDEX_UNSET
+    }
+}
+
 /**
  * Manages two ExoPlayer instances (A and B) to enable seamless transitions.
  *
@@ -272,6 +309,7 @@ class DualPlayerEngine @Inject constructor(
         private const val OFFLOAD_HEALTH_PREFS = "audio_offload_health"
         private const val KEY_OFFLOAD_STALLED_BUILD = "offload_stalled_build_fingerprint"
         private const val POST_TRANSITION_OFFLOAD_GUARD_MS = 2_000L
+        private const val RESOLVED_URI_CACHE_TTL_MS = 600_000L
         private const val MAX_AUXILIARY_TIMELINE_ITEMS = QueueWindowPolicy.MAX_AUXILIARY_TIMELINE_ITEMS
         private const val SHORT_FOCUS_LOSS_GRACE_MS = 2_000L
         private const val DUCK_VOLUME = 0.2f
@@ -297,13 +335,19 @@ class DualPlayerEngine @Inject constructor(
     private var audioVisualizerEnabled = false
     @Volatile
     private var bluetoothAudioOutputActive = false
+    @Volatile
+    private var usbDacOutputActive = false
+    @Volatile
+    private var disableEffectsOnDac = false
     private var bluetoothOffloadDeviceCallback: android.media.AudioDeviceCallback? = null
     private var bluetoothRouteCheckJob: Job? = null
+    private val effectsBypassedForDac: Boolean
+        get() = shouldBypassEffectsForDac(disableEffectsOnDac, usbDacOutputActive)
     private val audioOffloadEnabledForCurrentMode: Boolean
         get() = shouldEnableAudioOffloadForMode(
             audioOffloadEnabled,
             audioOutputMode,
-            audioVisualizerEnabled || equalizerManager.settings.value.anyEnabled,
+            audioVisualizerEnabled || (equalizerManager.settings.value.anyEnabled && !effectsBypassedForDac),
             bluetoothAudioOutputActive
         )
     private var audioEffectsOffloadJob: Job? = null
@@ -328,6 +372,11 @@ class DualPlayerEngine @Inject constructor(
     private val onTransitionFinishedListeners = mutableListOf<() -> Unit>()
 
     private var onPlayerAboutToBeReleasedListener: ((Player) -> Unit)? = null
+    private var settledVolumeProvider: (() -> Float?)? = null
+
+    fun setSettledVolumeProvider(provider: (() -> Float?)?) {
+        settledVolumeProvider = provider
+    }
 
     private data class PlayerRebuildState(
         val mediaItems: List<MediaItem>,
@@ -510,7 +559,9 @@ class DualPlayerEngine @Inject constructor(
                     Timber.tag("TransitionDebug").d("AudioFocus CAN_DUCK. Ducking.")
                     // Flags synchronously: a gain arriving before the fade
                     // coroutine runs must still see the ducked state.
-                    duckedFromVolume = playerA.volume.coerceIn(0f, 1f)
+                    val currentVol = playerA.volume.coerceIn(0f, 1f)
+                    val settled = settledVolumeProvider?.invoke()?.coerceIn(0f, 1f)
+                    duckedFromVolume = if (settled != null && settled > currentVol) settled else currentVol
                     duckedMediaId = playerA.currentMediaItem?.mediaId
                     isDucked = true
                     focusFadeJob?.cancel()
@@ -578,9 +629,14 @@ class DualPlayerEngine @Inject constructor(
         focusFadeJob?.cancel()
         focusFadeJob = scope.launch {
             val startVolume = playerA.volume.coerceIn(0f, 1f)
-            // If ducked, the resume target is the pre-duck volume, not the
-            // ducked level the fade starts from.
-            focusFadeTargetVolume = if (isDucked) duckedFromVolume else startVolume
+            val settled = settledVolumeProvider?.invoke()?.coerceIn(0f, 1f)
+            // If ducked or mid-FadingPlayer ramp, the resume target is the settled volume,
+            // not the transient ramp/ducked level the fade starts from.
+            focusFadeTargetVolume = when {
+                isDucked -> duckedFromVolume
+                settled != null && settled > startVolume -> settled
+                else -> startVolume
+            }
             focusFadeTargetMediaId = playerA.currentMediaItem?.mediaId
             isDucked = false
             fadeEngineVolume(startVolume, 0f)
@@ -932,7 +988,21 @@ class DualPlayerEngine @Inject constructor(
     fun getAudioSessionId(): Int = if (::playerA.isInitialized) playerA.audioSessionId else 0
 
     private var isReleased = false
-    private val resolvedUriCache = LruCache<String, Uri>(100)
+    private data class CachedResolvedUri(val uri: Uri, val resolvedAtMs: Long)
+    private val resolvedUriCache = LruCache<String, CachedResolvedUri>(100)
+
+    private fun getFreshCachedUri(key: String): Uri? {
+        val entry = resolvedUriCache.get(key) ?: return null
+        if (SystemClock.elapsedRealtime() - entry.resolvedAtMs > RESOLVED_URI_CACHE_TTL_MS) {
+            resolvedUriCache.remove(key)
+            return null
+        }
+        return entry.uri
+    }
+
+    private fun putCachedUri(key: String, uri: Uri) {
+        resolvedUriCache.put(key, CachedResolvedUri(uri, SystemClock.elapsedRealtime()))
+    }
 
     fun initialize() {
         if (!isReleased && ::playerA.isInitialized && playerA.applicationLooper.thread.isAlive) return
@@ -1139,6 +1209,7 @@ class DualPlayerEngine @Inject constructor(
         }
 
         audioOffloadEnabled = false
+        rememberAudioOffloadBrokenOnThisBuild()
         rebuildPlayersPreservingMasterState(
             logMessage = "Audio offload disabled for current session. $reason"
         )
@@ -1337,6 +1408,30 @@ class DualPlayerEngine @Inject constructor(
                 enableFloatOutput: Boolean,
                 enableAudioOutputPlaybackParams: Boolean
             ): AudioSink {
+                if (
+                    outputMode == AudioOutputMode.BIT_PERFECT_USB &&
+                    Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE
+                ) {
+                    // Stock processor chain: float hi-res input bypasses it, and nothing in it
+                    // changes samples at normal speed. If visualizer is enabled, attach only the
+                    // passive TeeAudioProcessor so BitPerfectUsbAudioOutputProvider stays active.
+                    val usbBuilder = DefaultAudioSink.Builder(context)
+                        .setEnableFloatOutput(true)
+                        .setEnableAudioOutputPlaybackParameters(enableAudioOutputPlaybackParams)
+                        .setAudioOutputProvider(BitPerfectUsbAudioOutputProvider(context))
+                    if (audioVisualizerEnabled) {
+                        usbBuilder.setAudioProcessorChain(
+                            DefaultAudioSink.DefaultAudioProcessorChain(
+                                TeeAudioProcessor(visualizerTap)
+                            )
+                        )
+                    }
+                    return EqualizerAudioSink(
+                        usbBuilder.build(),
+                        equalizerManager.settings,
+                        bypassAllEffects = { effectsBypassedForDac },
+                    )
+                }
                 if (audioVisualizerEnabled) {
                     // The visualizer reads PCM from the player's own audio
                     // pipeline, so it needs the custom sink with a tee even
@@ -1355,7 +1450,11 @@ class DualPlayerEngine @Inject constructor(
                             )
                         )
                         .build()
-                    return EqualizerAudioSink(teeSink, equalizerManager.settings)
+                    return EqualizerAudioSink(
+                        teeSink,
+                        equalizerManager.settings,
+                        bypassAllEffects = { effectsBypassedForDac },
+                    )
                 }
                 val sink = if (outputMode.usesUnmodifiedMedia3AudioSink) {
                     // Android's audio policy may
@@ -1368,17 +1467,6 @@ class DualPlayerEngine @Inject constructor(
                             enableAudioOutputPlaybackParams
                         )
                     ) { "Media3 did not create its default AudioSink" }
-                } else if (
-                    outputMode == AudioOutputMode.BIT_PERFECT_USB &&
-                    Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE
-                ) {
-                    // Stock processor chain: float hi-res input bypasses it, and nothing in it
-                    // changes samples at normal speed.
-                    DefaultAudioSink.Builder(context)
-                        .setEnableFloatOutput(true)
-                        .setEnableAudioOutputPlaybackParameters(enableAudioOutputPlaybackParams)
-                        .setAudioOutputProvider(BitPerfectUsbAudioOutputProvider(context))
-                        .build()
                 } else {
                     DefaultAudioSink.Builder(context)
                         .setEnableFloatOutput(outputMode.usesFloatOutput)
@@ -1392,7 +1480,11 @@ class DualPlayerEngine @Inject constructor(
                         .build()
                 }
                 // Effects pass PCM through untouched while off, so DIRECT stays unmodified then.
-                return EqualizerAudioSink(sink, equalizerManager.settings)
+                return EqualizerAudioSink(
+                    sink,
+                    equalizerManager.settings,
+                    bypassAllEffects = { effectsBypassedForDac },
+                )
             }
 
             override fun buildVideoRenderers(
@@ -1447,9 +1539,9 @@ class DualPlayerEngine @Inject constructor(
                     if (offlineUri != null) {
                         return dataSpec.buildUpon().setUri(offlineUri).build()
                     }
-                    val resolved = resolvedUriCache.get(originalUri)
+                    val resolved = getFreshCachedUri(originalUri)
                         ?: resolveReadyCloudProxyUri(uri)?.also { proxyUri ->
-                            resolvedUriCache.put(originalUri, proxyUri)
+                            putCachedUri(originalUri, proxyUri)
                         }
                     if (resolved != null) {
                         streamPlaybackCache.registerStreamKey(resolved.toString(), originalUri)
@@ -1586,20 +1678,26 @@ class DualPlayerEngine @Inject constructor(
         bluetoothOffloadDeviceCallback = null
     }
 
+    fun setDisableEffectsOnDac(enabled: Boolean) {
+        disableEffectsOnDac = enabled
+    }
+
     private fun refreshBluetoothAudioOutputState() {
         val explicitPreferred = preferredAudioDevice
         bluetoothRouteCheckJob?.cancel()
         bluetoothRouteCheckJob = scope.launch {
-            val isBluetoothActive = withContext(Dispatchers.IO) {
+            val (isBluetoothActive, isUsbDacActive) = withContext(Dispatchers.IO) {
                 if (explicitPreferred != null) {
-                    isBluetoothAudioDeviceType(explicitPreferred.type)
+                    isBluetoothAudioDeviceType(explicitPreferred.type) to isUsbDacAudioDeviceType(explicitPreferred.type)
                 } else {
                     runCatching {
-                        audioManager.getDevices(AudioManager.GET_DEVICES_OUTPUTS)
-                            .any { isBluetoothAudioDeviceType(it.type) }
-                    }.getOrDefault(false)
+                        val outputs = audioManager.getDevices(AudioManager.GET_DEVICES_OUTPUTS)
+                        outputs.any { isBluetoothAudioDeviceType(it.type) } to
+                            outputs.any { isUsbDacAudioDeviceType(it.type) }
+                    }.getOrDefault(false to false)
                 }
             }
+            usbDacOutputActive = isUsbDacActive
             if (bluetoothAudioOutputActive != isBluetoothActive) {
                 bluetoothAudioOutputActive = isBluetoothActive
                 Timber.tag("DualPlayerEngine").d(
@@ -1681,10 +1779,16 @@ class DualPlayerEngine @Inject constructor(
         val currentAbsoluteIndex = resolveCurrentAbsoluteIndex(currentMediaItem, snapshot)
         if (currentAbsoluteIndex == C.INDEX_UNSET) return null
 
-        val targetIndex = when (repeatMode) {
-            Player.REPEAT_MODE_ONE -> currentAbsoluteIndex
-            else -> currentAbsoluteIndex + 1
-        }
+        val playerNextIndex = if (::playerA.isInitialized) playerA.nextMediaItemIndex else C.INDEX_UNSET
+        val targetIndex = resolveNextTransitionIndex(
+            currentAbsoluteIndex = currentAbsoluteIndex,
+            queueSize = snapshot.size,
+            repeatMode = repeatMode,
+            playerNextIndex = playerNextIndex,
+            activeWindowStartIndex = activeWindowStartIndex,
+            activePlayerUsesWindowedQueue = activePlayerUsesWindowedQueue,
+        )
+        if (targetIndex == C.INDEX_UNSET) return null
 
         val targetItem = snapshot.getOrNull(targetIndex) ?: return null
         return TransitionTarget(
@@ -1736,7 +1840,7 @@ class DualPlayerEngine @Inject constructor(
                     null
                 }
             },
-            resolveCachedRemote = { resolvedUriCache.get(uriString) },
+            resolveCachedRemote = { getFreshCachedUri(uriString) },
             resolveRemote = {
                 when (uri.scheme) {
                     "jellyfin" -> resolveJellyfinUriAsync(uriString)
@@ -1744,7 +1848,7 @@ class DualPlayerEngine @Inject constructor(
                     else -> null
                 }
             },
-            onRemoteResolved = { resolved -> resolvedUriCache.put(uriString, resolved) }
+            onRemoteResolved = { resolved -> putCachedUri(uriString, resolved) }
         )
     }
 
@@ -1901,23 +2005,35 @@ class DualPlayerEngine @Inject constructor(
             return
         }
 
-        val outgoingStartVolume = playerA.volume.coerceIn(0f, 1f)
-        auxiliaryPlayer.volume = 0f
-        if (!playerA.isPlaying && playerA.playbackState == Player.STATE_READY) playerA.play()
-        auxiliaryPlayer.playWhenReady = true
-        auxiliaryPlayer.play()
-
         val outgoingPlayer = playerA
         val incomingPlayer = auxiliaryPlayer
+        val outgoingSpeed = outgoingPlayer.playbackParameters.speed.takeIf { it.isFinite() && it > 0.1f } ?: 1f
+        val outgoingRemainingMediaMs = if (outgoingPlayer.duration != C.TIME_UNSET && outgoingPlayer.duration > 0L) {
+            (outgoingPlayer.duration - outgoingPlayer.currentPosition).coerceAtLeast(0L)
+        } else {
+            Long.MAX_VALUE
+        }
+        val maxWallDurationMs = if (outgoingRemainingMediaMs == Long.MAX_VALUE) {
+            Long.MAX_VALUE
+        } else {
+            (outgoingRemainingMediaMs / outgoingSpeed).toLong().coerceAtLeast(1L)
+        }
 
+        val outgoingStartVolume = outgoingPlayer.volume.coerceIn(0f, 1f)
         incomingPlayer.repeatMode = outgoingPlayer.repeatMode
         incomingPlayer.shuffleModeEnabled = outgoingPlayer.shuffleModeEnabled
+        incomingPlayer.playbackParameters = outgoingPlayer.playbackParameters
+        incomingPlayer.volume = 0f
+        if (!outgoingPlayer.isPlaying && outgoingPlayer.playbackState == Player.STATE_READY) outgoingPlayer.play()
+        incomingPlayer.playWhenReady = true
+        incomingPlayer.play()
+
         outgoingPlayer.pauseAtEndOfMediaItems = true
         incomingPlayer.pauseAtEndOfMediaItems = false
         auxiliaryPlayerPresented = true
         onTransitionDisplayPlayerListeners.forEach { it(incomingPlayer) }
 
-        val duration = settings.durationMs.toLong().coerceAtLeast(500L)
+        val duration = settings.durationMs.toLong().coerceAtMost(maxWallDurationMs).coerceAtLeast(1L)
         val stepMs = 32L
         val startedAtMs = SystemClock.elapsedRealtime()
 

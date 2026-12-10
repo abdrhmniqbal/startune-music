@@ -204,6 +204,7 @@ constructor(
         val IS_CROSSFADE_ENABLED = booleanPreferencesKey("is_crossfade_enabled")
         val AUDIO_VISUALIZER_ENABLED = booleanPreferencesKey("audio_visualizer_enabled")
         val AUDIO_OUTPUT_MODE = stringPreferencesKey("audio_output_mode_v1")
+        val DISABLE_EFFECTS_ON_DAC = booleanPreferencesKey("disable_effects_on_dac")
         val SMART_CROSSFADE_ENABLED = booleanPreferencesKey("smart_crossfade_enabled")
         val HI_FI_MODE_ENABLED = booleanPreferencesKey("hi_fi_mode_enabled")
         val CROSSFADE_DURATION = intPreferencesKey("crossfade_duration")
@@ -389,6 +390,17 @@ constructor(
         dataStore.edit { preferences ->
             preferences[PreferencesKeys.AUDIO_OUTPUT_MODE] = mode.storageKey
             preferences.remove(PreferencesKeys.HI_FI_MODE_ENABLED)
+        }
+    }
+
+    val disableEffectsOnDacFlow: Flow<Boolean> =
+        dataStore.data.map { preferences ->
+            preferences[PreferencesKeys.DISABLE_EFFECTS_ON_DAC] ?: false
+        }.distinctUntilChanged()
+
+    suspend fun setDisableEffectsOnDac(enabled: Boolean) {
+        dataStore.edit { preferences ->
+            preferences[PreferencesKeys.DISABLE_EFFECTS_ON_DAC] = enabled
         }
     }
 

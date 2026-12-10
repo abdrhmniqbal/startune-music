@@ -216,6 +216,7 @@ class MusicService : MediaSessionService() {
             replayGainManager = replayGainManager,
             scope = serviceScope,
             currentSessionMediaItem = { mediaSession?.player?.currentMediaItem },
+            currentSessionPlayer = { mediaSession?.player ?: engine.masterPlayer },
         )
     }
 
@@ -353,6 +354,7 @@ class MusicService : MediaSessionService() {
         if (unwrappedOld !== player) {
             oldPlayer.removeListener(playerListener)
             unwrappedOld.removeListener(playerListener)
+            (oldPlayer.unwrapPreviousButtonPlayer().unwrapMappingPlayer() as? FadingPlayer)?.releaseWrapper()
             val wrappedPlayer = wrapSessionPlayer(player)
             session.player = wrappedPlayer
             wrappedPlayer.addListener(playerListener)
@@ -439,6 +441,10 @@ class MusicService : MediaSessionService() {
         engine.setOnPlayerAboutToBeReleasedListener { oldPlayer ->
             oldPlayer.removeListener(playerListener)
         }
+        engine.setSettledVolumeProvider {
+            (mediaSession?.player?.unwrapPreviousButtonPlayer()?.unwrapMappingPlayer() as? FadingPlayer)
+                ?.currentSettledVolume()
+        }
         engine.addPlayerSwapListener(playerSwapListener)
         engine.addTransitionDisplayPlayerListener(transitionDisplayPlayerListener)
         engine.addTransitionFinishedListener(transitionFinishedListener)
@@ -464,6 +470,12 @@ class MusicService : MediaSessionService() {
         serviceScope.launch {
             userPreferencesRepository.audioOutputModeFlow.collect { mode ->
                 engine.setAudioOutputMode(mode)
+            }
+        }
+
+        serviceScope.launch {
+            userPreferencesRepository.disableEffectsOnDacFlow.collect { enabled ->
+                engine.setDisableEffectsOnDac(enabled)
             }
         }
 
@@ -995,7 +1007,11 @@ class MusicService : MediaSessionService() {
         engine.removeTransitionDisplayPlayerListener(transitionDisplayPlayerListener)
         engine.removeTransitionFinishedListener(transitionFinishedListener)
         engine.setOnPlayerAboutToBeReleasedListener {}
-        mediaSession?.player?.removeListener(playerListener)
+        engine.setSettledVolumeProvider(null)
+        mediaSession?.player?.let { sessionPlayer ->
+            sessionPlayer.removeListener(playerListener)
+            (sessionPlayer.unwrapPreviousButtonPlayer().unwrapMappingPlayer() as? FadingPlayer)?.releaseWrapper()
+        }
         engine.masterPlayer.removeListener(playerListener)
 
         mediaSession?.run {

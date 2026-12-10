@@ -75,6 +75,24 @@ class EqualizerAudioSinkTest {
     }
 
     @Test
+    fun dacBypassEnabled_forwardsOriginalBufferEvenWhenEffectsAreActive() {
+        acceptEveryBuffer()
+        var bypass = true
+        val bypassableSink = EqualizerAudioSink(delegate, settings) { bypass }
+        settings.value = AudioEffectsSettings(equalizerEnabled = true, bandLevelsDb = List(10) { -15 })
+        bypassableSink.configure(pcmFormat(C.ENCODING_PCM_16BIT), 0, null)
+        val input = pcm16(*ShortArray(64) { 10_000 })
+
+        assertThat(bypassableSink.handleBuffer(input, 0, 1)).isTrue()
+        assertThat(forwarded.single()).isSameInstanceAs(input)
+
+        bypass = false
+        val secondInput = pcm16(*ShortArray(64) { 10_000 })
+        assertThat(bypassableSink.handleBuffer(secondInput, 1_000, 1)).isTrue()
+        assertThat(forwarded.last()).isNotSameInstanceAs(secondInput)
+    }
+
+    @Test
     fun encodedInput_isNeverTouched() {
         acceptEveryBuffer()
         settings.value = AudioEffectsSettings(loudnessEnabled = true, loudnessGainMb = 1000)

@@ -1,4 +1,4 @@
-﻿package com.startune.music.data.service.player
+package com.startune.music.data.service.player
 
 import androidx.annotation.OptIn
 import androidx.media3.common.ForwardingPlayer
@@ -39,6 +39,22 @@ class FadingPlayer(
     private var isFadingToPause = false
     private val listeners = LinkedHashSet<Player.Listener>()
 
+    val isFading: Boolean
+        get() = fadeJob?.isActive == true
+
+    fun currentSettledVolume(): Float = settledVolume()
+
+    /**
+     * Cancels any in-flight fade coroutine and clears wrapper listeners when this wrapper is
+     * detached from the [androidx.media3.session.MediaSession] (e.g. on player swap or rebuild).
+     */
+    fun releaseWrapper() {
+        fadeJob?.cancel()
+        fadeJob = null
+        isFadingToPause = false
+        listeners.clear()
+    }
+
     override fun addListener(listener: Player.Listener) {
         listeners.add(listener)
         super.addListener(listener)
@@ -58,6 +74,10 @@ class FadingPlayer(
             // The engine player is still playing, so it would ignore this and the fade
             // would go on to pause it.
             play()
+        } else if (playWhenReady && !this.playWhenReady) {
+            play()
+        } else if (!playWhenReady && this.playWhenReady) {
+            pause()
         } else {
             super.setPlayWhenReady(playWhenReady)
         }
@@ -132,7 +152,9 @@ class FadingPlayer(
                 super.setVolume(volume)
                 delay(stepTime)
             }
-            super.setVolume(logicalVolume)
+            if (isActive) {
+                super.setVolume(logicalVolume)
+            }
         }
     }
 
@@ -161,11 +183,13 @@ class FadingPlayer(
                 super.setVolume(volume)
                 delay(stepTime)
             }
-            super.setVolume(0f)
-            super.pause()
-            // Restore the logical volume so the paused player resumes from the right level.
-            super.setVolume(logicalVolume)
-            setFadingToPause(false)
+            if (isActive) {
+                super.setVolume(0f)
+                super.pause()
+                // Restore the logical volume so the paused player resumes from the right level.
+                super.setVolume(logicalVolume)
+                setFadingToPause(false)
+            }
         }
     }
 

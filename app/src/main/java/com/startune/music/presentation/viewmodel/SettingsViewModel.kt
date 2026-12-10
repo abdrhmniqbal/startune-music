@@ -118,6 +118,7 @@ data class SettingsUiState(
     val audioVisualizerEnabled: Boolean = false,
     val smartCrossfadeEnabled: Boolean = false,
     val audioOutputMode: AudioOutputMode = AudioOutputMode.SYSTEM_DEFAULT,
+    val disableEffectsOnDac: Boolean = false,
     val pcmFloatOutputSupported: Boolean = true,
     val bitPerfectUsbOutputSupported: Boolean = false,
     val crossfadeDuration: Int = 2000,
@@ -574,6 +575,11 @@ class SettingsViewModel @Inject constructor(
         viewModelScope.launch {
             userPreferencesRepository.smartCrossfadeEnabledFlow.collect { enabled ->
                 _uiState.update { it.copy(smartCrossfadeEnabled = enabled) }
+            }
+        }
+        viewModelScope.launch {
+            userPreferencesRepository.disableEffectsOnDacFlow.collect { enabled ->
+                _uiState.update { it.copy(disableEffectsOnDac = enabled) }
             }
         }
 
@@ -1125,6 +1131,12 @@ class SettingsViewModel @Inject constructor(
     fun setAudioOutputMode(mode: AudioOutputMode) {
         viewModelScope.launch {
             userPreferencesRepository.setAudioOutputMode(supportedOrDefault(mode))
+        }
+    }
+
+    fun setDisableEffectsOnDac(enabled: Boolean) {
+        viewModelScope.launch {
+            userPreferencesRepository.setDisableEffectsOnDac(enabled)
         }
     }
 

@@ -844,6 +844,20 @@ object SettingsRegistry {
                 )
             ),
             SettingSpec(
+                id = "playback_disable_effects_on_dac",
+                itemKey = "item_playback_disable_effects_on_dac",
+                titleRes = R.string.setcat_disable_effects_on_dac_title,
+                subtitleRes = R.string.setcat_disable_effects_on_dac_subtitle,
+                category = SettingsCategory.PLAYBACK,
+                subscreenRoute = Screen.SettingsCategory.createRoute("playback"),
+                type = SettingType.SWITCH,
+                keywordsStatic = listOf(
+                    "dac", "usb", "bit-perfect", "bitperfect", "equalizer", "effect", "bypass"
+                ),
+                getValue = { it.disableEffectsOnDac },
+                onToggle = { viewModel, checked -> viewModel.setDisableEffectsOnDac(checked) }
+            ),
+            SettingSpec(
                 id = "playback_persistent_shuffle",
                 itemKey = "item_playback_persistent_shuffle",
                 titleRes = R.string.setcat_persistent_shuffle_title,

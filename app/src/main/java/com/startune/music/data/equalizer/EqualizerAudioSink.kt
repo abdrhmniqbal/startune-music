@@ -26,6 +26,7 @@ import kotlin.math.roundToLong
 class EqualizerAudioSink(
     sink: AudioSink,
     private val settings: StateFlow<AudioEffectsSettings>,
+    private val bypassAllEffects: () -> Boolean = { false },
 ) : ForwardingAudioSink(sink) {
 
     private val dsp = EqualizerDsp()
@@ -77,6 +78,10 @@ class EqualizerAudioSink(
 
     private fun prepare(input: ByteBuffer): ByteBuffer {
         if (encoding == C.ENCODING_INVALID) return input
+        if (bypassAllEffects()) {
+            dsp.reset()
+            return input
+        }
         dsp.update(settings.value)
         if (dsp.isBypassed) return input
 

@@ -283,6 +283,8 @@
     <string name="setcat_audio_output_mode_bit_perfect_usb">Bit-perfect USB (experimental)</string>
     <string name="setcat_audio_output_mode_bit_perfect_usb_description">Sends each track to a USB DAC unchanged, at its own sample rate. Needs a phone and DAC that support bit-perfect USB output, otherwise the normal path is used. Volume is then set by the DAC, and turning on the equalizer changes the signal.</string>
     <string name="setcat_audio_output_mode_bit_perfect_usb_unsupported">Requires Android 14 or newer and PCM_FLOAT output support.</string>
+    <string name="setcat_disable_effects_on_dac_title">Disable effects while connected to DAC</string>
+    <string name="setcat_disable_effects_on_dac_subtitle">Automatically bypasses equalizer and audio effects when a USB DAC is connected to keep output bit-perfect.</string>
     <string name="setcat_audio_output_mode_description">Choose how decoded PCM is sent to Android. Changing mode briefly restarts the audio output.</string>
     <string name="setcat_audio_output_mode_direct">Direct output (experimental)</string>
     <string name="setcat_audio_output_mode_direct_description">Attempts to use the same sample rate as the audio on most devices to avoid unnecessary resampling.</string>
