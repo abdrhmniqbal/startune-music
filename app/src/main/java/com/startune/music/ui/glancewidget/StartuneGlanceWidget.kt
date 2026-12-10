@@ -122,7 +122,7 @@ class StartuneGlanceWidget : GlanceAppWidget() {
 
         val baseModifier = GlanceModifier
             .fillMaxSize()
-            .clickable(actionStartActivity<MainActivity>())
+            .clickable(openPlayerActivityAction())
 
         Box(
             GlanceModifier.fillMaxSize()

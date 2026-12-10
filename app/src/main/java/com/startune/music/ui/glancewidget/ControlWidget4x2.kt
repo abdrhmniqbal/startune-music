@@ -69,7 +69,7 @@ class ControlWidget4x2 : GlanceAppWidget() {
                 .background(colors.surface)
                 .cornerRadius(30.dp)
                 .padding(14.dp)
-                .clickable(actionStartActivity<MainActivity>())
+                .clickable(openPlayerActivityAction())
         ) {
             Column(
                 modifier = GlanceModifier.fillMaxSize(),

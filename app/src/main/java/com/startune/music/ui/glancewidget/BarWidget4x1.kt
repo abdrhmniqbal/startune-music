@@ -66,7 +66,7 @@ class BarWidget4x1 : GlanceAppWidget() {
                 .background(colors.surface)
                 .cornerRadius(widgetCornerRadius)
                 .padding(horizontal = 11.dp, vertical = 10.dp)
-                .clickable(actionStartActivity<MainActivity>())
+                .clickable(openPlayerActivityAction())
         ) {
             Row(
                 modifier = GlanceModifier.fillMaxSize(),

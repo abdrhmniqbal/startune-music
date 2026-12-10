@@ -548,6 +548,7 @@ class MainActivity : ComponentActivity() {
             }
 
             intent.getBooleanExtra("ACTION_SHOW_PLAYER", false) -> {
+                intent.removeExtra("ACTION_SHOW_PLAYER")
                 playerViewModel.showPlayer()
             }
 

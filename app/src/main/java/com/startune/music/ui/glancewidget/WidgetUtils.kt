@@ -5,6 +5,11 @@ import android.util.LruCache
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 import androidx.glance.GlanceTheme
+import androidx.glance.action.Action
+import androidx.glance.action.ActionParameters
+import androidx.glance.action.actionParametersOf
+import androidx.glance.action.actionStartActivity
+import com.startune.music.MainActivity
 import androidx.glance.color.ColorProvider
 import androidx.glance.color.ColorProviders
 import androidx.glance.color.colorProviders
@@ -169,3 +174,10 @@ fun WidgetThemeColors.toGlanceColorProviders(): ColorProviders {
         inversePrimary = playBackground,
     )
 }
+
+internal fun openPlayerActivityAction(): Action =
+    actionStartActivity<MainActivity>(
+        actionParametersOf(
+            ActionParameters.Key<Boolean>("ACTION_SHOW_PLAYER") to true
+        )
+    )
