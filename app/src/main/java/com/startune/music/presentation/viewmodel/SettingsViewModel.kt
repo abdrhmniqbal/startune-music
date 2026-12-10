@@ -100,6 +100,7 @@ data class SettingsUiState(
     val queueAwareNext: Boolean = false,
     val appUpdateNotificationsEnabled: Boolean = true,
     val includePrereleases: Boolean = false,
+    val allowInsecureConnections: Boolean = false,
     val indexerNotificationsEnabled: Boolean = true,
     val autoBackupEnabled: Boolean = false,
     val autoBackupIntervalHours: Int = 24,
@@ -233,6 +234,7 @@ private sealed interface SettingsUiUpdate {
         val queueAwareNext: Boolean,
         val appUpdateNotificationsEnabled: Boolean,
         val includePrereleases: Boolean,
+        val allowInsecureConnections: Boolean,
         val indexerNotificationsEnabled: Boolean,
         val autoBackupEnabled: Boolean,
         val autoBackupIntervalHours: Int,
@@ -471,7 +473,8 @@ class SettingsViewModel @Inject constructor(
                 userPreferencesRepository.useFolderAlbumArtFlow,
                 userPreferencesRepository.folderFilterRescanRequiredFlow,
                 userPreferencesRepository.useArtworkColorForDetailsFlow,
-                userPreferencesRepository.audioVisualizerEnabledFlow
+                userPreferencesRepository.audioVisualizerEnabledFlow,
+                userPreferencesRepository.allowInsecureConnectionsFlow
             ) { values ->
                 val requestedAudioOutputMode = values[4] as AudioOutputMode
                 SettingsUiUpdate.Group2(
@@ -515,7 +518,8 @@ class SettingsViewModel @Inject constructor(
                     useFolderAlbumArt = values[37] as Boolean,
                     folderFilterRescanRequired = values[38] as Boolean,
                     useArtworkColorForDetails = values[39] as Boolean,
-                    audioVisualizerEnabled = values[40] as Boolean
+                    audioVisualizerEnabled = values[40] as Boolean,
+                    allowInsecureConnections = values[41] as Boolean
                 )
             }.collect { update ->
                 _uiState.update { state ->
@@ -550,6 +554,7 @@ class SettingsViewModel @Inject constructor(
                         queueAwareNext = update.queueAwareNext,
                         appUpdateNotificationsEnabled = update.appUpdateNotificationsEnabled,
                         includePrereleases = update.includePrereleases,
+                        allowInsecureConnections = update.allowInsecureConnections,
                         indexerNotificationsEnabled = update.indexerNotificationsEnabled,
                         autoBackupEnabled = update.autoBackupEnabled,
                         autoBackupIntervalHours = update.autoBackupIntervalHours,
@@ -1015,6 +1020,12 @@ class SettingsViewModel @Inject constructor(
     fun setIncludePrereleases(enabled: Boolean) {
         viewModelScope.launch {
             userPreferencesRepository.setIncludePrereleases(enabled)
+        }
+    }
+
+    fun setAllowInsecureConnections(enabled: Boolean) {
+        viewModelScope.launch {
+            userPreferencesRepository.setAllowInsecureConnections(enabled)
         }
     }
 

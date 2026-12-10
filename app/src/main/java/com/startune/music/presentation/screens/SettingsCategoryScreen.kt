@@ -105,6 +105,7 @@ import androidx.compose.material.icons.rounded.MusicNote
 import androidx.compose.material.icons.rounded.SystemUpdate
 import androidx.compose.material.icons.rounded.Restore
 import androidx.compose.material.icons.rounded.Science
+import androidx.compose.material.icons.rounded.Security
 import androidx.compose.material.icons.rounded.Translate
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Share
@@ -1891,6 +1892,15 @@ fun SettingsCategoryScreen(
                                     onCheckedChange = { settingsViewModel.setIncludePrereleases(it) },
                                     modifier = Modifier.settingHighlight("item_notifications_include_prereleases", highlightKey)
                                 )
+                                SwitchSettingItem(
+                                    title = stringResource(R.string.setcat_allow_insecure_connections_title),
+                                    subtitle = if (uiState.allowInsecureConnections) stringResource(R.string.setcat_allow_insecure_connections_enabled) else stringResource(R.string.setcat_allow_insecure_connections_disabled),
+                                    leadingIcon = { Icon(Icons.Rounded.Security, null, tint = MaterialTheme.colorScheme.secondary) },
+                                    checked = uiState.allowInsecureConnections,
+                                    onCheckedChange = { settingsViewModel.setAllowInsecureConnections(it) },
+                                    modifier = Modifier.settingHighlight("item_developer_allow_insecure_connections", highlightKey)
+                                )
+
                             }
 
                             SettingsSubsection(title = stringResource(R.string.setcat_maintenance)) {

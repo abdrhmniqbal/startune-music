@@ -1,13 +1,16 @@
 ﻿package com.startune.music.data.updates
 
+import android.Manifest
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
 import android.provider.Settings
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
+import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
 import androidx.work.ExistingWorkPolicy
 import androidx.work.OneTimeWorkRequestBuilder
@@ -286,7 +289,16 @@ class AppUpdateManager @Inject constructor(
         }
     }
 
+    private fun canPostNotifications(): Boolean {
+        return Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
+            ContextCompat.checkSelfPermission(
+                context,
+                Manifest.permission.POST_NOTIFICATIONS
+            ) == PackageManager.PERMISSION_GRANTED
+    }
+
     private fun notifyUpdateAvailable(info: AppUpdateInfo) {
+        if (!canPostNotifications()) return
         val notificationManager = NotificationManagerCompat.from(context)
         if (!notificationManager.areNotificationsEnabled()) return
         val openIntent = Intent(context, MainActivity::class.java).apply {
@@ -312,10 +324,14 @@ class AppUpdateManager @Inject constructor(
             .setContentIntent(pendingIntent)
             .setAutoCancel(true)
             .build()
-        notificationManager.notify(UPDATE_AVAILABLE_NOTIFICATION_ID, notification)
+        try {
+            notificationManager.notify(UPDATE_AVAILABLE_NOTIFICATION_ID, notification)
+        } catch (_: SecurityException) {
+        }
     }
 
     private fun notifyDownloadComplete(info: AppUpdateInfo, file: File) {
+        if (!canPostNotifications()) return
         val notificationManager = NotificationManagerCompat.from(context)
         if (!notificationManager.areNotificationsEnabled()) return
         val installUri = FileProvider.getUriForFile(
@@ -346,10 +362,13 @@ class AppUpdateManager @Inject constructor(
             .setContentIntent(pendingIntent)
             .setAutoCancel(true)
             .build()
-        notificationManager.notify(
-            DownloadUpdateWorker.DOWNLOAD_NOTIFICATION_ID,
-            notification
-        )
+        try {
+            notificationManager.notify(
+                DownloadUpdateWorker.DOWNLOAD_NOTIFICATION_ID,
+                notification
+            )
+        } catch (_: SecurityException) {
+        }
     }
 
     companion object {

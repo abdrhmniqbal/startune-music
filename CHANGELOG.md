@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- Added an opt-in "Allow insecure connections" setting for self-hosted servers with self-signed certificates, moved user-installed certificates to debug builds only, and fixed notification permission crashes, BLE audio output detection, splash theme attributes, and Korean plural formats.
+
 ## [2.0.2] - 2026-12-09
 
 - Genre cards now use two asymmetric corner presets and wider 1.6f cards, with long titles scrolling instead of ellipsizing.

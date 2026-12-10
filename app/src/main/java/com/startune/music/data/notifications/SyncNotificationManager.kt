@@ -1,9 +1,13 @@
 ﻿package com.startune.music.data.notifications
 
+import android.Manifest
 import android.app.NotificationManager
 import android.content.Context
+import android.content.pm.PackageManager
+import android.os.Build
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
+import androidx.core.content.ContextCompat
 import com.startune.music.R
 import com.startune.music.data.preferences.UserPreferencesRepository
 import com.startune.music.data.worker.SyncManager
@@ -56,6 +60,14 @@ class SyncNotificationManager @Inject constructor(
                 notificationManager.cancel(SYNC_NOTIFICATION_ID)
                 notificationShown = false
             }
+            return
+        }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            ContextCompat.checkSelfPermission(
+                context,
+                Manifest.permission.POST_NOTIFICATIONS
+            ) != PackageManager.PERMISSION_GRANTED
+        ) {
             return
         }
         if (!notificationManager.areNotificationsEnabled()) return

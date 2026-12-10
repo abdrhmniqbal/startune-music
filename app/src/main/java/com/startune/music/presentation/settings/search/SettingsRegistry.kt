@@ -881,6 +881,18 @@ object SettingsRegistry {
                 onToggle = { viewModel, checked -> viewModel.setAppUpdateNotificationsEnabled(checked) }
             ),
             SettingSpec(
+                id = "developer_allow_insecure_connections",
+                itemKey = "item_developer_allow_insecure_connections",
+                titleRes = R.string.setcat_allow_insecure_connections_title,
+                subtitleRes = R.string.setcat_allow_insecure_connections_disabled,
+                category = SettingsCategory.DEVELOPER,
+                subscreenRoute = Screen.SettingsCategory.createRoute("developer"),
+                type = SettingType.SWITCH,
+                keywordsStatic = listOf("insecure", "ssl", "tls", "certificate", "self-signed", "https"),
+                getValue = { it.allowInsecureConnections },
+                onToggle = { viewModel, checked -> viewModel.setAllowInsecureConnections(checked) }
+            ),
+            SettingSpec(
                 id = "notifications_include_prereleases",
                 itemKey = "item_notifications_include_prereleases",
                 titleRes = R.string.setcat_include_prereleases_title,

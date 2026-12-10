@@ -261,6 +261,9 @@
     <string name="setcat_app_update_notifications_disabled">Updates are discovered silently.</string>
     <string name="setcat_include_prereleases_title">Join preview releases</string>
     <string name="setcat_include_prereleases_enabled">Pre-release versions are offered to you.</string>
+    <string name="setcat_allow_insecure_connections_title">Izinkan koneksi tidak aman</string>
+    <string name="setcat_allow_insecure_connections_enabled">Menerima sertifikat HTTPS self-signed atau tidak tepercaya (untuk server self-hosted)</string>
+    <string name="setcat_allow_insecure_connections_disabled">Memverifikasi sertifikat HTTPS dan hostname secara ketat</string>
     <string name="setcat_include_prereleases_disabled">Only stable releases are offered.</string>
     <string name="setcat_indexer_notifications_title">Indexing notifications</string>
     <string name="setcat_indexer_notifications_enabled">Show scan progress in the notification shade.</string>

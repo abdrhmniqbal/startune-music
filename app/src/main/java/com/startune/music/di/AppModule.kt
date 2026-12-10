@@ -45,6 +45,7 @@ import com.startune.music.data.database.PlayedEntityDao
 import com.startune.music.data.database.StartuneDatabase
 import com.startune.music.data.database.SearchHistoryDao
 import com.startune.music.data.database.TransitionDao
+import com.startune.music.data.network.InsecureConnectionManager
 import com.startune.music.data.preferences.UserPreferencesRepository
 import com.startune.music.data.preferences.PlaylistPreferencesRepository
 import com.startune.music.data.preferences.dataStore
@@ -391,7 +392,7 @@ object AppModule {
      */
     @Provides
     @Singleton
-    fun provideOkHttpClient(): OkHttpClient {
+    fun provideOkHttpClient(insecureConnectionManager: InsecureConnectionManager): OkHttpClient {
         val loggingInterceptor = HttpLoggingInterceptor().apply {
             level = if (BuildConfig.DEBUG) {
                 HttpLoggingInterceptor.Level.HEADERS
@@ -414,6 +415,8 @@ object AppModule {
         )
         
         return OkHttpClient.Builder()
+            .sslSocketFactory(insecureConnectionManager.sslSocketFactory, insecureConnectionManager.trustManager)
+            .hostnameVerifier(insecureConnectionManager.hostnameVerifier)
             .connectionPool(connectionPool)
             .connectTimeout(30, java.util.concurrent.TimeUnit.SECONDS)
             .readTimeout(30, java.util.concurrent.TimeUnit.SECONDS)
@@ -437,7 +440,7 @@ object AppModule {
     @Provides
     @Singleton
     @FastOkHttpClient
-    fun provideFastOkHttpClient(): OkHttpClient {
+    fun provideFastOkHttpClient(insecureConnectionManager: InsecureConnectionManager): OkHttpClient {
         val loggingInterceptor = HttpLoggingInterceptor().apply {
             level = if (BuildConfig.DEBUG) {
                 HttpLoggingInterceptor.Level.HEADERS
@@ -468,6 +471,8 @@ object AppModule {
         }
 
         return OkHttpClient.Builder()
+            .sslSocketFactory(insecureConnectionManager.sslSocketFactory, insecureConnectionManager.trustManager)
+            .hostnameVerifier(insecureConnectionManager.hostnameVerifier)
             .dns(dns)
             .connectionPool(connectionPool)
             .protocols(listOf(okhttp3.Protocol.HTTP_1_1))

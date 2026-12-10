@@ -261,6 +261,9 @@
     <string name="setcat_app_update_notifications_disabled">Updates are discovered silently.</string>
     <string name="setcat_include_prereleases_title">Join preview releases</string>
     <string name="setcat_include_prereleases_enabled">Pre-release versions are offered to you.</string>
+    <string name="setcat_allow_insecure_connections_title">Allow insecure connections</string>
+    <string name="setcat_allow_insecure_connections_enabled">Accepts self-signed or untrusted HTTPS certificates (for self-hosted servers)</string>
+    <string name="setcat_allow_insecure_connections_disabled">Strictly verifies HTTPS certificates and hostnames</string>
     <string name="setcat_include_prereleases_disabled">Only stable releases are offered.</string>
     <string name="setcat_indexer_notifications_title">Indexing notifications</string>
     <string name="setcat_indexer_notifications_enabled">Show scan progress in the notification shade.</string>

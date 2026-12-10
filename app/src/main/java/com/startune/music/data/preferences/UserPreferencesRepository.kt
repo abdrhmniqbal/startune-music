@@ -179,6 +179,7 @@ constructor(
         val CHECK_UPDATES_ON_STARTUP = booleanPreferencesKey("check_updates_on_startup")
         val LAST_SEEN_APP_VERSION = stringPreferencesKey("last_seen_app_version")
         val INCLUDE_PRERELEASES = booleanPreferencesKey("include_prereleases")
+        val ALLOW_INSECURE_CONNECTIONS = booleanPreferencesKey("allow_insecure_connections")
         val INDEXER_NOTIFICATIONS_ENABLED = booleanPreferencesKey("indexer_notifications_enabled")
         val LAST_NOTIFIED_UPDATE_VERSION = stringPreferencesKey("last_notified_update_version")
         val DISMISSED_UPDATE_VERSION = stringPreferencesKey("dismissed_update_version")
@@ -1318,6 +1319,11 @@ constructor(
                 preferences[PreferencesKeys.INCLUDE_PRERELEASES] ?: false
             }
 
+    val allowInsecureConnectionsFlow: Flow<Boolean> =
+            dataStore.data.map { preferences ->
+                preferences[PreferencesKeys.ALLOW_INSECURE_CONNECTIONS] ?: false
+            }
+
     val indexerNotificationsEnabledFlow: Flow<Boolean> =
             dataStore.data.map { preferences ->
                 preferences[PreferencesKeys.INDEXER_NOTIFICATIONS_ENABLED] ?: true
@@ -2071,6 +2077,12 @@ constructor(
     suspend fun setIncludePrereleases(enabled: Boolean) {
         dataStore.edit { preferences ->
             preferences[PreferencesKeys.INCLUDE_PRERELEASES] = enabled
+        }
+    }
+
+    suspend fun setAllowInsecureConnections(enabled: Boolean) {
+        dataStore.edit { preferences ->
+            preferences[PreferencesKeys.ALLOW_INSECURE_CONNECTIONS] = enabled
         }
     }
 

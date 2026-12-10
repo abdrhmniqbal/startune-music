@@ -71,6 +71,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.activity.compose.LocalActivity
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.unit.Dp
@@ -1364,7 +1365,7 @@ fun SearchResultsList(
     )
 
     if (showPlaylistMultiSelectionSheet && selectedPlaylists.isNotEmpty()) {
-        val activity = LocalContext.current as? android.app.Activity
+        val activity = LocalActivity.current
         PlaylistMultiSelectionBottomSheet(
             selectedPlaylists = selectedPlaylists,
             playerViewModel = playerViewModel,
