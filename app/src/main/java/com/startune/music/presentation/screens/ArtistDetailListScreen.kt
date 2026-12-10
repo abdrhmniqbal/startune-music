@@ -74,6 +74,8 @@ import com.startune.music.data.model.SortOption
 import com.startune.music.presentation.components.CollapsibleCommonTopBar
 import com.startune.music.presentation.components.ExpressiveEmptyState
 import com.startune.music.presentation.components.ExpressiveScrollBar
+import com.startune.music.presentation.components.artistAlbumSectionFastScrollLabel
+import com.startune.music.presentation.components.songFastScrollLabel
 import com.startune.music.presentation.components.LibrarySortBottomSheet
 import com.startune.music.presentation.components.MiniPlayerHeight
 import com.startune.music.presentation.components.PlaylistBottomSheet
@@ -601,9 +603,29 @@ fun ArtistDetailListScreen(
                     }
 
                     if (collapseFraction > 0.95f) {
+                        val artistDetailFastScrollLabelProvider = remember(
+                            view,
+                            sortedTracks,
+                            gridSections,
+                            trackSortOption,
+                            albumSortOption,
+                            isSelectionMode,
+                            isAlbumSelectionMode
+                        ) {
+                            { index: Int ->
+                                if (view == ArtistDetailView.Tracks) {
+                                    val offset = if (isSelectionMode) 1 else 0
+                                    songFastScrollLabel(sortedTracks.getOrNull(index - offset), trackSortOption)
+                                } else {
+                                    val offset = if (isAlbumSelectionMode) 1 else 0
+                                    artistAlbumSectionFastScrollLabel(gridSections.getOrNull(index - offset), albumSortOption)
+                                }
+                            }
+                        }
                         ExpressiveScrollBar(
                             listState = if (isGridView) null else if (view == ArtistDetailView.Tracks) lazyListState else albumsListState,
                             gridState = if (isGridView) albumsGridState else null,
+                            dragLabelProvider = artistDetailFastScrollLabelProvider,
                             modifier = Modifier
                                 .align(Alignment.CenterEnd)
                                 .padding(

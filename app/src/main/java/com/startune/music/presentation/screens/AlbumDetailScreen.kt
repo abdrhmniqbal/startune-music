@@ -138,6 +138,7 @@ import com.startune.music.data.model.SortOption
 import com.startune.music.data.offline.CloudOfflineRepository
 import com.startune.music.presentation.components.CollapsibleCommonTopBar
 import com.startune.music.presentation.components.ExpressiveScrollBar
+import com.startune.music.presentation.components.songFastScrollLabel
 import com.startune.music.presentation.components.LibrarySortBottomSheet
 import com.startune.music.presentation.components.MiniPlayerHeight
 import com.startune.music.presentation.components.PlaylistBottomSheet
@@ -694,8 +695,15 @@ fun AlbumDetailScreen(
                     )
 
                     if (showScrollBar) {
+                        val albumSongFastScrollLabelProvider = remember(displaySongs, sortOption, isDefaultOrder) {
+                            { index: Int ->
+                                if (isDefaultOrder) null
+                                else songFastScrollLabel(displaySongs.getOrNull(index - 3), sortOption)
+                            }
+                        }
                         ExpressiveScrollBar(
                             listState = lazyListState,
+                            dragLabelProvider = albumSongFastScrollLabelProvider,
                             modifier = Modifier
                                 .align(Alignment.CenterEnd)
                                 .padding(

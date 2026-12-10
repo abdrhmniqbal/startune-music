@@ -81,6 +81,8 @@ import com.startune.music.data.model.SortOption
 import com.startune.music.presentation.components.CollapsibleCommonTopBar
 import com.startune.music.presentation.components.ExpressiveEmptyState
 import com.startune.music.presentation.components.ExpressiveScrollBar
+import com.startune.music.presentation.components.genreAlbumFastScrollLabel
+import com.startune.music.presentation.components.artistFastScrollLabel
 import com.startune.music.presentation.components.LibrarySortBottomSheet
 import com.startune.music.presentation.components.MiniPlayerHeight
 import com.startune.music.presentation.components.PlaylistBottomSheet
@@ -786,6 +788,29 @@ fun GenreDetailListScreen(
                     }
 
                     if (collapseFraction > 0.95f) {
+                        val genreDetailFastScrollLabelProvider = remember(
+                            view,
+                            sortedAlbums,
+                            sortedArtists,
+                            albumsSortOption,
+                            artistsSortOption,
+                            isAlbumSelectionMode,
+                            isArtistSelectionMode
+                        ) {
+                            { index: Int ->
+                                when (view) {
+                                    GenreDetailView.Albums -> {
+                                        val offset = if (isAlbumSelectionMode) 1 else 0
+                                        genreAlbumFastScrollLabel(sortedAlbums.getOrNull(index - offset), albumsSortOption)
+                                    }
+                                    GenreDetailView.Artists -> {
+                                        val offset = if (isArtistSelectionMode) 1 else 0
+                                        artistFastScrollLabel(sortedArtists.getOrNull(index - offset), artistsSortOption)
+                                    }
+                                    else -> null
+                                }
+                            }
+                        }
                         ExpressiveScrollBar(
                             listState = when (view) {
                                 GenreDetailView.Songs -> songsListState
@@ -797,6 +822,7 @@ fun GenreDetailListScreen(
                                 GenreDetailView.Artists -> if (isGridView) artistsGridState else null
                                 else -> null
                             },
+                            dragLabelProvider = genreDetailFastScrollLabelProvider,
                             modifier = Modifier
                                 .align(Alignment.CenterEnd)
                                 .padding(

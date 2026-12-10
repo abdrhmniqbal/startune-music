@@ -66,6 +66,7 @@ import com.startune.music.presentation.components.MiniPlayerHeight
 import com.startune.music.presentation.components.PlaylistContainer
 import com.startune.music.presentation.components.albumFastScrollLabel
 import com.startune.music.presentation.components.artistFastScrollLabel
+import com.startune.music.presentation.components.playlistFastScrollLabel
 import com.startune.music.presentation.viewmodel.ColorSchemePair
 import com.startune.music.presentation.viewmodel.PlayerViewModel
 import com.startune.music.presentation.viewmodel.PlaylistUiState
@@ -861,6 +862,16 @@ fun LibraryMixesTab(
                 bottomBarHeight = bottomBarHeight
             )
         } else {
+            val listState = rememberLazyListState()
+            val stablePlayerState by playerViewModel.stablePlayerState.collectAsStateWithLifecycle()
+            val mixFastScrollLabelProvider = remember(filteredMixes, playlistUiState.currentPlaylistSortOption) {
+                { index: Int ->
+                    playlistFastScrollLabel(
+                        playlist = filteredMixes.getOrNull(index),
+                        sortOption = playlistUiState.currentPlaylistSortOption
+                    )
+                }
+            }
             val mixesPullToRefreshState = rememberPullToRefreshState()
             PullToRefreshBox(
                 isRefreshing = isRefreshing,
@@ -875,32 +886,53 @@ fun LibraryMixesTab(
                     )
                 }
             ) {
-                LazyColumn(
-                    modifier = Modifier
-                        .padding(start = 12.dp, end = 12.dp, bottom = 6.dp)
-                        .fillMaxSize()
-                        .clip(
-                            RoundedCornerShape(
-                                topStart = 12.dp,
-                                topEnd = 12.dp,
-                                bottomStart = PlayerSheetCollapsedCornerRadius,
-                                bottomEnd = PlayerSheetCollapsedCornerRadius
+                Box(modifier = Modifier.fillMaxSize()) {
+                    LazyColumn(
+                        state = listState,
+                        modifier = Modifier
+                            .padding(
+                                start = 12.dp,
+                                end = if (listState.canScrollForward || listState.canScrollBackward) 22.dp else 12.dp,
+                                bottom = 6.dp
                             )
-                        ),
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
-                    contentPadding = PaddingValues(bottom = bottomBarHeight + MiniPlayerHeight + 30.dp)
-                ) {
-                    items(filteredMixes, key = { it.id }) { mix ->
-                        LibraryMixCard(
-                            playlist = mix,
-                            playerViewModel = playerViewModel,
-                            onSeeAllClick = {
-                                navController.navigateSafely(Screen.MixDetail.createRoute(mix.id))
-                            },
-                            onMoreOptionsClick = onMoreOptionsClick,
-                            onMixMoreOptionsClick = onMixMoreOptionsClick
-                        )
+                            .fillMaxSize()
+                            .clip(
+                                RoundedCornerShape(
+                                    topStart = 12.dp,
+                                    topEnd = 12.dp,
+                                    bottomStart = PlayerSheetCollapsedCornerRadius,
+                                    bottomEnd = PlayerSheetCollapsedCornerRadius
+                                )
+                            ),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                        contentPadding = PaddingValues(bottom = bottomBarHeight + MiniPlayerHeight + 30.dp)
+                    ) {
+                        items(filteredMixes, key = { it.id }) { mix ->
+                            LibraryMixCard(
+                                playlist = mix,
+                                playerViewModel = playerViewModel,
+                                onSeeAllClick = {
+                                    navController.navigateSafely(Screen.MixDetail.createRoute(mix.id))
+                                },
+                                onMoreOptionsClick = onMoreOptionsClick,
+                                onMixMoreOptionsClick = onMixMoreOptionsClick
+                            )
+                        }
                     }
+
+                    val bottomPadding = if (stablePlayerState.currentSong != null && stablePlayerState.currentSong != Song.emptySong())
+                        bottomBarHeight + MiniPlayerHeight + 16.dp
+                    else
+                        bottomBarHeight + 16.dp
+
+                    ExpressiveScrollBar(
+                        modifier = Modifier
+                            .align(Alignment.CenterEnd)
+                            .padding(end = 4.dp, top = 16.dp, bottom = bottomPadding),
+                        listState = listState,
+                        dragLabelProvider = mixFastScrollLabelProvider,
+                        autoHide = false
+                    )
                 }
             }
         }

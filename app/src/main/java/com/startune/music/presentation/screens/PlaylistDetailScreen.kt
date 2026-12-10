@@ -133,6 +133,7 @@ import com.startune.music.presentation.components.PlaylistBottomSheet
 import com.startune.music.presentation.components.QueuePlaylistSongItem
 import com.startune.music.presentation.components.SongPickerBottomSheet
 import com.startune.music.presentation.components.ExpressiveScrollBar
+import com.startune.music.presentation.components.songFastScrollLabel
 import com.startune.music.presentation.components.SmartImage
 import com.startune.music.presentation.components.SongInfoBottomSheet
 import com.startune.music.presentation.components.SongMultiSelectionHost
@@ -898,8 +899,23 @@ fun PlaylistDetailScreen(
                                     .zIndex(1f)
                             )
 
+                            val activePlaylistSortOption = when {
+                                uiState.playlistSongsOrderMode is PlaylistSongsOrderMode.Manual -> SortOption.SongDefaultOrder
+                                currentPlaylist != null -> uiState.currentPlaylistSongsSortOption
+                                else -> SortOption.SongTitleAZ
+                            }
+                            val playlistSongFastScrollLabelProvider = remember(localReorderableSongs, activePlaylistSortOption) {
+                                { index: Int ->
+                                    songFastScrollLabel(
+                                        song = localReorderableSongs.getOrNull(index - 1),
+                                        sortOption = activePlaylistSortOption
+                                    )
+                                }
+                            }
+
                             ExpressiveScrollBar(
                                 listState = listState,
+                                dragLabelProvider = playlistSongFastScrollLabelProvider,
                                 modifier = Modifier
                                     .align(Alignment.CenterEnd)
                                     .padding(

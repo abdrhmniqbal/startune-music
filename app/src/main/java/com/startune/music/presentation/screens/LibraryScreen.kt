@@ -269,6 +269,8 @@ import androidx.paging.compose.collectAsLazyPagingItems
 import androidx.paging.compose.itemContentType
 import androidx.paging.LoadState
 import com.startune.music.presentation.components.ExpressiveScrollBar
+import com.startune.music.presentation.components.folderFastScrollLabel
+import com.startune.music.presentation.components.songFastScrollLabel
 import com.startune.music.presentation.components.GenreCategoriesGrid
 import com.startune.music.presentation.components.LibrarySortBottomSheet
 import com.startune.music.presentation.library.sortFolderSongs
@@ -3201,11 +3203,27 @@ fun LibraryFoldersTab(
                             else
                                 bottomBarHeight + 16.dp
 
+                            val folderFastScrollLabelProvider = remember(itemsToShow, songsToShow, currentSortOption, songSortOption) {
+                                { index: Int ->
+                                    if (index in itemsToShow.indices) {
+                                        folderFastScrollLabel(itemsToShow[index], currentSortOption)
+                                    } else {
+                                        val songIndex = index - itemsToShow.size
+                                        if (songIndex in songsToShow.indices) {
+                                            songFastScrollLabel(songsToShow[songIndex], songSortOption)
+                                        } else {
+                                            null
+                                        }
+                                    }
+                                }
+                            }
+
                             ExpressiveScrollBar(
                                 modifier = Modifier
                                     .align(Alignment.CenterEnd)
                                     .padding(end = 4.dp, top = 16.dp, bottom = bottomPadding),
                                 listState = listState,
+                                dragLabelProvider = folderFastScrollLabelProvider,
                                 autoHide = false
                             )
                         }
