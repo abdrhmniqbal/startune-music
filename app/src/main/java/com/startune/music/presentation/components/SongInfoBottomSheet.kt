@@ -480,14 +480,14 @@ fun SongInfoBottomSheet(
                                                     onClick = onPlaySong
                                                 )
                                                 MoreMenuActionCard(
-                                                    label = stringResource(R.string.action_queue_next),
+                                                    label = stringResource(R.string.detail_hero_play_next),
                                                     icon = Icons.AutoMirrored.Filled.QueueMusic,
                                                     contentDescription = stringResource(R.string.cd_play_next_in_queue),
                                                     modifier = Modifier.weight(1f),
                                                     onClick = onAddNextToQueue
                                                 )
                                                 MoreMenuActionCard(
-                                                    label = stringResource(R.string.shortcut_playlist_short),
+                                                    label = stringResource(R.string.cd_add_to_playlist),
                                                     icon = Icons.AutoMirrored.Rounded.PlaylistAdd,
                                                     contentDescription = stringResource(R.string.cd_add_to_playlist),
                                                     modifier = Modifier.weight(1f),

@@ -284,7 +284,7 @@ fun MultiSelectionBottomSheet(
                     }
                     item {
                         MoreMenuListRow(
-                            label = stringResource(R.string.action_queue_next),
+                            label = stringResource(R.string.detail_hero_play_next),
                             icon = Icons.AutoMirrored.Filled.QueueMusic,
                             onClick = {
                                 onPlayNext()
@@ -294,7 +294,7 @@ fun MultiSelectionBottomSheet(
                     }
                     item {
                         MoreMenuListRow(
-                            label = stringResource(R.string.shortcut_playlist_short),
+                            label = stringResource(R.string.cd_add_to_playlist),
                             icon = Icons.AutoMirrored.Rounded.PlaylistAdd,
                             onClick = {
                                 onAddToPlaylist()

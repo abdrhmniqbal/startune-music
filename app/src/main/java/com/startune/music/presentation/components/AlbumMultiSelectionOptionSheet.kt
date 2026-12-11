@@ -131,7 +131,7 @@ fun AlbumMultiSelectionOptionSheet(
                     }
                 )
                 MoreMenuListRow(
-                    label = stringResource(R.string.action_queue_next),
+                    label = stringResource(R.string.detail_hero_play_next),
                     icon = Icons.AutoMirrored.Filled.QueueMusic,
                     onClick = {
                         onPlayNext()
