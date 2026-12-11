@@ -438,6 +438,7 @@ class PlayerViewModel @Inject constructor(
     private val _sheetState = MutableStateFlow(PlayerSheetState.COLLAPSED)
     val sheetState: StateFlow<PlayerSheetState> = _sheetState.asStateFlow()
     private val _isSheetVisible = MutableStateFlow(false)
+    private var pendingOpenFullPlayer = false
     private val _bottomBarHeight = MutableStateFlow(0)
     val bottomBarHeight: StateFlow<Int> = _bottomBarHeight.asStateFlow()
     private val _predictiveBackCollapseFraction = MutableStateFlow(0f)
@@ -1711,6 +1712,19 @@ class PlayerViewModel @Inject constructor(
     init {
         traceSection("PlayerViewModel.init") {
             Timber.tag("PlayerViewModel").i("init started.")
+
+            viewModelScope.launch {
+                stablePlayerState
+                    .map { it.currentSong != null }
+                    .distinctUntilChanged()
+                    .collect { hasSong ->
+                        if (hasSong && pendingOpenFullPlayer) {
+                            pendingOpenFullPlayer = false
+                            _isSheetVisible.value = true
+                            expandPlayerSheet()
+                        }
+                    }
+            }
 
             // Cast initialization if already connected
             val currentSession = sessionManager?.currentCastSession
@@ -3386,13 +3400,19 @@ class PlayerViewModel @Inject constructor(
             _isSheetVisible.value = true
 
             internalPlaySongs(queueSongs, externalResult.song, context.getString(R.string.external_queue_label), null)
-            showPlayer()
+            showPlayer(expand = false)
         }
     }
 
-    fun showPlayer() {
+    fun showPlayer(expand: Boolean = true) {
         if (stablePlayerState.value.currentSong != null) {
+            pendingOpenFullPlayer = false
             _isSheetVisible.value = true
+            if (expand) {
+                expandPlayerSheet()
+            }
+        } else if (expand) {
+            pendingOpenFullPlayer = true
         }
     }
 
