@@ -137,19 +137,23 @@ class ReplayGainManager @Inject constructor() {
     private fun extractGainValue(propertyMap: Map<String, Array<String>>, keys: List<String>): Float? {
         for (key in keys) {
             val rawValue = propertyMap[key]?.firstOrNull() ?: continue
-            return parseGainString(rawValue)
+            return parseGainString(rawValue, isR128Q78Key = key.startsWith("R128_"))
         }
         return null
     }
 
     /**
-     * Parses a ReplayGain string like "-6.54 dB" or "+3.21 dB" into a Float.
-     * Handles variants with or without "dB" suffix and various whitespace.
+     * Parses a ReplayGain string like "-6.54 dB" or "+3.21 dB" into a Float dB value.
+     * For EBU R128 tags (`R128_TRACK_GAIN`, `R128_ALBUM_GAIN`), values without an explicit
+     * "dB" unit follow the Q7.8 fixed-point specification (1/256 dB).
      */
-    private fun parseGainString(raw: String): Float? {
-        val cleaned = raw.trim()
+    internal fun parseGainString(raw: String, isR128Q78Key: Boolean = false): Float? {
+        val trimmed = raw.trim()
+        val hasExplicitDb = trimmed.contains(Regex("[dD][bB]"))
+        val cleaned = trimmed
             .replace(Regex("[dD][bB]"), "")
             .trim()
-        return cleaned.toFloatOrNull()
+        val value = cleaned.toFloatOrNull() ?: return null
+        return if (isR128Q78Key && !hasExplicitDb) value / 256f else value
     }
 }

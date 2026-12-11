@@ -35,6 +35,7 @@ class ReplayGainProcessor(
     private val scope: CoroutineScope,
     private val currentSessionMediaItem: () -> MediaItem?,
     private val currentSessionPlayer: () -> Player = { engine.masterPlayer },
+    private val isInternalVolumeChange: () -> Boolean = { false },
 ) {
     private companion object {
         private const val TAG = "MusicService_Startune"
@@ -80,7 +81,7 @@ class ReplayGainProcessor(
      * [userSelectedVolume]).
      */
     fun onPlayerVolumeChanged(volume: Float) {
-        if (engine.isTransitionRunning()) return
+        if (engine.isTransitionRunning() || isInternalVolumeChange()) return
         val expected = expectedVolume
         if (expected != null && abs(expected - volume) < 0.001f) {
             expectedVolume = null

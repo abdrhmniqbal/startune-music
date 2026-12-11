@@ -217,6 +217,11 @@ class MusicService : MediaSessionService() {
             scope = serviceScope,
             currentSessionMediaItem = { mediaSession?.player?.currentMediaItem },
             currentSessionPlayer = { mediaSession?.player ?: engine.masterPlayer },
+            isInternalVolumeChange = {
+                engine.isFocusVolumeAdjustmentActive() ||
+                    (mediaSession?.player?.unwrapPreviousButtonPlayer()?.unwrapMappingPlayer() as? FadingPlayer)
+                        ?.isFading == true
+            },
         )
     }
 

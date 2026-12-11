@@ -7,6 +7,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- Fixed ReplayGain mistaking audio-focus ducking and fade volume changes for user volume changes, and corrected EBU R128 gain tags to parse as Q7.8 fixed-point values.
 - Fixed playback engine audit issues: ReplayGain follows the session player, effects bypass on USB DAC, TTL on resolved stream URIs, speed-aware crossfade timing, and FadingPlayer cleanup on player swaps.
 - Added fast-scroll drag labels to album, artist, genre, folder, playlist, and mix lists, and gave the mixes tab its own scrollbar.
 - The Play button on mix and playlist details now shows Play, Pause, or Resume based on what is playing and toggles playback instead of always restarting.

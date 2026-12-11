@@ -481,6 +481,7 @@ class DualPlayerEngine @Inject constructor(
     private var audioFocusPrefsJob: Job? = null
     private var focusFadeJob: Job? = null
     private var focusFadeTargetVolume: Float = 1f
+    private var lastFocusVolumeWriteAtMs: Long = 0L
     private var focusFadeTargetMediaId: String? = null
     private var duckedMediaId: String? = null
     private var lastPlayWhenReadyAtMs: Long = 0L
@@ -601,15 +602,23 @@ class DualPlayerEngine @Inject constructor(
         return mode == AudioManager.MODE_IN_CALL || mode == AudioManager.MODE_RINGTONE
     }
 
+    fun isFocusVolumeAdjustmentActive(): Boolean {
+        val recentWrite = lastFocusVolumeWriteAtMs > 0L &&
+            (SystemClock.elapsedRealtime() - lastFocusVolumeWriteAtMs) < 250L
+        return isDucked || focusFadeJob?.isActive == true || recentWrite
+    }
+
     private suspend fun fadeEngineVolume(from: Float, to: Float, durationMs: Long = 200L) {
         val startedAtMs = SystemClock.elapsedRealtime()
         while (true) {
             val elapsed = (SystemClock.elapsedRealtime() - startedAtMs).coerceAtMost(durationMs)
             val progress = (elapsed.toFloat() / durationMs).coerceIn(0f, 1f)
+            lastFocusVolumeWriteAtMs = SystemClock.elapsedRealtime()
             playerA.volume = (from + (to - from) * progress).coerceIn(0f, 1f)
             if (elapsed >= durationMs) break
             delay(16L)
         }
+        lastFocusVolumeWriteAtMs = SystemClock.elapsedRealtime()
         playerA.volume = to.coerceIn(0f, 1f)
     }
 
@@ -621,6 +630,7 @@ class DualPlayerEngine @Inject constructor(
         if (!playerA.isPlaying && !playerA.playWhenReady) {
             if (isDucked) {
                 isDucked = false
+                lastFocusVolumeWriteAtMs = SystemClock.elapsedRealtime()
                 playerA.volume = duckedFromVolume
             }
             pauseAction()
@@ -641,6 +651,7 @@ class DualPlayerEngine @Inject constructor(
             isDucked = false
             fadeEngineVolume(startVolume, 0f)
             pauseAction()
+            lastFocusVolumeWriteAtMs = SystemClock.elapsedRealtime()
             playerA.volume = focusFadeTargetVolume
         }
     }
@@ -660,6 +671,7 @@ class DualPlayerEngine @Inject constructor(
             } else {
                 focusFadeTargetVolume
             }
+            lastFocusVolumeWriteAtMs = SystemClock.elapsedRealtime()
             playerA.volume = 0f
             resumeAction()
             fadeEngineVolume(0f, target)
