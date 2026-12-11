@@ -261,6 +261,9 @@
     <string name="setcat_app_update_notifications_disabled">Updates are discovered silently.</string>
     <string name="setcat_include_prereleases_title">Join preview releases</string>
     <string name="setcat_include_prereleases_enabled">Pre-release versions are offered to you.</string>
+    <string name="setcat_allow_insecure_connections_title">Izinkan koneksi tidak aman</string>
+    <string name="setcat_allow_insecure_connections_enabled">Menerima sertifikat HTTPS self-signed atau tidak tepercaya (untuk server self-hosted)</string>
+    <string name="setcat_allow_insecure_connections_disabled">Memverifikasi sertifikat HTTPS dan hostname secara ketat</string>
     <string name="setcat_include_prereleases_disabled">Only stable releases are offered.</string>
     <string name="setcat_indexer_notifications_title">Indexing notifications</string>
     <string name="setcat_indexer_notifications_enabled">Show scan progress in the notification shade.</string>
@@ -280,6 +283,8 @@
     <string name="setcat_audio_output_mode_bit_perfect_usb">USB bit-perfect (eksperimental)</string>
     <string name="setcat_audio_output_mode_bit_perfect_usb_description">Mengirim setiap lagu ke DAC USB tanpa perubahan, pada laju sampelnya sendiri. Ponsel dan DAC harus mendukung keluaran USB bit-perfect; jika tidak, jalur normal yang digunakan. Volume kemudian diatur oleh DAC, dan menyalakan equalizer akan mengubah sinyal.</string>
     <string name="setcat_audio_output_mode_bit_perfect_usb_unsupported">Memerlukan Android 14 atau lebih baru dan dukungan keluaran PCM_FLOAT.</string>
+    <string name="setcat_disable_effects_on_dac_title">Nonaktifkan efek saat terhubung ke DAC</string>
+    <string name="setcat_disable_effects_on_dac_subtitle">Otomatis melewati equalizer dan efek audio saat DAC USB terhubung agar keluaran audio tetap bit-perfect.</string>
     <string name="setcat_audio_output_mode_description">Pilih cara PCM hasil dekode dikirim ke Android. Mengubah mode akan memulai ulang keluaran audio sesaat.</string>
     <string name="setcat_audio_output_mode_direct">Keluaran langsung (eksperimental)</string>
     <string name="setcat_audio_output_mode_direct_description">Mencoba menggunakan laju sampel yang sama dengan audio di sebagian besar perangkat untuk menghindari pengambilan sampel ulang yang tidak perlu.</string>
