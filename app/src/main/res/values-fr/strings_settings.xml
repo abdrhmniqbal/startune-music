@@ -261,6 +261,9 @@
     <string name="setcat_app_update_notifications_disabled">Les mises à jour sont détectées silencieusement.</string>
     <string name="setcat_include_prereleases_title">Rejoindre les versions d\'aperçu</string>
     <string name="setcat_include_prereleases_enabled">Les préversions vous sont proposées.</string>
+    <string name="setcat_allow_insecure_connections_title">Allow insecure connections</string>
+    <string name="setcat_allow_insecure_connections_enabled">Accepts self-signed or untrusted HTTPS certificates (for self-hosted servers)</string>
+    <string name="setcat_allow_insecure_connections_disabled">Strictly verifies HTTPS certificates and hostnames</string>
     <string name="setcat_include_prereleases_disabled">Seules les versions stables sont proposées.</string>
     <string name="setcat_indexer_notifications_title">Notifications d\'indexation</string>
     <string name="setcat_indexer_notifications_enabled">Afficher la progression de l\'analyse dans le panneau de notifications.</string>
@@ -280,6 +283,8 @@
     <string name="setcat_audio_output_mode_bit_perfect_usb">USB bit-perfect (expérimental)</string>
     <string name="setcat_audio_output_mode_bit_perfect_usb_description">Envoie chaque piste vers un DAC USB sans modification, à sa propre fréquence d\'échantillonnage. Nécessite un téléphone et un DAC prenant en charge la sortie USB bit-perfect, sinon le chemin normal est utilisé. Le volume est alors réglé par le DAC et l\'activation de l\'égaliseur modifie le signal.</string>
     <string name="setcat_audio_output_mode_bit_perfect_usb_unsupported">Requiert Android 14 ou version ultérieure et la prise en charge de la sortie PCM_FLOAT.</string>
+    <string name="setcat_disable_effects_on_dac_title">Disable effects while connected to DAC</string>
+    <string name="setcat_disable_effects_on_dac_subtitle">Automatically bypasses equalizer and audio effects when a USB DAC is connected to keep output bit-perfect.</string>
     <string name="setcat_audio_output_mode_description">Choisissez la façon dont le PCM décodé est envoyé à Android. Changer de mode redémarre brièvement la sortie audio.</string>
     <string name="setcat_audio_output_mode_direct">Sortie directe (expérimentale)</string>
     <string name="setcat_audio_output_mode_direct_description">Tente d\'utiliser la même fréquence d\'échantillonnage que l\'audio sur la plupart des appareils afin d\'éviter un rééchantillonnage inutile.</string>
