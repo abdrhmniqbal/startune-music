@@ -261,6 +261,9 @@
     <string name="setcat_app_update_notifications_disabled">Updates are discovered silently.</string>
     <string name="setcat_include_prereleases_title">Join preview releases</string>
     <string name="setcat_include_prereleases_enabled">Pre-release versions are offered to you.</string>
+    <string name="setcat_allow_insecure_connections_title">Allow insecure connections</string>
+    <string name="setcat_allow_insecure_connections_enabled">Accepts self-signed or untrusted HTTPS certificates (for self-hosted servers)</string>
+    <string name="setcat_allow_insecure_connections_disabled">Strictly verifies HTTPS certificates and hostnames</string>
     <string name="setcat_include_prereleases_disabled">Only stable releases are offered.</string>
     <string name="setcat_indexer_notifications_title">Indexing notifications</string>
     <string name="setcat_indexer_notifications_enabled">Show scan progress in the notification shade.</string>
@@ -280,6 +283,8 @@
     <string name="setcat_audio_output_mode_bit_perfect_usb">Bit-perfect USB (экспериментальный)</string>
     <string name="setcat_audio_output_mode_bit_perfect_usb_description">Передаёт каждый трек на USB-ЦАП без изменений, с его собственной частотой дискретизации. Телефон и ЦАП должны поддерживать bit-perfect вывод по USB, иначе используется обычный путь. Громкость в этом режиме регулирует ЦАП, а включённый эквалайзер изменяет сигнал.</string>
     <string name="setcat_audio_output_mode_bit_perfect_usb_unsupported">Требуется Android 14 или новее и поддержка вывода PCM_FLOAT.</string>
+    <string name="setcat_disable_effects_on_dac_title">Disable effects while connected to DAC</string>
+    <string name="setcat_disable_effects_on_dac_subtitle">Automatically bypasses equalizer and audio effects when a USB DAC is connected to keep output bit-perfect.</string>
     <string name="setcat_audio_output_mode_description">Выберите способ передачи декодированного PCM-звука в Android. Смена режима ненадолго перезапускает аудиовыход.</string>
     <string name="setcat_audio_output_mode_direct">Прямой вывод (экспериментальный)</string>
     <string name="setcat_audio_output_mode_direct_description">На большинстве устройств пытается использовать частоту дискретизации исходного аудио, чтобы избежать ненужной передискретизации.</string>

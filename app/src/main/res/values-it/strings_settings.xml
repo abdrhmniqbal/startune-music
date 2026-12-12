@@ -261,6 +261,9 @@
     <string name="setcat_app_update_notifications_disabled">Updates are discovered silently.</string>
     <string name="setcat_include_prereleases_title">Join preview releases</string>
     <string name="setcat_include_prereleases_enabled">Pre-release versions are offered to you.</string>
+    <string name="setcat_allow_insecure_connections_title">Allow insecure connections</string>
+    <string name="setcat_allow_insecure_connections_enabled">Accepts self-signed or untrusted HTTPS certificates (for self-hosted servers)</string>
+    <string name="setcat_allow_insecure_connections_disabled">Strictly verifies HTTPS certificates and hostnames</string>
     <string name="setcat_include_prereleases_disabled">Only stable releases are offered.</string>
     <string name="setcat_indexer_notifications_title">Indexing notifications</string>
     <string name="setcat_indexer_notifications_enabled">Show scan progress in the notification shade.</string>
@@ -280,6 +283,8 @@
     <string name="setcat_audio_output_mode_bit_perfect_usb">USB bit-perfect (sperimentale)</string>
     <string name="setcat_audio_output_mode_bit_perfect_usb_description">Invia ogni brano a un DAC USB senza modifiche, alla sua frequenza di campionamento. Telefono e DAC devono supportare l’uscita USB bit-perfect, altrimenti viene usato il percorso normale. Il volume viene quindi gestito dal DAC e attivare l’equalizzatore modifica il segnale.</string>
     <string name="setcat_audio_output_mode_bit_perfect_usb_unsupported">Richiede Android 14 o versioni successive e il supporto all’uscita PCM_FLOAT.</string>
+    <string name="setcat_disable_effects_on_dac_title">Disable effects while connected to DAC</string>
+    <string name="setcat_disable_effects_on_dac_subtitle">Automatically bypasses equalizer and audio effects when a USB DAC is connected to keep output bit-perfect.</string>
     <string name="setcat_audio_output_mode_description">Scegli come inviare ad Android l’audio PCM decodificato. Il cambio di modalità riavvia brevemente l’uscita audio.</string>
     <string name="setcat_audio_output_mode_direct">Uscita diretta (sperimentale)</string>
     <string name="setcat_audio_output_mode_direct_description">Tenta di usare la stessa frequenza di campionamento dell’audio sulla maggior parte dei dispositivi per evitare ricampionamenti non necessari.</string>

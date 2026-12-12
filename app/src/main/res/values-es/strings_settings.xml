@@ -261,6 +261,9 @@
     <string name="setcat_app_update_notifications_disabled">Updates are discovered silently.</string>
     <string name="setcat_include_prereleases_title">Join preview releases</string>
     <string name="setcat_include_prereleases_enabled">Pre-release versions are offered to you.</string>
+    <string name="setcat_allow_insecure_connections_title">Allow insecure connections</string>
+    <string name="setcat_allow_insecure_connections_enabled">Accepts self-signed or untrusted HTTPS certificates (for self-hosted servers)</string>
+    <string name="setcat_allow_insecure_connections_disabled">Strictly verifies HTTPS certificates and hostnames</string>
     <string name="setcat_include_prereleases_disabled">Only stable releases are offered.</string>
     <string name="setcat_indexer_notifications_title">Indexing notifications</string>
     <string name="setcat_indexer_notifications_enabled">Show scan progress in the notification shade.</string>
@@ -280,6 +283,8 @@
     <string name="setcat_audio_output_mode_bit_perfect_usb">USB bit-perfect (experimental)</string>
     <string name="setcat_audio_output_mode_bit_perfect_usb_description">Envía cada pista sin cambios a un DAC USB, a su propia frecuencia de muestreo. El teléfono y el DAC deben admitir salida USB bit-perfect; si no, se usa la ruta normal. El volumen lo controla entonces el DAC, y activar el ecualizador modifica la señal.</string>
     <string name="setcat_audio_output_mode_bit_perfect_usb_unsupported">Requiere Android 14 o posterior y compatibilidad con salida PCM_FLOAT.</string>
+    <string name="setcat_disable_effects_on_dac_title">Disable effects while connected to DAC</string>
+    <string name="setcat_disable_effects_on_dac_subtitle">Automatically bypasses equalizer and audio effects when a USB DAC is connected to keep output bit-perfect.</string>
     <string name="setcat_audio_output_mode_description">Elige cómo se envía el PCM decodificado a Android. Cambiar de modo reinicia brevemente la salida de audio.</string>
     <string name="setcat_audio_output_mode_direct">Salida directa (experimental)</string>
     <string name="setcat_audio_output_mode_direct_description">Intenta usar la misma frecuencia de muestreo que el audio en la mayoría de los dispositivos para evitar remuestreos innecesarios.</string>
