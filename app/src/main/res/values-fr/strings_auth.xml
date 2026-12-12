@@ -23,14 +23,14 @@
     <string name="auth_jellyfin_info_card">Se connecte aux serveurs Jellyfin. Les protocoles HTTP et HTTPS sont tous deux pris en charge pour l\'accès au réseau local.</string>
     <string name="auth_jellyfin_subtitle">Se connecter à votre serveur multimédia Jellyfin</string>
     <string name="auth_jellyfin_connection_subtitle">Saisissez l\'URL de votre serveur Jellyfin ainsi que vos identifiants de connexion.</string>
-    <string name="auth_jellyfin_server_url_hint">URL complète de votre serveur Jellyfin, port inclus.</string>
+    <string name="auth_jellyfin_server_url_hint">URL complète de votre serveur Jellyfin, port compris.</string>
     <string name="auth_jellyfin_username_hint">Votre nom d\'utilisateur de compte Jellyfin.</string>
     <string name="auth_jellyfin_password_hint">Votre nom d\'utilisateur Jellyfin.</string>
     <string name="auth_jellyfin_footer">Se connecte aux serveurs Jellyfin pour diffuser votre bibliothèque musicale</string>
     <string name="cd_jellyfin_logo">Jellyfin</string>
     <string name="auth_local_network_permission_denied">Autorisez l\'accès aux appareils à proximité pour vous connecter à un serveur sur votre réseau local.</string>
     <string name="auth_select_libraries_confirm">Enregistrer et synchroniser</string>
-    <string name="auth_select_libraries_subtitle">Ce serveur contient plusieurs bibliothèques musicales. Choisissez celles à synchroniser — vous pourrez modifier ce choix plus tard depuis le tableau de bord du serveur.</string>
+    <string name="auth_select_libraries_subtitle">Ce serveur contient plusieurs bibliothèques musicales. Choisissez celles que vous souhaitez synchroniser ; vous pourrez modifier ce choix ultérieurement depuis le tableau de bord du serveur.</string>
     <string name="auth_select_libraries_title">Choisir les bibliothèques à synchroniser</string>
     <string name="auth_use_http">Utiliser HTTP / VPN</string>
 </resources>
