@@ -42,10 +42,10 @@
     <string name="presentation_batch_d_eq_frequency_response">Réponse en fréquence</string>
     <string name="presentation_batch_d_eq_unit_hz">Hz</string>
     <string name="presentation_batch_d_eq_band_bass">Basses</string>
-    <string name="presentation_batch_d_eq_band_low_mids">Bas-médiums</string>
-    <string name="presentation_batch_d_eq_band_high_mids">Haut-médiums</string>
+    <string name="presentation_batch_d_eq_band_low_mids">Médiums graves</string>
+    <string name="presentation_batch_d_eq_band_high_mids">Médiums aigus</string>
     <string name="presentation_batch_d_eq_band_treble">Aigus</string>
-    <string name="presentation_batch_d_eq_band_bass_low">Basses / Graves</string>
+    <string name="presentation_batch_d_eq_band_bass_low">Graves / Basses</string>
     <string name="presentation_batch_d_eq_band_mid_high">Médiums / Aigus</string>
     <string name="presentation_batch_d_eq_page_n">Page %1$d</string>
     <string name="presentation_batch_d_transition_snackbar_using_global">Utilisation des paramètres globaux par défaut</string>
