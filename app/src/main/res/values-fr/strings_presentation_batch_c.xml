@@ -22,13 +22,13 @@
     <string name="song_picker_error_load_failed">Échec du chargement des titres</string>
     <string name="song_picker_load_more">Charger plus</string>
     <string name="lib_empty_songs_all_title">Aucun titre pour le moment</string>
-    <string name="lib_empty_songs_all_subtitle">Ajoutez de la musique à votre appareil ou synchronisez une source cloud pour commencer à écouter.</string>
+    <string name="lib_empty_songs_all_subtitle">Ajoutez de la musique sur votre appareil ou synchronisez une source dans le cloud pour commencer à écouter.</string>
     <string name="lib_empty_songs_offline_title">Aucun titre local trouvé</string>
     <string name="lib_empty_songs_offline_subtitle">Essayez un autre filtre de source ou relancez l\'analyse de la bibliothèque de votre appareil.</string>
     <string name="lib_empty_songs_online_title">Aucun titre cloud trouvé</string>
     <string name="lib_empty_songs_online_subtitle">Synchronisez des titres depuis un service connecté ou passez à la source locale.</string>
     <string name="lib_empty_albums_all_title">Aucun album disponible</string>
-    <string name="lib_empty_albums_all_subtitle">Les albums apparaîtront ici dès que votre bibliothèque contiendra des titres regroupés.</string>
+    <string name="lib_empty_albums_all_subtitle">Les albums s\'afficheront ici dès que votre bibliothèque aura regroupé des morceaux.</string>
     <string name="lib_empty_albums_offline_title">Aucun album local trouvé</string>
     <string name="lib_empty_albums_offline_subtitle">Des titres locaux sont nécessaires pour créer des groupes d\'albums locaux.</string>
     <string name="lib_empty_albums_online_title">Aucun album cloud trouvé</string>
