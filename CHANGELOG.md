@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- Updated dependencies to Gradle 9.9.4, Kotlin 2.5.0, Material 3 1.5 stable, and Navigation 2.10.2, following upstream.
+
 - Fixed the queue sheet sometimes not opening from the player after a configuration change.
 - Daily Mix and Your Mix now leave out songs in excluded folders as soon as you exclude them.
 - Genre pages show the artist image you picked, and multi-artist credits show the first available artist image.
