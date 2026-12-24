@@ -18,7 +18,8 @@ class SheetThemeStateTest {
             hasAlbumArt = false,
             currentSongActiveScheme = null,
             lastAlbumScheme = previousAlbumScheme,
-            systemColorScheme = systemScheme
+            systemColorScheme = systemScheme,
+            isDarkTheme = false
         )
 
         assertThat(resolved).isSameInstanceAs(systemScheme)
@@ -31,7 +32,8 @@ class SheetThemeStateTest {
             hasAlbumArt = true,
             currentSongActiveScheme = null,
             lastAlbumScheme = previousAlbumScheme,
-            systemColorScheme = systemScheme
+            systemColorScheme = systemScheme,
+            isDarkTheme = false
         )
 
         assertThat(resolved).isSameInstanceAs(previousAlbumScheme)
@@ -44,7 +46,8 @@ class SheetThemeStateTest {
             hasAlbumArt = true,
             currentSongActiveScheme = activeAlbumScheme,
             lastAlbumScheme = previousAlbumScheme,
-            systemColorScheme = systemScheme
+            systemColorScheme = systemScheme,
+            isDarkTheme = false
         )
 
         assertThat(resolved).isSameInstanceAs(activeAlbumScheme)

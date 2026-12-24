@@ -15,6 +15,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.util.lerp
 import com.startune.music.data.model.Song
 import com.startune.music.data.preferences.ThemePreference
@@ -42,15 +43,28 @@ internal fun resolvePlayerSheetTargetScheme(
     hasAlbumArt: Boolean,
     currentSongActiveScheme: ColorScheme?,
     lastAlbumScheme: ColorScheme?,
-    systemColorScheme: ColorScheme
+    systemColorScheme: ColorScheme,
+    isDarkTheme: Boolean
 ): ColorScheme {
-    return when {
+    val base = when {
         !isAlbumArtTheme || !hasAlbumArt -> systemColorScheme
         currentSongActiveScheme != null -> currentSongActiveScheme
         lastAlbumScheme != null -> lastAlbumScheme
         else -> systemColorScheme
     }
+    return if (isDarkTheme) base.withDarkPlayerBackground() else base
 }
+
+/**
+ * The player fills the screen with primaryContainer. In a grayscale Material scheme that role is
+ * light gray with black text even in the dark theme, so a neutral dark role takes its place.
+ */
+private fun ColorScheme.withDarkPlayerBackground(): ColorScheme =
+    if (primaryContainer.luminance() <= onPrimaryContainer.luminance()) {
+        this
+    } else {
+        copy(primaryContainer = surfaceVariant, onPrimaryContainer = onSurface)
+    }
 
 @Composable
 internal fun rememberSheetThemeState(
@@ -110,7 +124,8 @@ internal fun rememberSheetThemeState(
         hasAlbumArt = hasAlbumArt,
         currentSongActiveScheme = currentSongActiveScheme,
         lastAlbumScheme = lastAlbumSchemeSnapshot,
-        systemColorScheme = systemColorScheme
+        systemColorScheme = systemColorScheme,
+        isDarkTheme = isDarkTheme
     )
 
     val rawMiniPlayerScheme = resolvePlayerSheetTargetScheme(
@@ -118,7 +133,8 @@ internal fun rememberSheetThemeState(
         hasAlbumArt = hasAlbumArt,
         currentSongActiveScheme = currentSongActiveScheme,
         lastAlbumScheme = lastAlbumSchemeSnapshot,
-        systemColorScheme = systemColorScheme
+        systemColorScheme = systemColorScheme,
+        isDarkTheme = isDarkTheme
     )
 
     val albumColorScheme = rememberBatchAnimatedColorScheme(rawAlbumColorScheme)

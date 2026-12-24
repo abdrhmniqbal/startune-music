@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- Fixed the queue sheet sometimes not opening from the player after a configuration change.
+- Daily Mix and Your Mix now leave out songs in excluded folders as soon as you exclude them.
+- Genre pages show the artist image you picked, and multi-artist credits show the first available artist image.
+- The player stays dark in the dark theme when system colors are grayscale instead of turning light gray.
 - Fixed multi-select action labels to read "Play next" and "Add to playlist" instead of "Next" and "Playlist".
 - Fixed tapping the widget not opening the full player when no song was loaded yet by waiting for the first song before expanding the player sheet.
 - Fixed ReplayGain mistaking audio-focus ducking and fade volume changes for user volume changes, and corrected EBU R128 gain tags to parse as Q7.8 fixed-point values.

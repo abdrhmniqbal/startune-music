@@ -203,6 +203,7 @@ class GenreDetailViewModel @Inject constructor(
 
     private fun buildArtists(songs: List<Song>, artists: List<Artist>): List<Artist> {
         val byId = artists.associateBy { it.id }
+        val byName = artists.associateBy { it.name.trim().lowercase() }
         return songs.groupBy { song ->
             val id = song.artistId
             if (id > 0) "id:$id" else "name:${song.artist.trim().lowercase()}"
@@ -210,11 +211,22 @@ class GenreDetailViewModel @Inject constructor(
             val first = artistSongs.firstOrNull()
             val id = first?.artistId ?: -1L
             val canonical = if (id > 0) byId[id] else null
+            // The image the user picked wins over the fetched one, as on the artist pages. For a
+            // credit with several artists, show the first artist that has an image, primary first.
+            val imageSource = canonical?.takeIf { it.effectiveImageUrl != null }
+                ?: first?.artists
+                    ?.sortedByDescending { it.isPrimary }
+                    ?.firstNotNullOfOrNull { ref ->
+                        (byId[ref.id] ?: byName[ref.name.trim().lowercase()])
+                            ?.takeIf { it.effectiveImageUrl != null }
+                    }
+                ?: canonical
             Artist(
                 id = id,
                 name = canonical?.name ?: first?.artist.orEmpty(),
                 songCount = artistSongs.size,
-                imageUrl = canonical?.imageUrl
+                imageUrl = imageSource?.imageUrl,
+                customImageUri = imageSource?.customImageUri
             )
         }.sortedBy { it.name.lowercase() }
     }

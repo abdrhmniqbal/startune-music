@@ -12,7 +12,6 @@ import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -59,7 +58,6 @@ internal fun UnifiedPlayerQueueLayer(
     queuePredictiveBackProgress: Animatable<Float, AnimationVector1D>,
     queueSheetHeightPx: Float,
     onQueueSheetHeightPxChange: (Float) -> Unit,
-    configurationResetKey: Any,
     currentPlaybackQueue: ImmutableList<Song>,
     currentQueueSourceName: String,
     currentMediaItemIndex: Int,
@@ -88,10 +86,6 @@ internal fun UnifiedPlayerQueueLayer(
     onQueueRelease: (Float, Float) -> Unit
 ) {
     if (!shouldRenderLayer) return
-
-    LaunchedEffect(configurationResetKey) {
-        onQueueSheetHeightPxChange(0f)
-    }
 
     Box(modifier = Modifier.fillMaxSize()) {
         if (showQueueScrim) {
@@ -283,7 +277,6 @@ internal fun UnifiedPlayerQueueAndSongInfoHost(
     queuePredictiveBackProgress: Animatable<Float, AnimationVector1D>,
     queueSheetHeightPx: Float,
     onQueueSheetHeightPxChange: (Float) -> Unit,
-    configurationResetKey: Any,
     currentQueueSourceName: String,
     infrequentPlayerState: StablePlayerState,
     playerViewModel: PlayerViewModel,
@@ -400,7 +393,6 @@ internal fun UnifiedPlayerQueueAndSongInfoHost(
                 queuePredictiveBackProgress = queuePredictiveBackProgress,
                 queueSheetHeightPx = queueSheetHeightPx,
                 onQueueSheetHeightPxChange = onQueueSheetHeightPxChange,
-                configurationResetKey = configurationResetKey,
                 currentPlaybackQueue = currentPlaybackQueue,
                 currentQueueSourceName = currentQueueSourceName,
                 currentMediaItemIndex = infrequentPlayerState.currentMediaItemIndex,
