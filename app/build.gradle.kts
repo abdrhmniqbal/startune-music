@@ -40,7 +40,9 @@ val enableComposeCompilerReports = providers.gradleProperty("startune.enableComp
 @Suppress("DEPRECATION")
 android {
     namespace = "com.startune.music"
-    compileSdk = 37
+    compileSdk {
+        version = release(37) { minorApiLevel = 1 }
+    }
 
     sourceSets {
         getByName("androidTest") {
