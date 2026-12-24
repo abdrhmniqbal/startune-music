@@ -18,6 +18,9 @@ private val EmphasizedAccelerateEasing = CubicBezierEasing(0.3f, 0f, 0.8f, 0.15f
 
 const val TRANSITION_DURATION = 450
 
+/** Share of the back transition the finger can seek; the rest is always left for the commit. */
+internal const val BACK_GESTURE_SHARE = .4f
+
 fun enterTransition() = slideInHorizontally(
     animationSpec = tween(TRANSITION_DURATION, easing = EmphasizedDecelerateEasing),
     initialOffsetX = { (it * 0.5f).toInt() }

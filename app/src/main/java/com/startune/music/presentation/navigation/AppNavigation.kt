@@ -122,7 +122,24 @@ fun AppNavigation(
     startDestination?.let { initialRoute ->
         NavHost(
             navController = navController,
-            startDestination = initialRoute
+            startDestination = initialRoute,
+            // Navigation 2.10 ignores the pop transitions during a back gesture and uses its
+            // own defaults, so a screen could vanish while the finger is still down. These
+            // mirror what every destination uses for pop.
+            predictivePopEnterTransition = { _ ->
+                mainRootEnterTransition(
+                    fromRoute = initialState.destination.route,
+                    toRoute = targetState.destination.route,
+                    fallback = popEnterTransition()
+                )
+            },
+            predictivePopExitTransition = { _ ->
+                mainRootExitTransition(
+                    fromRoute = initialState.destination.route,
+                    toRoute = targetState.destination.route,
+                    fallback = popExitTransition()
+                )
+            }
         ) {
             composable(
                 Screen.Home.route,
