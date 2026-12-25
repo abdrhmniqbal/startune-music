@@ -80,6 +80,8 @@
     <string name="setcat_show_scrollbar_subtitle">Afficher une barre de défilement latérale sur les listes musicales pour un défilement rapide</string>
     <string name="setcat_artwork_color_details_title">Utiliser les couleurs des pochettes sur les pages de détail</string>
     <string name="setcat_artwork_color_details_subtitle">Les pages d\'album, d\'artiste, de genre et autres détails adoptent les couleurs de leur pochette. Lorsqu\'elle est désactivée, elles utilisent les couleurs par défaut.</string>
+    <string name="setcat_player_cover_background_title">Blurred cover background</string>
+    <string name="setcat_player_cover_background_subtitle">Show the song cover, blurred, behind the full player instead of a plain color.</string>
     <string name="setcat_pitch_black_title">Noir profond</string>
     <string name="setcat_pitch_black_subtitle">Arrière-plans noir pur en mode sombre. Économise la batterie sur les écrans OLED.</string>
     <string name="color_scheme_dynamic_name">Couleur dynamique</string>
