@@ -27,6 +27,7 @@ import javax.inject.Inject
 import javax.inject.Singleton
 import kotlin.text.get
 import kotlin.text.set
+import kotlinx.collections.immutable.ImmutableList
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
@@ -215,6 +216,8 @@ constructor(
         val SHOW_SCROLLBAR = booleanPreferencesKey("show_scrollbar")
         val USE_ARTWORK_COLOR_FOR_DETAILS =
                 booleanPreferencesKey("use_artwork_color_for_details")
+        /** Comma-separated [PlayerToolbarButton.storageKey]s in display order. */
+        val PLAYER_TOOLBAR_BUTTONS = stringPreferencesKey("player_toolbar_buttons")
         val AUTOPLAY_ON_SKIP = booleanPreferencesKey("autoplay_on_skip")
         val CUSTOM_GENRES = androidx.datastore.preferences.core.stringSetPreferencesKey("custom_genres")
         val CUSTOM_GENRE_ICONS = stringPreferencesKey("custom_genre_icons")
@@ -464,6 +467,24 @@ constructor(
         dataStore.edit { preferences ->
             preferences[PreferencesKeys.AUTOPLAY_ON_SKIP] = enabled
         }
+    }
+
+    val playerToolbarButtonsFlow: Flow<ImmutableList<PlayerToolbarButton>> =
+        dataStore.data.map { preferences ->
+            PlayerToolbarButton.fromStorageKeys(
+                preferences[PreferencesKeys.PLAYER_TOOLBAR_BUTTONS].orEmpty().split(',')
+            )
+        }.distinctUntilChanged()
+
+    suspend fun setPlayerToolbarButtons(buttons: List<PlayerToolbarButton>) {
+        dataStore.edit { preferences ->
+            preferences[PreferencesKeys.PLAYER_TOOLBAR_BUTTONS] =
+                buttons.joinToString(",") { it.storageKey }
+        }
+    }
+
+    suspend fun resetPlayerToolbarButtons() {
+        dataStore.edit { preferences -> preferences.remove(PreferencesKeys.PLAYER_TOOLBAR_BUTTONS) }
     }
 
     val showScrollbarFlow: Flow<Boolean> =

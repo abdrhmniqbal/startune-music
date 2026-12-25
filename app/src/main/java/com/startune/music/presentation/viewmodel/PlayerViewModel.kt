@@ -62,6 +62,7 @@ import com.startune.music.data.provider.SharedArtworkContentProvider
 import com.startune.music.data.preferences.CarouselStyle
 import com.startune.music.data.preferences.LibraryNavigationMode
 import com.startune.music.data.preferences.NavBarStyle
+import com.startune.music.data.preferences.PlayerToolbarButton
 import com.startune.music.data.preferences.FullPlayerLoadingTweaks
 import com.startune.music.data.preferences.AlbumArtPaletteStyle
 import com.startune.music.data.preferences.ThemePreferencesRepository
@@ -490,6 +491,14 @@ class PlayerViewModel @Inject constructor(
     val currentAlbumArtColorSchemePair: StateFlow<ColorSchemePair?> = themeStateHolder.currentAlbumArtColorSchemePair
     val activePlayerColorSchemePair: StateFlow<ColorSchemePair?> = themeStateHolder.activePlayerColorSchemePair
     val currentThemedAlbumArtUri: StateFlow<String?> = themeStateHolder.currentAlbumArtUri
+
+    val playerToolbarButtons: StateFlow<ImmutableList<PlayerToolbarButton>> =
+        userPreferencesRepository.playerToolbarButtonsFlow
+            .stateIn(
+                scope = viewModelScope,
+                started = SharingStarted.WhileSubscribed(5000),
+                initialValue = PlayerToolbarButton.DEFAULT
+            )
 
     val playerCoverBackground: StateFlow<Boolean> = themePreferencesRepository.playerCoverBackgroundFlow
         .stateIn(

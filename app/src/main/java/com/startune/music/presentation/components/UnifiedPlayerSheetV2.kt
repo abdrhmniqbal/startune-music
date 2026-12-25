@@ -799,6 +799,7 @@ fun UnifiedPlayerSheetV2(
                                 onQueueDragStart = sheetActionHandlers.beginQueueDrag,
                                 onQueueDrag = sheetActionHandlers.dragQueueBy,
                                 onQueueRelease = sheetActionHandlers.endQueueDrag,
+                                onEqualizerClick = sheetActionHandlers.onNavigateToEqualizer
                             )
                         }
                     }
@@ -821,7 +822,8 @@ fun UnifiedPlayerSheetV2(
                     onShowSongInfoClick = sheetActionHandlers.onSelectedSongForInfoChange,
                     onQueueDragStart = sheetActionHandlers.beginQueueDrag,
                     onQueueDrag = sheetActionHandlers.dragQueueBy,
-                    onQueueRelease = sheetActionHandlers.endQueueDrag
+                    onQueueRelease = sheetActionHandlers.endQueueDrag,
+                    onEqualizerClick = sheetActionHandlers.onNavigateToEqualizer
                 )
             }
 

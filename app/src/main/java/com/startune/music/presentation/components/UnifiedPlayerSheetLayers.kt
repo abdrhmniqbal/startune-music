@@ -76,7 +76,8 @@ internal fun BoxScope.UnifiedPlayerMiniAndFullLayers(
     onShowSongInfoClick: (Song?) -> Unit,
     onQueueDragStart: () -> Unit,
     onQueueDrag: (Float) -> Unit,
-    onQueueRelease: (Float, Float) -> Unit
+    onQueueRelease: (Float, Float) -> Unit,
+    onEqualizerClick: () -> Unit = {}
 ) {
     currentSong?.let { currentSongNonNull ->
         // Below both players. It comes in with the expansion, so the mini player keeps its color.
@@ -268,7 +269,8 @@ internal fun BoxScope.UnifiedPlayerMiniAndFullLayers(
                         onQueueRelease = onQueueRelease,
                         onShuffleToggle = onShuffleToggle,
                         onRepeatToggle = onRepeatToggle,
-                        onFavoriteToggle = onFavoriteToggle
+                        onFavoriteToggle = onFavoriteToggle,
+                        onEqualizerClick = onEqualizerClick
                     )
                 }
             }
@@ -295,7 +297,8 @@ internal fun UnifiedPlayerPrewarmLayer(
     onShowSongInfoClick: (Song?) -> Unit,
     onQueueDragStart: () -> Unit,
     onQueueDrag: (Float) -> Unit,
-    onQueueRelease: (Float, Float) -> Unit
+    onQueueRelease: (Float, Float) -> Unit,
+    onEqualizerClick: () -> Unit = {}
 ) {
     if (prewarmFullPlayer && currentSong != null) {
         val currentPlaybackQueue by playerViewModel.queueFlow
@@ -362,7 +365,8 @@ internal fun UnifiedPlayerPrewarmLayer(
                     onCollapse = {},
                     onShuffleToggle = onShuffleToggle,
                     onRepeatToggle = onRepeatToggle,
-                    onFavoriteToggle = onFavoriteToggle
+                    onFavoriteToggle = onFavoriteToggle,
+                    onEqualizerClick = onEqualizerClick
                 )
             }
         }

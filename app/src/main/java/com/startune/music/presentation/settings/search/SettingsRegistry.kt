@@ -457,6 +457,19 @@ object SettingsRegistry {
                 keywordsStatic = listOf("palette", "color", "monet", "material you", "accent", "album colors")
             ),
             SettingSpec(
+                id = "appearance_player_buttons",
+                itemKey = "item_appearance_player_buttons",
+                titleRes = R.string.setting_player_buttons_title,
+                subtitleRes = R.string.setting_player_buttons_desc,
+                category = SettingsCategory.APPEARANCE,
+                subscreenRoute = Screen.SettingsCategory.createRoute("appearance"),
+                type = SettingType.NAVIGABLE_CARD,
+                keywordsStatic = listOf(
+                    "player buttons", "toolbar", "shuffle", "repeat", "favorite",
+                    "lyrics", "queue", "sleep timer", "equalizer", "now playing"
+                )
+            ),
+            SettingSpec(
                 id = "appearance_carousel_style",
                 itemKey = "item_appearance_carousel_style",
                 titleRes = R.string.setcat_carousel_style_label,

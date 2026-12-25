@@ -31,6 +31,7 @@ import com.startune.music.data.preferences.AlbumArtColorAccuracy
 import com.startune.music.data.preferences.AlbumArtPaletteStyle
 import com.startune.music.data.preferences.CollagePattern
 import com.startune.music.data.preferences.FullPlayerLoadingTweaks
+import com.startune.music.data.preferences.PlayerToolbarButton
 import com.startune.music.data.preferences.ThemePreferencesRepository
 import com.startune.music.data.repository.LyricsRepository
 import com.startune.music.data.repository.MusicRepository
@@ -43,6 +44,7 @@ import com.startune.music.data.worker.SyncManager
 import com.startune.music.data.worker.SyncProgress
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.collections.immutable.ImmutableList
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.*
@@ -61,7 +63,6 @@ import com.startune.music.data.model.Song
 import com.startune.music.data.service.player.HiFiCapabilityChecker
 import com.startune.music.utils.AppLocaleManager
 import java.io.File
-import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
 
@@ -1527,6 +1528,22 @@ class SettingsViewModel @Inject constructor(
 
     val useSmoothCorners: StateFlow<Boolean> = userPreferencesRepository.useSmoothCornersFlow
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), true)
+
+    val playerToolbarButtons: StateFlow<ImmutableList<PlayerToolbarButton>> =
+        userPreferencesRepository.playerToolbarButtonsFlow
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), PlayerToolbarButton.DEFAULT)
+
+    fun setPlayerToolbarButtons(buttons: List<PlayerToolbarButton>) {
+        viewModelScope.launch {
+            userPreferencesRepository.setPlayerToolbarButtons(buttons)
+        }
+    }
+
+    fun resetPlayerToolbarButtons() {
+        viewModelScope.launch {
+            userPreferencesRepository.resetPlayerToolbarButtons()
+        }
+    }
 
     val tapBackgroundClosesPlayer: StateFlow<Boolean> = userPreferencesRepository.tapBackgroundClosesPlayerFlow
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), true)

@@ -128,6 +128,9 @@ import com.startune.music.data.model.Song
 import com.startune.music.data.preferences.AlbumArtQuality
 import com.startune.music.data.preferences.CarouselStyle
 import com.startune.music.data.preferences.FullPlayerLoadingTweaks
+import com.startune.music.data.preferences.PlayerToolbarButton
+import com.startune.music.presentation.components.TimerOptionsBottomSheet
+import kotlinx.collections.immutable.toImmutableList
 import com.startune.music.presentation.components.AlbumCarouselSection
 import com.startune.music.presentation.components.AutoScrollingTextOnDemand
 import com.startune.music.presentation.components.CastBottomSheet
@@ -155,7 +158,6 @@ import timber.log.Timber
 import java.util.Locale
 import kotlin.math.roundToLong
 import com.startune.music.presentation.components.WavySliderExpressive
-import com.startune.music.presentation.components.ToggleSegmentButton
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.withContext
@@ -236,7 +238,8 @@ fun FullPlayerContent(
     onQueueRelease: (Float, Float) -> Unit,
     onShuffleToggle: () -> Unit,
     onRepeatToggle: () -> Unit,
-    onFavoriteToggle: () -> Unit
+    onFavoriteToggle: () -> Unit,
+    onEqualizerClick: () -> Unit = {}
 ) {
     var retainedSong by remember { mutableStateOf(currentSong) }
     LaunchedEffect(currentSong?.id) {
@@ -348,6 +351,36 @@ fun FullPlayerContent(
 
     val onMoreClick = {
         onShowSongInfoClick(song)
+    }
+
+    val toolbarButtons by playerViewModel.playerToolbarButtons.collectAsStateWithLifecycle()
+    var showTimerSheet by rememberSaveable { mutableStateOf(false) }
+    val activeTimerValueDisplay by playerViewModel.activeTimerValueDisplay.collectAsStateWithLifecycle()
+    val activeTimerDurationMinutes by playerViewModel.activeTimerDurationMinutes.collectAsStateWithLifecycle()
+    val timerPlayCount by playerViewModel.playCount.collectAsStateWithLifecycle()
+    val isEndOfTrackTimerActive by playerViewModel.isEndOfTrackTimerActive.collectAsStateWithLifecycle()
+
+    if (showTimerSheet) {
+        MaterialTheme(
+            colorScheme = LocalMaterialTheme.current,
+            typography = MaterialTheme.typography,
+            shapes = MaterialTheme.shapes
+        ) {
+            TimerOptionsBottomSheet(
+                onPlayCounter = playerViewModel::playCounted,
+                activeTimerValueDisplay = activeTimerValueDisplay,
+                activeTimerDurationMinutes = activeTimerDurationMinutes,
+                playCount = timerPlayCount,
+                isEndOfTrackTimerActive = isEndOfTrackTimerActive,
+                onDismiss = { showTimerSheet = false },
+                onSetPredefinedTimer = playerViewModel::setSleepTimer,
+                onSetEndOfTrackTimer = playerViewModel::setEndOfTrackTimer,
+                // The sheet opens its own custom picker; the queue passes the same no-op.
+                onOpenCustomTimePicker = {},
+                onCancelCountedPlay = playerViewModel::cancelCountedPlay,
+                onCancelTimer = { playerViewModel.cancelSleepTimer() }
+            )
+        }
     }
 
     if (showFetchLyricsDialog) {
@@ -596,7 +629,13 @@ fun FullPlayerContent(
             isFavoriteProvider = isFavoriteProvider,
             onShuffleToggle = onShuffleToggle,
             onRepeatToggle = onRepeatToggle,
-            onFavoriteToggle = onFavoriteToggle
+            onFavoriteToggle = onFavoriteToggle,
+            toolbarButtons = toolbarButtons,
+            onLyricsClick = onLyricsClick,
+            onQueueClick = onSongMetadataQueueClick,
+            onTimerClick = { showTimerSheet = true },
+            isTimerActive = activeTimerValueDisplay != null || isEndOfTrackTimerActive,
+            onEqualizerClick = onEqualizerClick
         )
     }
 
@@ -1161,7 +1200,13 @@ private fun FullPlayerControlsSection(
     isFavoriteProvider: () -> Boolean,
     onShuffleToggle: () -> Unit,
     onRepeatToggle: () -> Unit,
-    onFavoriteToggle: () -> Unit
+    onFavoriteToggle: () -> Unit,
+    toolbarButtons: ImmutableList<PlayerToolbarButton>,
+    onLyricsClick: () -> Unit,
+    onQueueClick: () -> Unit,
+    onTimerClick: () -> Unit,
+    isTimerActive: Boolean,
+    onEqualizerClick: () -> Unit
 ) {
     val stableControlAnimationSpec = remember {
         tween<Float>(durationMillis = 240, easing = FastOutSlowInEasing)
@@ -1213,19 +1258,67 @@ private fun FullPlayerControlsSection(
 
             Spacer(modifier = Modifier.height(14.dp))
 
-            BottomToggleRow(
+            val repeatMode = repeatModeProvider()
+            val isFavorite = isFavoriteProvider()
+            val toolbarAction: (PlayerToolbarButton) -> PlayerToolbarAction = { button ->
+                when (button) {
+                    PlayerToolbarButton.SHUFFLE -> PlayerToolbarAction(
+                        button = button,
+                        active = isShuffleEnabledProvider(),
+                        enabled = !shuffleTransitionInProgress,
+                        onClick = onShuffleToggle
+                    )
+                    PlayerToolbarButton.REPEAT -> PlayerToolbarAction(
+                        button = button,
+                        active = repeatMode != Player.REPEAT_MODE_OFF,
+                        iconResOverride = if (repeatMode == Player.REPEAT_MODE_ONE) {
+                            R.drawable.rounded_repeat_one_24
+                        } else {
+                            null
+                        },
+                        onClick = onRepeatToggle
+                    )
+                    // Favorite is a toggle: active when the song is a favorite, with
+                    // the filled heart; inactive shows the outline heart.
+                    PlayerToolbarButton.FAVORITE -> PlayerToolbarAction(
+                        button = button,
+                        active = isFavorite,
+                        iconResOverride = if (isFavorite) R.drawable.round_favorite_24 else null,
+                        onClick = onFavoriteToggle
+                    )
+                    PlayerToolbarButton.LYRICS -> PlayerToolbarAction(
+                        button = button,
+                        active = false,
+                        onClick = onLyricsClick
+                    )
+                    PlayerToolbarButton.QUEUE -> PlayerToolbarAction(
+                        button = button,
+                        active = false,
+                        onClick = onQueueClick
+                    )
+                    PlayerToolbarButton.SLEEP_TIMER -> PlayerToolbarAction(
+                        button = button,
+                        active = isTimerActive,
+                        onClick = onTimerClick
+                    )
+                    PlayerToolbarButton.EQUALIZER -> PlayerToolbarAction(
+                        button = button,
+                        active = false,
+                        onClick = onEqualizerClick
+                    )
+                }
+            }
+            val menuButtons = remember(toolbarButtons) {
+                PlayerToolbarButton.entries - toolbarButtons.toSet()
+            }
+            PlayerControlsToolbar(
+                actions = toolbarButtons.map { toolbarAction(it) }.toImmutableList(),
+                menuActions = menuButtons.map { toolbarAction(it) }.toImmutableList(),
                 modifier = Modifier
                     .fillMaxWidth()
                     .heightIn(min = 66.dp, max = 86.dp)
                     .padding(horizontal = 26.dp, vertical = 0.dp)
-                    .padding(bottom = 6.dp),
-                isShuffleEnabled = isShuffleEnabledProvider(),
-                isShuffleTransitionInProgress = shuffleTransitionInProgress,
-                repeatMode = repeatModeProvider(),
-                onShuffleToggle = onShuffleToggle,
-                onRepeatToggle = onRepeatToggle,
-                isFavoriteProvider = isFavoriteProvider,
-                onFavoriteToggle = onFavoriteToggle
+                    .padding(bottom = 6.dp)
             )
         }
     }
@@ -2564,7 +2657,8 @@ private fun ControlsPlaceholder(color: Color, onColor: Color) {
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                repeat(3) {
+                // The default toolbar: five buttons and the menu segment.
+                repeat(6) {
                     PlaceholderBox(
                         modifier = Modifier
                             .weight(1f)
@@ -2595,117 +2689,4 @@ private fun expressiveSkipButtonColors(colorScheme: ColorScheme): TransportButto
         container = colorScheme.secondaryFixedDim,
         content = colorScheme.onSecondaryFixed
     )
-}
-
-@Composable
-private fun BottomToggleRow(
-    modifier: Modifier,
-    isShuffleEnabled: Boolean,
-    isShuffleTransitionInProgress: Boolean,
-    repeatMode: Int,
-    isFavoriteProvider: () -> Boolean,
-    onShuffleToggle: () -> Unit,
-    onRepeatToggle: () -> Unit,
-    onFavoriteToggle: () -> Unit
-) {
-    val rowCorners = 60.dp
-    // Inactive is a muted version of the shared Fixed color. The old
-    // inactive pair (onSurface at 7% alpha + onPrimaryContainer) was invisible
-    // in the album scheme: the pill showed the dark container through it and
-    // onPrimaryContainer resolves to black here, so the icon was black on dark
-    // (screenshot: icon #000000 on pill #2B414B). Fixed roles are light with a
-    // dark on-color in both light and dark schemes, so a Fixed color at 50%
-    // alpha stays visible on the dark bar and its on-color stays readable.
-    // All three buttons share one hue, the SECONDARY Fixed color, not the
-    // primary: primary is the primary accent and must not be spread across
-    // every button. Only alpha marks active vs inactive, so the row reads as
-    // one control, not three colors.
-    val inactiveAlpha = 0.5f
-    val isFavorite = isFavoriteProvider()
-
-
-    Box(
-        modifier = modifier.background(
-            color = LocalMaterialTheme.current.surfaceContainerLowest.copy(alpha = 0.7f),
-            shape = AbsoluteSmoothCornerShape(
-                cornerRadiusBL = rowCorners,
-                smoothnessAsPercentTR = 60,
-                cornerRadiusBR = rowCorners,
-                smoothnessAsPercentBL = 60,
-                cornerRadiusTL = rowCorners,
-                smoothnessAsPercentBR = 60,
-                cornerRadiusTR = rowCorners,
-                smoothnessAsPercentTL = 60
-            )
-        )
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(6.dp)
-                .clip(
-                    AbsoluteSmoothCornerShape(
-                        cornerRadiusBL = rowCorners,
-                        smoothnessAsPercentTR = 60,
-                        cornerRadiusBR = rowCorners,
-                        smoothnessAsPercentBL = 60,
-                        cornerRadiusTL = rowCorners,
-                        smoothnessAsPercentBR = 60,
-                        cornerRadiusTR = rowCorners,
-                        smoothnessAsPercentTL = 60
-                    )
-                )
-                .background(Color.Transparent),
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            val commonModifier = Modifier.weight(1f)
-
-            ToggleSegmentButton(
-                modifier = commonModifier,
-                active = isShuffleEnabled,
-                enabled = !isShuffleTransitionInProgress,
-                activeColor = LocalMaterialTheme.current.secondaryFixed,
-                activeCornerRadius = rowCorners,
-                activeContentColor = LocalMaterialTheme.current.onSecondaryFixed,
-                inactiveColor = LocalMaterialTheme.current.secondaryFixed.copy(alpha = inactiveAlpha),
-                inactiveContentColor = LocalMaterialTheme.current.onSecondaryFixed,
-                onClick = onShuffleToggle,
-                iconId = R.drawable.rounded_shuffle_24,
-                contentDesc = stringResource(R.string.shortcut_shuffle_short)
-            )
-            val repeatActive = repeatMode != Player.REPEAT_MODE_OFF
-            val repeatIcon = when (repeatMode) {
-                Player.REPEAT_MODE_ONE -> R.drawable.rounded_repeat_one_24
-                Player.REPEAT_MODE_ALL -> R.drawable.rounded_repeat_24
-                else -> R.drawable.rounded_repeat_24
-            }
-            ToggleSegmentButton(
-                modifier = commonModifier,
-                active = repeatActive,
-                activeColor = LocalMaterialTheme.current.secondaryFixed,
-                activeCornerRadius = rowCorners,
-                activeContentColor = LocalMaterialTheme.current.onSecondaryFixed,
-                inactiveColor = LocalMaterialTheme.current.secondaryFixed.copy(alpha = inactiveAlpha),
-                inactiveContentColor = LocalMaterialTheme.current.onSecondaryFixed,
-                onClick = onRepeatToggle,
-                iconId = repeatIcon,
-                contentDesc = stringResource(R.string.cd_repeat)
-            )
-            // Favorite is a toggle: active when the song is a favorite, with
-            // the filled heart; inactive shows the outline heart.
-            ToggleSegmentButton(
-                modifier = commonModifier,
-                active = isFavorite,
-                activeColor = LocalMaterialTheme.current.secondaryFixed,
-                activeCornerRadius = rowCorners,
-                activeContentColor = LocalMaterialTheme.current.onSecondaryFixed,
-                inactiveColor = LocalMaterialTheme.current.secondaryFixed.copy(alpha = inactiveAlpha),
-                inactiveContentColor = LocalMaterialTheme.current.onSecondaryFixed,
-                onClick = onFavoriteToggle,
-                iconId = if (isFavorite) R.drawable.round_favorite_24 else R.drawable.rounded_favorite_24,
-                contentDesc = stringResource(R.string.cd_favorite)
-            )
-        }
-    }
 }

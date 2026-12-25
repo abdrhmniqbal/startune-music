@@ -11,6 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Back swipe animations now finish after a long swipe instead of the screen vanishing while the finger is still down.
 - The player's quality pill changes smoothly between songs instead of disappearing on every skip.
 - Added an optional blurred cover background for the full player, off by default and switchable in Appearance settings.
+- The player's secondary buttons are now yours to pick and reorder under Appearance settings, Player buttons. Shuffle, repeat, favorite, lyrics, and queue show by default, with the sleep timer and equalizer in the menu.
 
 - Fixed the queue sheet sometimes not opening from the player after a configuration change.
 - Daily Mix and Your Mix now leave out songs in excluded folders as soon as you exclude them.
