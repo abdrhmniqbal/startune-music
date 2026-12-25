@@ -88,6 +88,7 @@ import com.startune.music.presentation.components.scoped.rememberSheetBackAndDra
 import com.startune.music.presentation.components.scoped.rememberSheetInteractionState
 import com.startune.music.presentation.components.scoped.rememberSheetModalOverlayController
 import com.startune.music.presentation.components.scoped.rememberSheetOverlayState
+import com.startune.music.presentation.components.player.rememberPlayerCoverBackdrop
 import com.startune.music.presentation.components.scoped.rememberSheetThemeState
 import com.startune.music.presentation.components.scoped.rememberSheetVisualState
 import com.startune.music.presentation.viewmodel.PlayerSheetState
@@ -583,6 +584,15 @@ fun UnifiedPlayerSheetV2(
     val miniReadyAlpha = sheetThemeState.miniReadyAlpha
     val miniAppearScale = sheetThemeState.miniAppearScale
     val playerAreaBackground = sheetThemeState.playerAreaBackground
+    val playerCoverBackground by playerViewModel.playerCoverBackground.collectAsStateWithLifecycle()
+    val coverBackdrop = if (playerCoverBackground) {
+        rememberPlayerCoverBackdrop(
+            artworkUri = currentSong?.albumArtUriString,
+            containerColor = albumColorScheme.primaryContainer
+        )
+    } else {
+        null
+    }
     val isDragging = sheetBackAndDragState.isDragging
     val visualCardShadowElevation by remember(showQueueSheet, miniReadyAlpha, isDragging) {
         derivedStateOf {
@@ -768,6 +778,7 @@ fun UnifiedPlayerSheetV2(
                                 isPreparingPlayback = isPreparingPlayback,
                                 playerContentExpansionFraction = playerContentExpansionFraction,
                                 albumColorScheme = albumColorScheme,
+                                coverBackdrop = coverBackdrop,
                                 bottomSheetOpenFractionProvider = queueVisualOpenFractionProvider,
                                 isQueueOccludingPlayer = isQueueOccludingPlayer,
                                 fullPlayerVisualState = fullPlayerVisualState,

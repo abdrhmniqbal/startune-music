@@ -71,6 +71,7 @@ data class SettingsUiState(
     val appThemeMode: String = AppThemeMode.FOLLOW_SYSTEM,
     val globalNowPlayingThemeEnabled: Boolean = false,
     val pitchBlackEnabled: Boolean = false,
+    val playerCoverBackground: Boolean = false,
     val showScrollbar: Boolean = true,
     val autoplayOnSkip: Boolean = true,
     val miniPlayerSwipeToSkip: Boolean = false,
@@ -202,7 +203,8 @@ private sealed interface SettingsUiUpdate {
         val launchTab: String,
         val showPlayerFileInfo: Boolean,
         val globalNowPlayingThemeEnabled: Boolean,
-        val pitchBlackEnabled: Boolean
+        val pitchBlackEnabled: Boolean,
+        val playerCoverBackground: Boolean
     ) : SettingsUiUpdate
     
     data class Group2(
@@ -390,7 +392,8 @@ class SettingsViewModel @Inject constructor(
                 userPreferencesRepository.launchTabFlow,
                 userPreferencesRepository.showPlayerFileInfoFlow,
                 themePreferencesRepository.globalNowPlayingThemeEnabledFlow,
-                themePreferencesRepository.pitchBlackEnabledFlow
+                themePreferencesRepository.pitchBlackEnabledFlow,
+                themePreferencesRepository.playerCoverBackgroundFlow
             ) { values ->
                 SettingsUiUpdate.Group1(
                     appThemeMode = values[0] as String,
@@ -407,7 +410,8 @@ class SettingsViewModel @Inject constructor(
                     launchTab = values[11] as String,
                     showPlayerFileInfo = values[12] as Boolean,
                     globalNowPlayingThemeEnabled = values[13] as Boolean,
-                    pitchBlackEnabled = values[14] as Boolean
+                    pitchBlackEnabled = values[14] as Boolean,
+                    playerCoverBackground = values[15] as Boolean
                 )
             }.collect { update ->
                 _uiState.update { state ->
@@ -426,7 +430,8 @@ class SettingsViewModel @Inject constructor(
                         launchTab = update.launchTab,
                         showPlayerFileInfo = update.showPlayerFileInfo,
                         globalNowPlayingThemeEnabled = update.globalNowPlayingThemeEnabled,
-                        pitchBlackEnabled = update.pitchBlackEnabled
+                        pitchBlackEnabled = update.pitchBlackEnabled,
+                        playerCoverBackground = update.playerCoverBackground
                     )
                 }
             }
@@ -849,6 +854,12 @@ class SettingsViewModel @Inject constructor(
     fun setPitchBlackEnabled(enabled: Boolean) {
         viewModelScope.launch {
             themePreferencesRepository.setPitchBlackEnabled(enabled)
+        }
+    }
+
+    fun setPlayerCoverBackground(enabled: Boolean) {
+        viewModelScope.launch {
+            themePreferencesRepository.setPlayerCoverBackground(enabled)
         }
     }
 

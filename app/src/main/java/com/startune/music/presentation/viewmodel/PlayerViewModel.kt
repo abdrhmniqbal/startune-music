@@ -491,6 +491,13 @@ class PlayerViewModel @Inject constructor(
     val activePlayerColorSchemePair: StateFlow<ColorSchemePair?> = themeStateHolder.activePlayerColorSchemePair
     val currentThemedAlbumArtUri: StateFlow<String?> = themeStateHolder.currentAlbumArtUri
 
+    val playerCoverBackground: StateFlow<Boolean> = themePreferencesRepository.playerCoverBackgroundFlow
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5000),
+            initialValue = false
+        )
+
     val playerThemePreference: StateFlow<String> = themePreferencesRepository.playerThemePreferenceFlow
         .stateIn(
             scope = viewModelScope,

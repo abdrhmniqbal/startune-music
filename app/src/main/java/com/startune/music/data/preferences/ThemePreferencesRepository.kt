@@ -27,6 +27,7 @@ class ThemePreferencesRepository @Inject constructor(
         val CUSTOM_COLOR_SCHEMES = stringPreferencesKey("custom_color_schemes_json")
         val COLOR_SCHEME_SORT = stringPreferencesKey("color_scheme_sort")
         val PITCH_BLACK_ENABLED = booleanPreferencesKey("pitch_black_enabled")
+        val PLAYER_COVER_BACKGROUND = booleanPreferencesKey("player_cover_background")
     }
 
     private val schemeJson = Json { ignoreUnknownKeys = true }
@@ -62,6 +63,10 @@ class ThemePreferencesRepository @Inject constructor(
 
     val pitchBlackEnabledFlow: Flow<Boolean> = dataStore.data.map { preferences ->
         preferences[Keys.PITCH_BLACK_ENABLED] ?: false
+    }
+
+    val playerCoverBackgroundFlow: Flow<Boolean> = dataStore.data.map { preferences ->
+        preferences[Keys.PLAYER_COVER_BACKGROUND] ?: false
     }
 
     val colorSchemeSortFlow: Flow<ColorSchemeSort> = dataStore.data.map { preferences ->
@@ -101,6 +106,11 @@ class ThemePreferencesRepository @Inject constructor(
     suspend fun setPitchBlackEnabled(enabled: Boolean) =
         dataStore.edit { preferences ->
             preferences[Keys.PITCH_BLACK_ENABLED] = enabled
+        }
+
+    suspend fun setPlayerCoverBackground(enabled: Boolean) =
+        dataStore.edit { preferences ->
+            preferences[Keys.PLAYER_COVER_BACKGROUND] = enabled
         }
 
     suspend fun initializeAppThemeMode(themeMode: String) =

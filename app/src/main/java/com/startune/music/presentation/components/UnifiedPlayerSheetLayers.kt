@@ -21,6 +21,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.unit.Dp
@@ -34,6 +35,7 @@ import androidx.media3.common.util.UnstableApi
 import com.startune.music.data.model.Song
 import com.startune.music.data.preferences.FullPlayerLoadingTweaks
 import com.startune.music.presentation.components.player.FullPlayerContent
+import com.startune.music.presentation.components.player.PlayerCoverBackdrop
 import com.startune.music.presentation.components.scoped.FullPlayerVisualState
 import com.startune.music.presentation.components.scoped.miniPlayerLayerOffsetXPx
 import com.startune.music.presentation.components.scoped.miniPlayerLayerWidthPx
@@ -54,6 +56,7 @@ internal fun BoxScope.UnifiedPlayerMiniAndFullLayers(
     isPreparingPlayback: Boolean,
     playerContentExpansionFraction: Animatable<Float, AnimationVector1D>,
     albumColorScheme: ColorScheme,
+    coverBackdrop: ImageBitmap?,
     bottomSheetOpenFractionProvider: () -> Float,
     isQueueOccludingPlayer: Boolean,
     fullPlayerVisualState: FullPlayerVisualState,
@@ -76,6 +79,16 @@ internal fun BoxScope.UnifiedPlayerMiniAndFullLayers(
     onQueueRelease: (Float, Float) -> Unit
 ) {
     currentSong?.let { currentSongNonNull ->
+        // Below both players. It comes in with the expansion, so the mini player keeps its color.
+        if (shouldRenderFullPlayer) {
+            PlayerCoverBackdrop(
+                backdrop = coverBackdrop,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .requiredHeight(containerHeight)
+                    .graphicsLayer { alpha = playerContentExpansionFraction.value.coerceIn(0f, 1f) }
+            )
+        }
         miniPlayerScheme?.let { readyScheme ->
             CompositionLocalProvider(
                 LocalMaterialTheme provides readyScheme

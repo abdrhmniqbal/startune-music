@@ -901,6 +901,14 @@ fun SettingsCategoryScreen(
                                     modifier = Modifier.settingHighlight("item_appearance_global_now_playing_theme", highlightKey)
                                 )
                                 SwitchSettingItem(
+                                    title = stringResource(R.string.setcat_player_cover_background_title),
+                                    subtitle = stringResource(R.string.setcat_player_cover_background_subtitle),
+                                    checked = uiState.playerCoverBackground,
+                                    onCheckedChange = settingsViewModel::setPlayerCoverBackground,
+                                    leadingIcon = { Icon(Icons.Outlined.Image, null, tint = MaterialTheme.colorScheme.secondary) },
+                                    modifier = Modifier.settingHighlight("item_appearance_player_cover_background", highlightKey)
+                                )
+                                SwitchSettingItem(
                                     title = stringResource(R.string.setcat_smooth_corners_title),
                                     subtitle = stringResource(R.string.setcat_smooth_corners_subtitle),
                                     checked = useSmoothCorners,
