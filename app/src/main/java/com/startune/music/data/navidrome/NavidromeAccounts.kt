@@ -220,6 +220,10 @@ class NavidromeAccounts @Inject constructor(
                         pingResult.exceptionOrNull() ?: Exception("Connection failed")
                     )
                 }
+                // Cache what the server supports; a failed probe keeps any
+                // answer already saved and never blocks the sign-in.
+                val capabilities = api.serverCapabilities().getOrNull()
+                    ?: existing?.capabilities
                 val record = NavidromeAccountRecord(
                     credentials = credentials.copy(
                         serverUrl = credentials.normalizedServerUrl
@@ -232,7 +236,10 @@ class NavidromeAccounts @Inject constructor(
                     musicFolderIds = existing?.musicFolderIds ?: emptySet(),
                     addedAt = existing?.addedAt?.takeIf { it > 0 }
                         ?: System.currentTimeMillis(),
-                    catalogComplete = existing?.catalogComplete ?: false
+                    catalogComplete = existing?.catalogComplete ?: false,
+                    capabilities = capabilities,
+                    transcodeProfile = existing?.transcodeProfile
+                        ?: NavidromeTranscodeProfile.ORIGINAL
                 )
                 store.upsert(record)
                 reconcileRepositories(store.accounts.value)
@@ -246,6 +253,18 @@ class NavidromeAccounts @Inject constructor(
                 Result.failure(e)
             }
         }
+    }
+
+    /**
+     * Sets one account's streaming transcoding and drops its cached stream
+     * URLs, so the next song already uses the new profile. Other accounts
+     * keep streaming exactly as before.
+     */
+    fun setTranscodeProfile(accountId: String, profile: NavidromeTranscodeProfile) {
+        val repository = repository(accountId) ?: return
+        if (repository.transcodeProfile == profile) return
+        repository.setTranscodeProfile(profile)
+        streamProxyProvider.get().invalidateAccount(accountId)
     }
 
     fun rename(accountId: String, customName: String?) {

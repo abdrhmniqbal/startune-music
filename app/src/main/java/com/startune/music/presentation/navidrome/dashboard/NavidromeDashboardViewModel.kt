@@ -12,6 +12,7 @@ import com.startune.music.data.navidrome.NavidromeCorruptAccount
 import com.startune.music.data.navidrome.NavidromeAccounts
 import com.startune.music.data.navidrome.NavidromePlaylistWriteBack
 import com.startune.music.data.navidrome.NavidromeRepository
+import com.startune.music.data.navidrome.NavidromeTranscodeProfile
 import com.startune.music.data.navidrome.model.NavidromeMusicFolder
 import com.startune.music.data.worker.NavidromeSyncWorker
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -113,6 +114,24 @@ class NavidromeDashboardViewModel @Inject constructor(
             repository?.let { playlistWriteBack.readOnlyServerPlaylistIds(it.accountId) }
                 .orEmpty()
         }.stateIn(viewModelScope, SharingStarted.Lazily, emptySet())
+
+    /** Streaming transcoding of the selected account, original until opted in. */
+    val transcodeProfile: StateFlow<NavidromeTranscodeProfile> =
+        combine(accountSummaries, _selectedAccountId) { summaries, selectedId ->
+            val summary = summaries.firstOrNull { it.id == selectedId }
+                ?: summaries.firstOrNull { it.enabled }
+                ?: summaries.firstOrNull()
+            summary?.transcodeProfile ?: NavidromeTranscodeProfile.ORIGINAL
+        }.stateIn(
+            viewModelScope,
+            SharingStarted.Lazily,
+            NavidromeTranscodeProfile.ORIGINAL
+        )
+
+    fun setTranscodeProfile(profile: NavidromeTranscodeProfile) {
+        val repository = selectedRepository ?: return
+        accounts.setTranscodeProfile(repository.accountId, profile)
+    }
 
     val username: String? get() = selectedSummary?.displayName
     val serverUrl: String? get() = selectedSummary?.serverUrl

@@ -3,6 +3,7 @@ package com.startune.music.data.navidrome
 import com.google.common.truth.Truth.assertThat
 import com.startune.music.data.navidrome.model.NavidromeAuthMethod
 import com.startune.music.data.navidrome.model.NavidromeCredentials
+import com.startune.music.data.network.navidrome.ServerCapabilities
 import org.junit.jupiter.api.Test
 
 class NavidromeAccountCodecTest {
@@ -20,7 +21,15 @@ class NavidromeAccountCodecTest {
         lastFullSyncTime = 1234L,
         musicFolderIds = setOf("flac", "mp3"),
         addedAt = 99L,
-        catalogComplete = true
+        catalogComplete = true,
+        capabilities = ServerCapabilities(
+            openSubsonic = true,
+            type = "navidrome",
+            serverVersion = "0.55.0",
+            apiVersion = "1.16.1",
+            extensions = mapOf("songLyrics" to listOf(1, 2))
+        ),
+        transcodeProfile = NavidromeTranscodeProfile(NavidromeStreamFormat.OPUS, 96)
     )
 
     @Test

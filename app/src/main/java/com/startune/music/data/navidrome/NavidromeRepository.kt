@@ -167,12 +167,40 @@ class NavidromeRepository(
     }
 
     init {
-        api.setCredentials(record.credentials, record.authMethod)
+        api.setCredentials(record.credentials, record.authMethod, record.capabilities)
         api.onAuthMethodChanged = { method ->
             if (record.authMethod != method) {
                 updateRecord { it.copy(authMethod = method) }
             }
         }
+        api.onCapabilitiesChanged = { capabilities ->
+            if (record.capabilities != capabilities) {
+                updateRecord { it.copy(capabilities = capabilities) }
+            }
+        }
+    }
+
+    /**
+     * Probes this account's server for its OpenSubsonic extensions and caches
+     * the answer in the record. Failing safe: an unreachable server or a plain
+     * Subsonic one leaves the cached answer, or none, and every capability
+     * check keeps the plain Subsonic behavior.
+     */
+    suspend fun refreshCapabilities() {
+        if (!record.enabled) return
+        api.serverCapabilities().onFailure { error ->
+            if (error is CancellationException) throw error
+            Timber.w(error, "$TAG: Capability probe failed for account $accountId")
+        }
+    }
+
+    /** The streaming transcoding chosen for this account. */
+    val transcodeProfile: NavidromeTranscodeProfile
+        get() = record.transcodeProfile
+
+    /** Sets this account's streaming transcoding; other accounts are untouched. */
+    fun setTranscodeProfile(profile: NavidromeTranscodeProfile) {
+        updateRecord { it.copy(transcodeProfile = profile) }
     }
 
     /** Refreshes the record after a store change, for example a rename or re-login. */
@@ -180,6 +208,7 @@ class NavidromeRepository(
         require(updated.id == accountId) { "Record update for a different account" }
         val credentialsChanged = updated.credentials != record.credentials ||
             updated.authMethod != record.authMethod
+        val capabilitiesChanged = updated.capabilities != record.capabilities
         val wasEnabled = record.enabled
         record = updated
         _isLoggedInFlow.value = updated.enabled
@@ -187,7 +216,9 @@ class NavidromeRepository(
             favoriteSync.beginNewSession()
         }
         if (credentialsChanged) {
-            api.setCredentials(updated.credentials, updated.authMethod)
+            api.setCredentials(updated.credentials, updated.authMethod, updated.capabilities)
+        } else if (capabilitiesChanged) {
+            api.updateCachedCapabilities(updated.capabilities)
         }
     }
 
@@ -510,6 +541,9 @@ class NavidromeRepository(
             // Local playlist edits go first, so the sync below already sees them.
             playlistWriteBack?.flush(accountId, reloadSyncedPlaylists = false)
 
+            // Keep the cached server capabilities fresh; failures keep the old answer.
+            refreshCapabilities()
+
             onProgress?.invoke(0.05f, context.getString(R.string.syncing_library))
             syncLibrarySongs { progress, message ->
                 onProgress?.invoke(0.05f + (progress * 0.35f), message)
@@ -600,9 +634,33 @@ class NavidromeRepository(
     fun searchLocalSongs(query: String): Flow<List<Song>> =
         dao.searchSongs(accountId, query).map { entities -> entities.map { it.toSong() } }
 
-    fun getStreamUrl(songId: String, maxBitRate: Int = 0): String =
-        api.getStreamUrl(songId, maxBitRate)
+    /**
+     * Streaming URL for one song of this account, with this account's
+     * transcoding profile applied when the user opted in. The profile is
+     * resolved against the server's known formats, so a format the server
+     * cannot transcode to becomes the closest one it can, and a server that
+     * never transcodes streams the original file.
+     */
+    fun getStreamUrl(songId: String): String {
+        val profile = record.transcodeProfile
+            .resolveFor(record.capabilities ?: api.cachedCapabilities)
+        return if (profile.isOriginal) {
+            api.getStreamUrl(songId)
+        } else {
+            api.getStreamUrl(
+                songId = songId,
+                maxBitRate = profile.bitRateKbps,
+                format = profile.format.subsonicFormat,
+                estimateContentLength = true
+            )
+        }
+    }
 
+    /**
+     * Offline download URL for one song of this account. Downloads always
+     * use the original file and never the transcoding profile, so an
+     * offline copy is the same file the server stores.
+     */
     fun getDownloadUrl(songId: String): String = api.getDownloadUrl(songId)
 
     fun getCoverArtUrl(coverArtId: String?, size: Int = 500): String? {

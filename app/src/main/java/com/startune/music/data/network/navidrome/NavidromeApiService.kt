@@ -4,7 +4,10 @@ import com.startune.music.data.navidrome.model.NavidromeAuthMethod
 import com.startune.music.data.navidrome.model.NavidromeCredentials
 import com.startune.music.data.navidrome.model.NavidromePlayQueue
 import com.startune.music.data.navidrome.model.NavidromePlaylist
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.OkHttpClient
@@ -53,6 +56,15 @@ class NavidromeApiService(
     @Volatile
     var onAuthMethodChanged: ((NavidromeAuthMethod) -> Unit)? = null
 
+    @Volatile
+    private var capabilities: ServerCapabilities? = null
+
+    private val capabilitiesMutex = Mutex()
+
+    /** Notified when newly fetched [ServerCapabilities] differ from the cached ones. */
+    @Volatile
+    var onCapabilitiesChanged: ((ServerCapabilities) -> Unit)? = null
+
     private val okHttpClient: OkHttpClient = baseOkHttpClient.newBuilder()
         .connectTimeout(15, TimeUnit.SECONDS)
         .readTimeout(30, TimeUnit.SECONDS)
@@ -68,10 +80,12 @@ class NavidromeApiService(
      */
     fun setCredentials(
         credentials: NavidromeCredentials,
-        authMethod: NavidromeAuthMethod = NavidromeAuthMethod.TOKEN
+        authMethod: NavidromeAuthMethod = NavidromeAuthMethod.TOKEN,
+        capabilities: ServerCapabilities? = null
     ) {
         this.credentials = credentials
         this.authMethod = authMethod
+        this.capabilities = capabilities
         Timber.d("$TAG: Credentials set for server: ${credentials.normalizedServerUrl}, user: ${credentials.username}, auth: $authMethod")
     }
 
@@ -81,6 +95,7 @@ class NavidromeApiService(
     fun clearCredentials() {
         this.credentials = null
         this.authMethod = NavidromeAuthMethod.TOKEN
+        this.capabilities = null
         Timber.d("$TAG: Credentials cleared")
     }
 
@@ -99,6 +114,144 @@ class NavidromeApiService(
      * Get the current server URL.
      */
     fun getServerUrl(): String? = credentials?.normalizedServerUrl
+
+    /** The cached capabilities, without any network call. */
+    val cachedCapabilities: ServerCapabilities?
+        get() = capabilities
+
+    /** Replaces the cached capabilities, for example after a record refresh. */
+    fun updateCachedCapabilities(capabilities: ServerCapabilities?) {
+        this.capabilities = capabilities
+    }
+
+    /** Whether the cached capabilities list [extension] at [minVersion] or newer. */
+    fun supports(extension: String, minVersion: Int = 1): Boolean =
+        capabilities?.supports(extension, minVersion) == true
+
+    /**
+     * The server's capabilities: cached, or fetched with `ping` plus
+     * `getOpenSubsonicExtensions` when unknown or when [forceRefresh]. A
+     * plain Subsonic server answers the ping envelope without OpenSubsonic
+     * fields and has no extension list, which reads as no extensions, so
+     * every capability check fails safe to plain Subsonic behavior.
+     */
+    suspend fun serverCapabilities(
+        forceRefresh: Boolean = false
+    ): Result<ServerCapabilities> {
+        capabilities?.takeIf { !forceRefresh }?.let { return Result.success(it) }
+        return capabilitiesMutex.withLock {
+            capabilities?.takeIf { !forceRefresh }?.let { return@withLock Result.success(it) }
+            val forCredentials = credentials
+            fetchCapabilities().onSuccess { fetched ->
+                if (credentials !== forCredentials) return@onSuccess
+                val previous = capabilities
+                capabilities = fetched
+                if (fetched != previous) onCapabilitiesChanged?.invoke(fetched)
+            }
+        }
+    }
+
+    private suspend fun fetchCapabilities(): Result<ServerCapabilities> {
+        val envelope = requestAndParse("ping").getOrElse { return Result.failure(it) }
+        val openSubsonic = envelope.optBoolean("openSubsonic", false)
+        val extensions = if (openSubsonic) {
+            getOpenSubsonicExtensions().getOrElse { error ->
+                // A server that flags OpenSubsonic but lacks the endpoint
+                // supports no extensions; anything else is a real failure.
+                if (error is SubsonicApiException) emptyMap() else return Result.failure(error)
+            }
+        } else {
+            emptyMap()
+        }
+        return Result.success(capabilitiesFromEnvelope(envelope, extensions))
+    }
+
+    /**
+     * Reads a server's capabilities without credentials, for the login
+     * screen, for example to offer API key auth only where the server
+     * advertises it. The `ping` envelope carries `openSubsonic`, `type` and
+     * `serverVersion` even when it reports the missing credentials, and
+     * `getOpenSubsonicExtensions` needs no auth. Does not change this
+     * client's state.
+     */
+    suspend fun probeServer(serverUrl: String): Result<ServerCapabilities> =
+        withContext(Dispatchers.IO) {
+            try {
+                val baseUrl = NavidromeCredentials(serverUrl, "", "").normalizedServerUrl
+                val envelope = readEnvelope(executeUnauthenticated(baseUrl, "ping"))
+                val openSubsonic = envelope.optBoolean("openSubsonic", false)
+                val extensions = if (openSubsonic) {
+                    try {
+                        val response = readEnvelope(
+                            executeUnauthenticated(baseUrl, "getOpenSubsonicExtensions")
+                        )
+                        parseOpenSubsonicExtensions(
+                            response.optJSONArray("openSubsonicExtensions")
+                        )
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (e: Exception) {
+                        if (e is SubsonicApiException) emptyMap() else throw e
+                    }
+                } else {
+                    emptyMap()
+                }
+                Result.success(capabilitiesFromEnvelope(envelope, extensions))
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Result.failure(e)
+            }
+        }
+
+    private fun executeUnauthenticated(baseUrl: String, endpoint: String): String {
+        val url = "$baseUrl/rest/$endpoint.view".toHttpUrl().newBuilder()
+            .addQueryParameter("v", API_VERSION)
+            .addQueryParameter("c", DEFAULT_CLIENT_ID)
+            .addQueryParameter("f", DEFAULT_FORMAT)
+            .build()
+        val request = Request.Builder()
+            .url(url)
+            .header("Accept", "application/json")
+            .header("User-Agent", "Startune/${API_VERSION}")
+            .get()
+            .build()
+        return okHttpClient.newCall(request).execute().use { response ->
+            val body = response.body.string()
+            if (!response.isSuccessful) {
+                throw Exception("HTTP ${response.code}: ${response.message}")
+            }
+            body
+        }
+    }
+
+    /**
+     * The envelope of an unauthenticated response. Unlike [parseResponse]
+     * this keeps a `status="failed"` envelope, because the unauthenticated
+     * ping fails with missing credentials while still naming the server.
+     */
+    private fun readEnvelope(raw: String): JSONObject {
+        val root = JSONObject(raw)
+        return root.optJSONObject("subsonic-response")
+            ?: throw Exception("Invalid response: missing subsonic-response")
+    }
+
+    private fun capabilitiesFromEnvelope(
+        envelope: JSONObject,
+        extensions: Map<String, List<Int>>
+    ) = ServerCapabilities(
+        openSubsonic = envelope.optBoolean("openSubsonic", false),
+        type = envelope.optString("type").ifEmpty { null },
+        serverVersion = envelope.optString("serverVersion").ifEmpty { null },
+        apiVersion = envelope.optString("version").ifEmpty { null },
+        extensions = extensions
+    )
+
+    /** `getOpenSubsonicExtensions`: extension name to supported versions. */
+    suspend fun getOpenSubsonicExtensions(): Result<Map<String, List<Int>>> =
+        requestAndParse("getOpenSubsonicExtensions").map { response ->
+            parseOpenSubsonicExtensions(response.optJSONArray("openSubsonicExtensions"))
+        }
 
     /**
      * Build a URL with authentication parameters for a Subsonic API endpoint.
@@ -514,7 +667,12 @@ class NavidromeApiService(
      * @param maxBitRate Maximum bitrate in kbps (0 = no limit)
      * @param format Target format (e.g., "mp3", "raw")
      */
-    fun getStreamUrl(songId: String, maxBitRate: Int = 0, format: String? = null): String {
+    fun getStreamUrl(
+        songId: String,
+        maxBitRate: Int = 0,
+        format: String? = null,
+        estimateContentLength: Boolean = false
+    ): String {
         val cred = credentials ?: throw IllegalStateException("No credentials configured")
 
         val urlBuilder = "${cred.normalizedServerUrl}/rest/stream.view".toHttpUrl().newBuilder()
@@ -534,6 +692,9 @@ class NavidromeApiService(
         }
         if (format != null) {
             urlBuilder.addQueryParameter("format", format)
+        }
+        if (estimateContentLength) {
+            urlBuilder.addQueryParameter("estimateContentLength", "true")
         }
 
         return urlBuilder.build().toString()

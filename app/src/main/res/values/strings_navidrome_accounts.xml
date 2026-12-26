@@ -27,4 +27,12 @@
     <string name="navidrome_play_queue_source">Server queue</string>
     <string name="navidrome_play_queue_empty">No queue is saved on the server yet.</string>
     <string name="navidrome_play_queue_load_failed">Could not load the queue from the server.</string>
+    <string name="navidrome_transcoding_title">Streaming quality</string>
+    <string name="navidrome_transcoding_subtitle">Transcode songs from this account while streaming, to save data. Original streams the file as stored. Downloads always keep the original file.</string>
+    <string name="navidrome_transcoding_original">Original</string>
+    <string name="navidrome_transcoding_opus">Opus</string>
+    <string name="navidrome_transcoding_mp3">MP3</string>
+    <string name="navidrome_transcoding_aac">AAC</string>
+    <string name="navidrome_transcoding_bitrate">Max bitrate</string>
+    <string name="navidrome_transcoding_bitrate_value">%1$d kbps</string>
 </resources>

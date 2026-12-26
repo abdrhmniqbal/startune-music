@@ -2,6 +2,7 @@ package com.startune.music.data.navidrome
 
 import com.startune.music.data.navidrome.model.NavidromeAuthMethod
 import com.startune.music.data.navidrome.model.NavidromeCredentials
+import com.startune.music.data.network.navidrome.ServerCapabilities
 import org.json.JSONArray
 import org.json.JSONObject
 import java.security.MessageDigest
@@ -64,7 +65,11 @@ data class NavidromeAccountSummary(
     val customName: String? = null,
     val enabled: Boolean = true,
     val legacyIds: Boolean = false,
-    val lastFullSyncTime: Long = 0L
+    val lastFullSyncTime: Long = 0L,
+    /** What this account's server supports, when it has been probed. No secret. */
+    val capabilities: ServerCapabilities? = null,
+    /** Streaming transcoding for this account; original until the user opts in. */
+    val transcodeProfile: NavidromeTranscodeProfile = NavidromeTranscodeProfile.ORIGINAL
 ) {
     val key: NavidromeAccountKey
         get() = NavidromeAccountKey.of(serverUrl, username)
@@ -90,6 +95,11 @@ data class NavidromeAccountSummary(
  * @property musicFolderIds The music folders to sync; empty for all of them.
  * @property catalogComplete Whether the last library catalog pass for this account finished
  *   with a known-complete catalog. The unified rebuild only deletes songs while this holds.
+ * @property capabilities What this account's server supports, probed with
+ *   `getOpenSubsonicExtensions` and cached here; null until first probed.
+ * @property transcodeProfile Streaming transcoding for this account only. Original by
+ *   default, so existing playback is unchanged until the user opts in. Offline downloads
+ *   never use it; they keep the original file.
  */
 data class NavidromeAccountRecord(
     val credentials: NavidromeCredentials,
@@ -100,7 +110,9 @@ data class NavidromeAccountRecord(
     val lastFullSyncTime: Long = 0L,
     val musicFolderIds: Set<String> = emptySet(),
     val addedAt: Long = 0L,
-    val catalogComplete: Boolean = false
+    val catalogComplete: Boolean = false,
+    val capabilities: ServerCapabilities? = null,
+    val transcodeProfile: NavidromeTranscodeProfile = NavidromeTranscodeProfile.ORIGINAL
 ) {
     val key: NavidromeAccountKey
         get() = NavidromeAccountKey.of(credentials.normalizedServerUrl, credentials.username)
@@ -116,7 +128,9 @@ data class NavidromeAccountRecord(
         customName = customName,
         enabled = enabled,
         legacyIds = legacyIds,
-        lastFullSyncTime = lastFullSyncTime
+        lastFullSyncTime = lastFullSyncTime,
+        capabilities = capabilities,
+        transcodeProfile = transcodeProfile
     )
 
     companion object {
@@ -184,6 +198,9 @@ internal object NavidromeAccountCodec {
     private const val KEY_MUSIC_FOLDERS = "musicFolders"
     private const val KEY_ADDED_AT = "addedAt"
     private const val KEY_CATALOG_COMPLETE = "catalogComplete"
+    private const val KEY_CAPABILITIES = "capabilities"
+    private const val KEY_TRANSCODE_FORMAT = "transcodeFormat"
+    private const val KEY_TRANSCODE_BITRATE = "transcodeBitRate"
 
     fun encode(accounts: List<NavidromeAccountRecord>): String = JSONArray().apply {
         accounts.forEach { account -> put(encodeObject(account)) }
@@ -206,6 +223,9 @@ internal object NavidromeAccountCodec {
             put(KEY_MUSIC_FOLDERS, JSONArray(account.musicFolderIds.sorted()))
             put(KEY_ADDED_AT, account.addedAt)
             put(KEY_CATALOG_COMPLETE, account.catalogComplete)
+            account.capabilities?.let { put(KEY_CAPABILITIES, it.toJson()) }
+            put(KEY_TRANSCODE_FORMAT, account.transcodeProfile.format.storageKey)
+            put(KEY_TRANSCODE_BITRATE, account.transcodeProfile.bitRateKbps)
         }
 
     fun decode(json: String?): List<NavidromeAccountRecord> {
@@ -244,7 +264,12 @@ internal object NavidromeAccountCodec {
                 }
             }.orEmpty(),
             addedAt = obj.optLong(KEY_ADDED_AT, 0L),
-            catalogComplete = obj.optBoolean(KEY_CATALOG_COMPLETE, false)
+            catalogComplete = obj.optBoolean(KEY_CATALOG_COMPLETE, false),
+            capabilities = ServerCapabilities.fromJson(obj.optString(KEY_CAPABILITIES)),
+            transcodeProfile = NavidromeTranscodeProfile.of(
+                obj.optString(KEY_TRANSCODE_FORMAT),
+                if (obj.has(KEY_TRANSCODE_BITRATE)) obj.optInt(KEY_TRANSCODE_BITRATE) else null
+            )
         )
     }
 }

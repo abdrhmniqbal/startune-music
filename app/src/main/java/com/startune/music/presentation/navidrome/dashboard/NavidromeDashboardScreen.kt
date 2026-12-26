@@ -46,7 +46,9 @@ import com.startune.music.data.navidrome.NavidromeRepository
 import com.startune.music.data.navidrome.model.NavidromeMusicFolder
 import com.startune.music.data.navidrome.selectedNavidromeMusicFolderIds
 import com.startune.music.presentation.components.SmartImage
+import com.startune.music.data.navidrome.NavidromeTranscodeProfile
 import com.startune.music.presentation.navidrome.playqueue.NavidromePlayQueueCard
+import com.startune.music.presentation.navidrome.streaming.NavidromeTranscodingCard
 import com.startune.music.ui.theme.RoundedSans
 import com.startune.music.utils.formatTimeAgo
 import racra.compose.smooth_corner_rect_library.AbsoluteSmoothCornerShape
@@ -75,6 +77,7 @@ fun NavidromeDashboardScreen(
     val corruptAccounts by viewModel.corruptAccounts.collectAsStateWithLifecycle()
     val selectedAccountId by viewModel.selectedAccountId.collectAsStateWithLifecycle()
     val readOnlyServerPlaylistIds by viewModel.readOnlyServerPlaylistIds.collectAsStateWithLifecycle()
+    val transcodeProfile by viewModel.transcodeProfile.collectAsStateWithLifecycle()
 
     val cardShape = AbsoluteSmoothCornerShape(
         cornerRadiusTR = 20.dp, cornerRadiusTL = 20.dp,
@@ -142,6 +145,8 @@ fun NavidromeDashboardScreen(
             onSetAccountEnabled = { id, enabled -> viewModel.setAccountEnabled(id, enabled) },
             onRenameAccount = { id, name -> viewModel.renameAccount(id, name) },
             onRemoveAccount = { viewModel.removeAccount(it) },
+            transcodeProfile = transcodeProfile,
+            onTranscodeProfileChange = { viewModel.setTranscodeProfile(it) },
             cardShape = cardShape,
             paddingValues = paddingValues
         )
@@ -178,6 +183,8 @@ private fun DashboardContent(
     onSetAccountEnabled: (String, Boolean) -> Unit,
     onRenameAccount: (String, String?) -> Unit,
     onRemoveAccount: (String) -> Unit,
+    transcodeProfile: NavidromeTranscodeProfile,
+    onTranscodeProfileChange: (NavidromeTranscodeProfile) -> Unit,
     cardShape: AbsoluteSmoothCornerShape,
     paddingValues: PaddingValues
 ) {
@@ -360,6 +367,12 @@ private fun DashboardContent(
         )
 
         NavidromePlayQueueCard(shape = cardShape)
+
+        NavidromeTranscodingCard(
+            profile = transcodeProfile,
+            onProfileChange = onTranscodeProfileChange,
+            shape = cardShape
+        )
 
         Spacer(modifier = Modifier.height(8.dp))
 
