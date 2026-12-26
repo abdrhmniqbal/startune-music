@@ -7,6 +7,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- A new Lyrics widget shows the line playing now and the next one on the home screen, following synced lyrics as the song plays, with the artwork and a play and pause button.
 - Automation apps such as Tasker, Automate, and MacroDroid can now control playback with broadcast commands, including play, pause, skip, shuffle all, playing a playlist, album, or artist by name, making a Smart Mix from a prompt, and setting the sleep timer. It is off by default and turns on under Playback settings, Allow automation apps.
 - Appearance settings now let you pick an alternate app icon, with Monochrome, Midnight, AMOLED, Retro, and Vinyl variants of the Startune mark.
 - Updated dependencies to Gradle 9.9.4, Kotlin 2.5.0, Material 3 1.5 stable, and Navigation 2.10.2, following upstream.

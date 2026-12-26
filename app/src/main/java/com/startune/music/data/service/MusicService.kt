@@ -54,6 +54,7 @@ import com.startune.music.data.preferences.PreviousButtonBehavior
 import com.startune.music.data.service.player.TransitionController
 import com.startune.music.data.service.player.selectCanonicalCloudPlaybackUri
 import com.startune.music.ui.glancewidget.PlayerActions
+import com.startune.music.ui.glancewidget.LyricsWidgetUpdater
 import com.startune.music.ui.glancewidget.PlayerInfoWidgets
 import com.startune.music.utils.AlbumArtUtils
 import com.startune.music.data.navidrome.NavidromeSongUri
@@ -244,6 +245,15 @@ class MusicService : MediaSessionService() {
             scope = serviceScope,
             alarmScheduler = AlarmManagerSleepTimerScheduler(this),
             sessionPlayer = { mediaSession?.player ?: engine.masterPlayer },
+        )
+    }
+    private val lyricsWidgetUpdater by lazy {
+        LyricsWidgetUpdater(
+            context = this,
+            scope = serviceScope,
+            player = { mediaSession?.player ?: engine.masterPlayer },
+            musicRepository = musicRepository,
+            userPreferencesRepository = userPreferencesRepository,
         )
     }
     private var playbackSnapshotPersistJob: Job? = null
@@ -475,6 +485,7 @@ class MusicService : MediaSessionService() {
 
         controller.initialize()
         sleepTimerController.attach()
+        lyricsWidgetUpdater.attach()
         registerHeadsetReconnectMonitor()
 
         serviceScope.launch { equalizerManager.restoreFromPreferences() }
@@ -1219,6 +1230,7 @@ class MusicService : MediaSessionService() {
         debouncedWidgetUpdateJob?.cancel()
         unregisterHeadsetReconnectMonitor()
         replayGainProcessor.cancel()
+        lyricsWidgetUpdater.release()
 
         engine.removePlayerSwapListener(playerSwapListener)
         engine.removeTransitionDisplayPlayerListener(transitionDisplayPlayerListener)
@@ -1261,6 +1273,7 @@ class MusicService : MediaSessionService() {
             if (isPlaying) {
                 replayGainProcessor.reapplyLastAppliedVolume(player)
             }
+            lyricsWidgetUpdater.onPlaybackChanged()
             requestWidgetFullUpdate(force = true)
             mediaSession?.let { refreshMediaSessionUi(it) }
             schedulePlaybackSnapshotPersist()
@@ -1325,6 +1338,9 @@ class MusicService : MediaSessionService() {
             newPosition: Player.PositionInfo,
             reason: Int
         ) {
+            if (reason == Player.DISCONTINUITY_REASON_SEEK) {
+                lyricsWidgetUpdater.onPlaybackChanged()
+            }
             if (reason == Player.DISCONTINUITY_REASON_AUTO_TRANSITION ||
                 reason == Player.DISCONTINUITY_REASON_SEEK
             ) {
@@ -1343,6 +1359,7 @@ class MusicService : MediaSessionService() {
             mediaItem?.let(::grantArtworkUriPermissionsToConnectedControllers)
             syncLocalListeningStatsFromPlayer(mediaSession?.player ?: engine.masterPlayer, forceNewSession = true)
             sleepTimerController.onMediaItemTransition(mediaItem, reason)
+            lyricsWidgetUpdater.onPlaybackChanged()
             replayGainProcessor.apply(mediaSession?.player?.currentMediaItem)
             val player = engine.masterPlayer
             val nextIndex = player.nextMediaItemIndex
@@ -1355,6 +1372,7 @@ class MusicService : MediaSessionService() {
         }
 
         override fun onMediaMetadataChanged(mediaMetadata: MediaMetadata) {
+            lyricsWidgetUpdater.onPlaybackChanged()
             requestWidgetFullUpdate(force = true)
             mediaSession?.let { refreshMediaSessionUi(it) }
             val activePlayer = mediaSession?.player ?: engine.masterPlayer

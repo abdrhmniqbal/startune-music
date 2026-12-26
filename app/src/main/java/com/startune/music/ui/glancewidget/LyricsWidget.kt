@@ -64,6 +64,16 @@ class LyricsWidget : GlanceAppWidget() {
 
 class LyricsWidgetReceiver : GlanceAppWidgetReceiver() {
     override val glanceAppWidget: GlanceAppWidget = LyricsWidget()
+
+    override fun onEnabled(context: Context) {
+        super.onEnabled(context)
+        LyricsWidgetUpdater.requestRefresh()
+    }
+
+    override fun onDisabled(context: Context) {
+        super.onDisabled(context)
+        LyricsWidgetUpdater.requestRefresh()
+    }
 }
 
 @Composable
