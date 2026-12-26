@@ -7,6 +7,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- Advanced audio adds a parametric EQ with up to 16 filters and a response curve, plus crossfeed for headphones, on top of the graphic equalizer.
 - Android Auto now shows your library in the car with recently played, liked songs, playlists, albums, artists, and songs, plus search and voice play requests.
 - ReplayGain can now measure the loudness of songs without ReplayGain tags in the background while your phone charges, so untagged songs are evened out too; turn it on under Playback settings, Volume Normalization.
 - Playback settings now let you pick the full player seek bar style: Wavy, Waveform bars that follow the song's loudness, or a Flat bar.

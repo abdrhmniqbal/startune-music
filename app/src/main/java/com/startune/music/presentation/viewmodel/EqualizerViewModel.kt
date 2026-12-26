@@ -45,6 +45,7 @@ data class EqualizerUiState(
     val isBassBoostDismissed: Boolean = false,
     val isVirtualizerDismissed: Boolean = false,
     val isLoudnessDismissed: Boolean = false,
+    val advancedAudioActive: Boolean = false,
     val customPresets: ImmutableList<EqualizerPreset> = persistentListOf(),
     val pinnedPresetsNames: ImmutableList<String> = persistentListOf(),
 ) {
@@ -92,6 +93,7 @@ class EqualizerViewModel @Inject constructor(
     init {
         initializeEqualizer()
         observeEqualizerState()
+        observeAdvancedAudioState()
         loadSystemVolume()
     }
     
@@ -184,6 +186,7 @@ class EqualizerViewModel @Inject constructor(
                     viewMode = viewMode,
                     customPresets = customPresets.toImmutableList(),
                     pinnedPresetsNames = pinnedPresets.toImmutableList(),
+                    advancedAudioActive = _uiState.value.advancedAudioActive,
                     isBassBoostSupported = _uiState.value.isBassBoostSupported,
                     isVirtualizerSupported = _uiState.value.isVirtualizerSupported,
                     isLoudnessEnhancerSupported = _uiState.value.isLoudnessEnhancerSupported
@@ -191,6 +194,18 @@ class EqualizerViewModel @Inject constructor(
             }.collect { newState ->
                 hasLoadedPreferences = true
                 _uiState.value = newState
+            }
+        }
+    }
+
+    /** Whether any advanced audio layer is changing the sound, for the entry row. */
+    private fun observeAdvancedAudioState() {
+        viewModelScope.launch {
+            equalizerManager.settings.collect { settings ->
+                val active = settings.parametricEq.isActive ||
+                    settings.headphoneCorrection.isActive ||
+                    settings.crossfeedEnabled
+                _uiState.update { it.copy(advancedAudioActive = active) }
             }
         }
     }

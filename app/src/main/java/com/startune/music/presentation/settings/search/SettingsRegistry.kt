@@ -1244,6 +1244,26 @@ object SettingsRegistry {
                 keywordsStatic = listOf("equalizer", "eq", "bass", "treble", "bands", "frequencies")
             ),
             SettingSpec(
+                id = "advanced_audio_parametric_eq",
+                itemKey = "item_advanced_audio_parametric_eq",
+                titleRes = R.string.parametric_eq_title,
+                subtitleRes = R.string.parametric_eq_subtitle,
+                category = SettingsCategory.EQUALIZER,
+                subscreenRoute = Screen.AdvancedAudio.createRoute(),
+                type = SettingType.NAVIGABLE_CARD,
+                keywordsStatic = listOf("parametric", "peq", "filters", "advanced audio", "preamp")
+            ),
+            SettingSpec(
+                id = "advanced_audio_crossfeed",
+                itemKey = "item_advanced_audio_crossfeed",
+                titleRes = R.string.crossfeed_title,
+                subtitleRes = R.string.crossfeed_subtitle,
+                category = SettingsCategory.EQUALIZER,
+                subscreenRoute = Screen.AdvancedAudio.createRoute(),
+                type = SettingType.NAVIGABLE_CARD,
+                keywordsStatic = listOf("crossfeed", "bs2b", "headphones", "stereo", "advanced audio")
+            ),
+            SettingSpec(
                 id = "device_capabilities",
                 itemKey = "item_device_capabilities",
                 titleRes = R.string.settings_category_device_capabilities_title,
