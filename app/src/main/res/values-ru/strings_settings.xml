@@ -82,6 +82,15 @@
     <string name="setcat_artwork_color_details_subtitle">Album, artist, genre, and other detail pages follow their artwork colors. When off, they use the default colors.</string>
     <string name="setcat_player_cover_background_title">Blurred cover background</string>
     <string name="setcat_player_cover_background_subtitle">Show the song cover, blurred, behind the full player instead of a plain color.</string>
+    <string name="setting_player_buttons_title">Player buttons</string>
+    <string name="setting_player_buttons_desc">Choose the buttons under the playback controls and their order. The others are in the ⋯ menu.</string>
+    <string name="player_buttons_visible_title">In the player</string>
+    <string name="player_buttons_hidden_title">In the ⋯ menu</string>
+    <string name="player_buttons_show_action">Show in the player</string>
+    <string name="player_buttons_hide_action">Move to the ⋯ menu</string>
+    <string name="player_buttons_reset_dialog_title">Reset buttons</string>
+    <string name="player_buttons_reset_dialog_body">Go back to the default buttons and order?</string>
+    <string name="player_buttons_saving">Saving buttons…</string>
     <string name="setcat_pitch_black_title">Pitch Black</string>
     <string name="setcat_pitch_black_subtitle">Pure black backgrounds in dark mode. Saves battery on OLED screens.</string>
     <string name="color_scheme_dynamic_name">Dynamic Color</string>
