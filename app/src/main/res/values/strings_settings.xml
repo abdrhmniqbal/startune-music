@@ -286,6 +286,7 @@
     <string name="setcat_gain_mode_desc">Track: normalize each song. Album: normalize per album.</string>
     <string name="setcat_loudness_analysis_title">Analyze loudness of untagged songs</string>
     <string name="setcat_loudness_analysis_subtitle">Measures songs without ReplayGain tags while your phone charges, so ReplayGain evens them out too.</string>
+    <string name="setcat_loudness_analysis_needs_replaygain_subtitle">Turn on ReplayGain to use this, since measured loudness only feeds ReplayGain.</string>
     <string name="setcat_loudness_scan_now_title">Analyze now</string>
     <plurals name="setcat_loudness_scan_now_subtitle">
         <item quantity="one">%1$d song measured. Analyze the rest now instead of waiting for the charger.</item>

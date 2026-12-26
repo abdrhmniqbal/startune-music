@@ -40,7 +40,11 @@ class LoudnessScanWorker @AssistedInject constructor(
 
     override suspend fun doWork(): Result = withContext(Dispatchers.IO) {
         scanMutex.withLock {
-            if (!userPreferencesRepository.loudnessAnalysisEnabledFlow.first()) return@withLock Result.success()
+            val shouldRun = shouldRunLoudnessScan(
+                replayGainEnabled = userPreferencesRepository.replayGainEnabledFlow.first(),
+                loudnessAnalysisEnabled = userPreferencesRepository.loudnessAnalysisEnabledFlow.first(),
+            )
+            if (!shouldRun) return@withLock Result.success()
             store.load()
 
             val songs = musicRepository.getAllSongsOnce().filter(::isLocalFile)

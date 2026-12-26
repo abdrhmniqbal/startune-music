@@ -19,14 +19,23 @@ import java.util.concurrent.atomic.AtomicBoolean
 import javax.inject.Inject
 import javax.inject.Singleton
 
+/**
+ * The scan only runs while both switches are on. Measured loudness feeds ReplayGain
+ * and nothing else, so analyzing with ReplayGain off would spend battery on gains
+ * nobody applies; the analysis choice itself is kept and resumes with ReplayGain.
+ */
+internal fun shouldRunLoudnessScan(replayGainEnabled: Boolean, loudnessAnalysisEnabled: Boolean): Boolean =
+    replayGainEnabled && loudnessAnalysisEnabled
+
 /** A running scan: [done] of [total] songs checked. */
 data class LoudnessScanProgress(val done: Int, val total: Int) {
     val fraction: Float get() = if (total <= 0) 0f else (done.toFloat() / total).coerceIn(0f, 1f)
 }
 
 /**
- * Keeps the loudness scan in step with "Analyze loudness of untagged songs": a daily run while
- * charging when it is on, nothing when it is off (including after a backup restore flips it).
+ * Keeps the loudness scan in step with "Analyze loudness of untagged songs" nested
+ * under ReplayGain (see [shouldRunLoudnessScan]): a daily run while charging when both
+ * are on, nothing otherwise (including after a backup restore flips either).
  */
 @Singleton
 class LoudnessScanScheduler @Inject constructor(
@@ -39,7 +48,12 @@ class LoudnessScanScheduler @Inject constructor(
     fun start() {
         if (!started.compareAndSet(false, true)) return
         scope.launch {
-            userPreferencesRepository.loudnessAnalysisEnabledFlow.collect { enabled ->
+            combine(
+                userPreferencesRepository.replayGainEnabledFlow,
+                userPreferencesRepository.loudnessAnalysisEnabledFlow,
+            ) { replayGainEnabled, loudnessAnalysisEnabled ->
+                shouldRunLoudnessScan(replayGainEnabled, loudnessAnalysisEnabled)
+            }.distinctUntilChanged().collect { enabled ->
                 if (enabled) {
                     workManager.enqueueUniquePeriodicWork(
                         PERIODIC_WORK_NAME,

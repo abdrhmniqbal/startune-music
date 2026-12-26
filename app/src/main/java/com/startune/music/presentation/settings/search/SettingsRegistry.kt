@@ -817,6 +817,9 @@ object SettingsRegistry {
                 type = SettingType.NAVIGABLE_CARD,
                 keywordsStatic = listOf("gain mode", "replaygain", "album gain", "track gain", "normalization")
             ),
+            // Navigable rather than SWITCH: the toggle is nested under ReplayGain and
+            // disabled while it is off, so search jumps to the row instead of flipping
+            // it behind ReplayGain's back.
             SettingSpec(
                 id = "playback_loudness_analysis",
                 itemKey = "item_playback_loudness_analysis",
@@ -824,12 +827,10 @@ object SettingsRegistry {
                 subtitleRes = R.string.setcat_loudness_analysis_subtitle,
                 category = SettingsCategory.PLAYBACK,
                 subscreenRoute = Screen.SettingsCategory.createRoute("playback"),
-                type = SettingType.SWITCH,
-                keywordsStatic = listOf("loudness", "ebu r128", "lufs", "scan", "analyze", "replaygain", "normalization", "untagged"),
-                getValue = { it.loudnessAnalysisEnabled },
-                onToggle = { viewModel, checked -> viewModel.setLoudnessAnalysisEnabled(checked) }
+                type = SettingType.NAVIGABLE_CARD,
+                keywordsStatic = listOf("loudness", "ebu r128", "lufs", "scan", "analyze", "replaygain", "normalization", "untagged")
             ),
-            // Shown only while loudness analysis is on.
+            // Shown only while ReplayGain and loudness analysis are on.
             SettingSpec(
                 id = "playback_loudness_scan_now",
                 itemKey = "item_playback_loudness_scan_now",

@@ -33,6 +33,14 @@ class LoudnessScanWorkerTest {
     )
 
     @Test
+    fun `loudness scan runs only while ReplayGain and analysis are both on`() {
+        assertThat(shouldRunLoudnessScan(replayGainEnabled = true, loudnessAnalysisEnabled = true)).isTrue()
+        assertThat(shouldRunLoudnessScan(replayGainEnabled = false, loudnessAnalysisEnabled = true)).isFalse()
+        assertThat(shouldRunLoudnessScan(replayGainEnabled = true, loudnessAnalysisEnabled = false)).isFalse()
+        assertThat(shouldRunLoudnessScan(replayGainEnabled = false, loudnessAnalysisEnabled = false)).isFalse()
+    }
+
+    @Test
     fun `album loudness needs every song of the album measured`() {
         val complete = listOf(song(1, 1), song(2, 1))
         val incomplete = listOf(song(3, 2), song(4, 2))

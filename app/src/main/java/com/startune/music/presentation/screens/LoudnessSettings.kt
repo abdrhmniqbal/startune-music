@@ -25,7 +25,13 @@ import com.startune.music.presentation.viewmodel.LoudnessScanViewModel
 import com.startune.music.presentation.viewmodel.SettingsUiState
 import com.startune.music.presentation.viewmodel.SettingsViewModel
 
-/** ReplayGain section rows: loudness analysis for untagged songs, and its scan-now action. */
+/**
+ * ReplayGain section rows: loudness analysis for untagged songs, and its scan-now
+ * action. Nested under ReplayGain: measured loudness only feeds ReplayGain, so while
+ * ReplayGain is off the toggle is disabled with an explanation and the scan-now row
+ * stays hidden. The stored choice is kept, and analysis resumes on its own when
+ * ReplayGain comes back on.
+ */
 @Composable
 internal fun LoudnessAnalysisSettingItems(
     uiState: SettingsUiState,
@@ -34,13 +40,20 @@ internal fun LoudnessAnalysisSettingItems(
 ) {
     SwitchSettingItem(
         title = stringResource(R.string.setcat_loudness_analysis_title),
-        subtitle = stringResource(R.string.setcat_loudness_analysis_subtitle),
+        subtitle = stringResource(
+            if (uiState.replayGainEnabled) {
+                R.string.setcat_loudness_analysis_subtitle
+            } else {
+                R.string.setcat_loudness_analysis_needs_replaygain_subtitle
+            }
+        ),
         checked = uiState.loudnessAnalysisEnabled,
         onCheckedChange = settingsViewModel::setLoudnessAnalysisEnabled,
         leadingIcon = { Icon(Icons.Rounded.GraphicEq, null, tint = MaterialTheme.colorScheme.secondary) },
+        enabled = uiState.replayGainEnabled,
         modifier = Modifier.settingHighlight("item_playback_loudness_analysis", highlightKey)
     )
-    if (uiState.loudnessAnalysisEnabled) {
+    if (uiState.replayGainEnabled && uiState.loudnessAnalysisEnabled) {
         LoudnessScanNowItem(highlightKey)
     }
 }
