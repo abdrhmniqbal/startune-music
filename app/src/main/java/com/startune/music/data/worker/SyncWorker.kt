@@ -571,13 +571,20 @@ constructor(
         
         val allCrossRefs = mutableListOf<SongArtistCrossRef>()
         val artistTrackCounts = mutableMapOf<Long, Int>()
-        val fallbackSources = if (groupAlbumsByTitle && songs.any { buildTitleOnlyAlbumKey(it.entity.albumName) == null }) {
-            existingAlbums.filter { buildTitleOnlyAlbumKey(it.title) == null }.map { it.id }.chunked(500)
-                .flatMap { musicDao.getLocalAlbumGroupingSources(it) }
-        } else {
-            emptyList()
+        val albumsToMatchByTrack = when {
+            // An incremental scan only holds new and changed tracks, so look up how the stored
+            // ones are grouped to file those with the rest of their album.
+            !groupAlbumsByTitle && includeUnchangedAlbumTracks -> {
+                val scannedTitles = songs.mapTo(hashSetOf()) { normalizedAlbumTitle(it.entity.albumName) }
+                existingAlbums.filter { normalizedAlbumTitle(it.title) in scannedTitles }
+            }
+            groupAlbumsByTitle && songs.any { buildTitleOnlyAlbumKey(it.entity.albumName) == null } ->
+                existingAlbums.filter { buildTitleOnlyAlbumKey(it.title) == null }
+            else -> emptyList()
         }
-        val albumIndex = LocalAlbumIndex(existingAlbums, groupAlbumsByTitle, fallbackSources)
+        val existingSources = albumsToMatchByTrack.map { it.id }.chunked(500)
+            .flatMap { musicDao.getLocalAlbumGroupingSources(it) }
+        val albumIndex = LocalAlbumIndex(existingAlbums, groupAlbumsByTitle, existingSources)
         val artistSplitCache = mutableMapOf<String, List<String>>()
         val correctedSongs = ArrayList<SongEntity>(songs.size)
 
@@ -674,14 +681,24 @@ constructor(
         }
         
         val songsByAlbum = correctedSongs.groupByTo(linkedMapOf(), SongEntity::albumId)
-        if (groupAlbumsByTitle && includeUnchangedAlbumTracks) {
+        if (includeUnchangedAlbumTracks) {
             val affectedAlbumIds = songs.mapNotNullTo(songsByAlbum.keys.toMutableSet()) { it.previousAlbumId }
-            val updatedSongIds = correctedSongs.mapTo(hashSetOf(), SongEntity::id)
-            affectedAlbumIds.chunked(500).forEach { albumIds ->
-                musicDao.getLocalSongsByAlbumIdsForSync(albumIds).forEach { storedSong ->
-                    if (storedSong.id !in updatedSongIds) {
-                        songsByAlbum.getOrPut(storedSong.albumId) { mutableListOf() }.add(storedSong)
-                    }
+            // An album takes its cover from one of its tracks. If that track was deleted, rebuild
+            // the album from the ones that are left.
+            val storedSongIds = musicDao.getAllMediaStoreSongIds().toHashSet()
+            for (album in existingAlbums) {
+                val coverSongId = album.albumArtUriString?.let(LocalArtworkUri::parseSongId) ?: continue
+                if (coverSongId !in storedSongIds) affectedAlbumIds.add(album.id)
+            }
+            val storedByAlbum = affectedAlbumIds.chunked(500)
+                .flatMap { musicDao.getLocalSongsByAlbumIdsForSync(it) }
+                .groupBy(SongEntity::albumId)
+            for (albumId in affectedAlbumIds) {
+                val stored = storedByAlbum[albumId].orEmpty()
+                if (stored.isNotEmpty()) {
+                    songsByAlbum[albumId] = mergeAlbumTracks(
+                        songsByAlbum[albumId].orEmpty(), stored
+                    ).toMutableList()
                 }
             }
         }
@@ -830,61 +847,6 @@ constructor(
         }
         
         genreMap
-    }
-
-    /** Raw data extracted from cursor - lightweight class for fast iteration */
-    private data class RawSongData(
-            val volumeName: String,
-            val id: Long,
-            val albumId: Long,
-            val artistId: Long,
-            val filePath: String,
-            val mimeType: String?,
-            val title: String,
-            val artist: String,
-            val album: String,
-            val albumArtist: String?,
-            val duration: Long,
-            val trackNumber: Int,
-            val discNumber: Int?,
-            val year: Int,
-            val dateAdded: Long,
-            val dateModified: Long,
-            val genre: String?
-    )
-
-    private fun isSongUnchanged(
-        raw: RawSongData,
-        existing: SongEntity?,
-        metadataCharsetRepairPending: Boolean
-    ): Boolean {
-        if (existing == null) return false
-        // The stored album artist can come from embedded tags, so it isn't compared below. During
-        // the one-time charset repair, a replacement character in it still marks the row as damaged.
-        if (metadataCharsetRepairPending && existing.albumArtist?.contains('\uFFFD') == true) {
-            return false
-        }
-
-        val lastSlash = raw.filePath.lastIndexOf('/')
-        val parentDir = if (lastSlash > 0) raw.filePath.substring(0, lastSlash) else ""
-        val existingDateModifiedSeconds = existing.mediaStoreDateModified.takeIf { it > 0 }
-            ?: TimeUnit.MILLISECONDS.toSeconds(existing.dateAdded)
-        val existingDateAddedSeconds = existing.mediaStoreDateAdded.takeIf { it > 0 }
-            ?: existingDateModifiedSeconds
-
-        return existing.filePath == raw.filePath &&
-            existing.parentDirectoryPath == parentDir &&
-            (existing.titleUserEdited || existing.title == raw.title) &&
-            (existing.artistUserEdited || existing.artistName == raw.artist) &&
-            (existing.albumUserEdited || existing.albumName == raw.album) &&
-            (existing.albumUserEdited || existing.albumId == raw.albumId) &&
-            (existing.artistUserEdited || existing.artistId == raw.artistId) &&
-            existing.duration == raw.duration &&
-            existing.trackNumber == raw.trackNumber &&
-            existing.discNumber == raw.discNumber &&
-            existing.year == raw.year &&
-            existingDateAddedSeconds == raw.dateAdded &&
-            existingDateModifiedSeconds == raw.dateModified
     }
 
     private suspend fun fetchMusicFromMediaStore(

@@ -15,6 +15,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Pressing play on a headset now starts the saved queue even when the app was closed.
 - Animated lyrics now move smoothly: the highlight eases along instead of jumping with position reports, lines scroll at a steady pace with the ones below trailing, words lift as they are sung and held words glow, and finished lines fade out.
 - Toggling shuffle during a crossfade no longer loses songs from large queues, and songs added while shuffled stay in the queue when shuffle is turned off.
+- Library sync no longer rereads the tags of unchanged songs when one song is added, fonts load without inflating, and the player card clips without a per-frame mask.
 
 - Fixed the queue sheet sometimes not opening from the player after a configuration change.
 - Daily Mix and Your Mix now leave out songs in excluded folders as soon as you exclude them.

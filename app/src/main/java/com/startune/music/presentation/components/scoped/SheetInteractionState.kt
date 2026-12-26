@@ -24,6 +24,9 @@ import racra.compose.smooth_corner_rect_library.AbsoluteSmoothCornerShape
 
 internal data class SheetInteractionState(
     val playerShadowShape: Shape,
+    /** Clip the card with this and [playerTopClipShape]; together they equal [playerShadowShape]. */
+    val playerBottomClipShape: Shape,
+    val playerTopClipShape: Shape,
     val sheetVerticalDragGestureHandler: SheetVerticalDragGestureHandler,
     val canDragSheet: Boolean
 )
@@ -76,6 +79,13 @@ internal fun rememberSheetInteractionState(
                     !playerContentExpansionFraction.isRunning
             }
         )
+    }
+
+    val playerBottomClipShape = remember(playerShadowShape) {
+        PlayerCardClipShape(playerShadowShape, PlayerCardCorners.Bottom)
+    }
+    val playerTopClipShape = remember(playerShadowShape) {
+        PlayerCardClipShape(playerShadowShape, PlayerCardCorners.Top)
     }
 
     val collapsedYState = rememberUpdatedState(sheetCollapsedTargetY)
@@ -131,6 +141,8 @@ internal fun rememberSheetInteractionState(
 
     return SheetInteractionState(
         playerShadowShape = playerShadowShape,
+        playerBottomClipShape = playerBottomClipShape,
+        playerTopClipShape = playerTopClipShape,
         sheetVerticalDragGestureHandler = sheetVerticalDragGestureHandler,
         canDragSheet = showPlayerContentArea
     )

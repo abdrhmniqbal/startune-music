@@ -53,7 +53,7 @@ class AlbumGroupingUtilsTest {
         val index = LocalAlbumIndex(
             existingAlbums = listOf(album),
             groupByTitle = true,
-            existingFallbackSources = listOf(LocalAlbumGroupingSource(album.id, track.albumName, null, "/music/first")),
+            existingSources = listOf(LocalAlbumGroupingSource(album.id, track.albumName, null, "/music/first")),
         )
 
         assertThat(index.idFor(track)).isEqualTo(album.id)
