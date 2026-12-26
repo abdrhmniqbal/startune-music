@@ -90,6 +90,7 @@ data class SettingsUiState(
     val streamCacheLimitMb: Int = StreamPlaybackCache.DEFAULT_STREAM_CACHE_LIMIT_MB,
     val launchTab: String = LaunchTab.HOME,
     val keepPlayingInBackground: Boolean = true,
+    val allowAutomationApps: Boolean = false,
     val restoreLastPosition: Boolean = true,
     val resumeAfterCall: Boolean = true,
     val resumeOnStart: Boolean = false,
@@ -579,6 +580,11 @@ class SettingsViewModel @Inject constructor(
         }
         
         viewModelScope.launch {
+            userPreferencesRepository.allowAutomationAppsFlow.collect { enabled ->
+                _uiState.update { it.copy(allowAutomationApps = enabled) }
+            }
+        }
+        viewModelScope.launch {
             userPreferencesRepository.smartCrossfadeEnabledFlow.collect { enabled ->
                 _uiState.update { it.copy(smartCrossfadeEnabled = enabled) }
             }
@@ -966,6 +972,12 @@ class SettingsViewModel @Inject constructor(
     fun setAudioVisualizerEnabled(enabled: Boolean) {
         viewModelScope.launch {
             userPreferencesRepository.setAudioVisualizerEnabled(enabled)
+        }
+    }
+
+    fun setAllowAutomationApps(enabled: Boolean) {
+        viewModelScope.launch {
+            userPreferencesRepository.setAllowAutomationApps(enabled)
         }
     }
 

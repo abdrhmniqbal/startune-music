@@ -109,6 +109,7 @@ import androidx.compose.material.icons.rounded.Science
 import androidx.compose.material.icons.rounded.Security
 import androidx.compose.material.icons.rounded.Translate
 import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material.icons.rounded.SettingsRemote
 import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material.icons.rounded.Timer
 import androidx.compose.material.icons.rounded.UnfoldMore
@@ -1216,6 +1217,25 @@ fun SettingsCategoryScreen(
                                     },
                                     modifier = Modifier.settingHighlight(
                                         "item_playback_restore_last_position",
+                                        highlightKey,
+                                    ),
+                                )
+                                SwitchSettingItem(
+                                    title = stringResource(R.string.automation_allow_title),
+                                    subtitle = stringResource(R.string.automation_allow_subtitle),
+                                    checked = uiState.allowAutomationApps,
+                                    onCheckedChange = {
+                                        settingsViewModel.setAllowAutomationApps(it)
+                                    },
+                                    leadingIcon = {
+                                        Icon(
+                                            Icons.Rounded.SettingsRemote,
+                                            contentDescription = null,
+                                            tint = MaterialTheme.colorScheme.secondary,
+                                        )
+                                    },
+                                    modifier = Modifier.settingHighlight(
+                                        "item_playback_allow_automation",
                                         highlightKey,
                                     ),
                                 )

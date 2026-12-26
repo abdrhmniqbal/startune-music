@@ -41,6 +41,9 @@ import com.google.common.util.concurrent.SettableFuture
 import com.startune.music.StartuneApplication
 import com.startune.music.MainActivity
 import com.startune.music.R
+import com.startune.music.data.automation.AutomationCommand
+import com.startune.music.data.automation.AutomationCommandRunner
+import com.startune.music.data.automation.AutomationPlaybackHost
 import com.startune.music.data.model.PlayerInfo
 import com.startune.music.data.model.PlaybackQueueItemSnapshot
 import com.startune.music.data.model.PlaybackQueueSnapshot
@@ -64,6 +67,7 @@ import com.startune.music.data.service.player.FadingPlayer
 import com.startune.music.data.service.player.MappingPlayer
 import com.startune.music.data.service.player.PreviousButtonPlayer
 import dagger.hilt.android.AndroidEntryPoint
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
@@ -206,6 +210,8 @@ class MusicService : MediaSessionService() {
     @Inject
     lateinit var sleepTimerSession: SleepTimerSession
     @Inject
+    lateinit var automationCommandRunner: AutomationCommandRunner
+    @Inject
     @AppScope
     lateinit var appScope: CoroutineScope
 
@@ -265,6 +271,10 @@ class MusicService : MediaSessionService() {
     /** A cold media button play press holds the temporary foreground until it plays or gives up. */
     private var mediaButtonHoldsForeground = false
     private var mediaButtonStartId: Int? = null
+    private var autoPlayJob: Job? = null
+    /** An automation start holds the temporary foreground until its command settles. */
+    private var autoPlayHoldsForeground = false
+    private var autoPlayStartId: Int? = null
 
     companion object {
         private const val TAG = "MusicService_Startune"
@@ -587,7 +597,8 @@ class MusicService : MediaSessionService() {
                         MusicNotificationProvider.CUSTOM_COMMAND_SET_SLEEP_TIMER_DURATION,
                         MusicNotificationProvider.CUSTOM_COMMAND_SET_SLEEP_TIMER_END_OF_TRACK,
                         MusicNotificationProvider.CUSTOM_COMMAND_CANCEL_SLEEP_TIMER,
-                    ).map { SessionCommand(it, Bundle.EMPTY) }
+                    ).plus(AutoPlayTrigger.entries.map { it.action })
+                        .map { SessionCommand(it, Bundle.EMPTY) }
                     customCommands.forEach { sessionCommandsBuilder.add(it) }
                 }
                 val currentItem = session.player.currentMediaItem
@@ -634,6 +645,14 @@ class MusicService : MediaSessionService() {
                     return Futures.immediateFuture(
                         SessionResult(SessionError.ERROR_PERMISSION_DENIED)
                     )
+                }
+                AutoPlayTrigger.fromAction(customCommand.customAction)?.let { trigger ->
+                    // AutoPlayStarter's fallback when a foreground start was refused.
+                    val job = launchAutoPlay(trigger, startId = null, holdsForeground = false, args = args)
+                    return serviceScope.future {
+                        job.join()
+                        SessionResult(SessionResult.RESULT_SUCCESS)
+                    }
                 }
                 when (customCommand.customAction) {
                     MusicNotificationProvider.CUSTOM_COMMAND_CLOSE_PLAYER -> {
@@ -787,6 +806,7 @@ class MusicService : MediaSessionService() {
                 // without the placeholder Media3's notification is in charge.
                 if (temporaryForegroundNotificationVisible &&
                     !mediaButtonHoldsForeground &&
+                    !autoPlayHoldsForeground &&
                     mediaSession?.player?.hasForegroundPlaybackIntent() != true
                 ) {
                     stopForeground(STOP_FOREGROUND_REMOVE)
@@ -882,13 +902,16 @@ class MusicService : MediaSessionService() {
         val forcedForegroundStart =
             intent?.getBooleanExtra(EXTRA_FORCE_FOREGROUND_ON_START, false) == true
         val isMediaButtonIntent = intent?.action == Intent.ACTION_MEDIA_BUTTON
-        val needsTemporaryForeground = requiresTemporaryForegroundForStart(
-            forcedForegroundStart = forcedForegroundStart,
-            pendingTemporaryForegroundStart = pendingTemporaryForegroundStart,
-            isMediaButtonIntent = isMediaButtonIntent,
-            startedTemporaryForegroundInOnCreate = startedTemporaryForegroundInOnCreate,
-            serviceAlreadyForeground = isServiceAlreadyForeground()
-        )
+        val autoPlayTrigger = AutoPlayTrigger.fromAction(intent?.action)
+        // Already playing in the foreground (for example a PAUSE command): no placeholder flash.
+        val needsTemporaryForeground = !(autoPlayTrigger != null && isServiceAlreadyForeground()) &&
+            requiresTemporaryForegroundForStart(
+                forcedForegroundStart = forcedForegroundStart,
+                pendingTemporaryForegroundStart = pendingTemporaryForegroundStart,
+                isMediaButtonIntent = isMediaButtonIntent,
+                startedTemporaryForegroundInOnCreate = startedTemporaryForegroundInOnCreate,
+                serviceAlreadyForeground = isServiceAlreadyForeground()
+            )
         if (needsTemporaryForeground && !startedTemporaryForegroundInOnCreate) {
             startTemporaryForegroundForCommand()
         }
@@ -969,6 +992,14 @@ class MusicService : MediaSessionService() {
                 }
             }
         }
+        if (autoPlayTrigger != null) {
+            launchAutoPlay(
+                autoPlayTrigger,
+                startId = startId,
+                holdsForeground = needsTemporaryForeground || startedTemporaryForegroundInOnCreate,
+                args = intent?.extras ?: Bundle.EMPTY
+            )
+        }
         val startCommandResult = try {
             super.onStartCommand(intent, flags, startId)
         } catch (e: IllegalStateException) {
@@ -982,7 +1013,8 @@ class MusicService : MediaSessionService() {
             stopSelf()
             return START_NOT_STICKY
         }
-        if ((needsTemporaryForeground || startedTemporaryForegroundInOnCreate) &&
+        if (autoPlayTrigger == null &&
+            (needsTemporaryForeground || startedTemporaryForegroundInOnCreate) &&
             mediaSession?.player?.hasForegroundPlaybackIntent() != true
         ) {
             when {
@@ -1036,11 +1068,128 @@ class MusicService : MediaSessionService() {
         val startId = mediaButtonStartId
         mediaButtonStartId = null
         if (mediaSession?.player?.hasForegroundPlaybackIntent() == true) return
+        // An automation start still waits in this foreground; its finish settles it.
+        if (autoPlayHoldsForeground) return
         stopForeground(STOP_FOREGROUND_REMOVE)
         clearTemporaryForegroundNotification()
         if (startId != null) {
             stopSelfResult(startId)
         }
+    }
+
+    /**
+     * Runs an auto play ([AutoPlayTrigger]) and, when this start [holdsForeground], keeps the
+     * temporary foreground until playback starts: Android 15 and later ignore audio focus
+     * requests from background apps without a foreground service. A newer auto play replaces a
+     * running one.
+     */
+    private fun launchAutoPlay(
+        trigger: AutoPlayTrigger,
+        startId: Int?,
+        holdsForeground: Boolean,
+        args: Bundle,
+    ): Job {
+        // Media3 learns about a session when a controller connects; with the app closed none
+        // has, and without this no media notification would show.
+        mediaSession?.let { session -> if (!isSessionAdded(session)) addSession(session) }
+        if (holdsForeground) {
+            autoPlayHoldsForeground = true
+            autoPlayStartId = startId
+        }
+        autoPlayJob?.cancel()
+        val job = serviceScope.launch(start = CoroutineStart.LAZY) {
+            try {
+                when (trigger) {
+                    AutoPlayTrigger.AUTOMATION -> runAutomationCommand(args)
+                }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                Timber.tag(TAG).w(error, "Auto play (%s) failed", trigger)
+            } finally {
+                if (autoPlayJob === coroutineContext[Job]) {
+                    autoPlayJob = null
+                    finishAutoPlayForeground()
+                }
+            }
+        }
+        autoPlayJob = job
+        job.start()
+        return job
+    }
+
+    private fun finishAutoPlayForeground() {
+        if (!autoPlayHoldsForeground) return
+        autoPlayHoldsForeground = false
+        val startId = autoPlayStartId
+        autoPlayStartId = null
+        // Playing: Media3 promotes the media notification and onUpdateNotification clears the
+        // placeholder. Otherwise drop the foreground this start took, unless a media button
+        // start still waits in it.
+        val session = mediaSession
+        if (session?.player?.hasForegroundPlaybackIntent() == true) return
+        if (mediaButtonHoldsForeground) return
+        stopForeground(STOP_FOREGROUND_REMOVE)
+        clearTemporaryForegroundNotification()
+        // Updates held back while waiting (onUpdateNotification) catch up.
+        session?.let { refreshMediaSessionUi(it, force = true) }
+        startId?.let(::stopSelfResult)
+    }
+
+    /** A command from an automation app, parsed and checked again: this service is exported. */
+    private suspend fun runAutomationCommand(args: Bundle) {
+        val command = AutomationCommand.fromBundle(args) ?: run {
+            Timber.tag(TAG).w("Ignored an invalid automation command")
+            return
+        }
+        automationCommandRunner.run(command, automationPlaybackHost)
+    }
+
+    private val automationPlaybackHost = object : AutomationPlaybackHost {
+        override val player: Player get() = mediaSession?.player ?: engine.masterPlayer
+
+        override suspend fun playCurrentOrSavedQueue(): Boolean {
+            if (engine.masterPlayer.mediaItemCount == 0) {
+                // The saved queue, restored the same way a cold media button start restores
+                // it. Startune has no restore job to join; the restore checks the queue
+                // again before setting it, so racing the onCreate restore is safe.
+                restorePlaybackQueueSnapshotIfNeeded()
+                if (engine.masterPlayer.mediaItemCount == 0) return false
+            }
+            startLoadedQueue()
+            return true
+        }
+
+        override suspend fun playSongs(songs: List<Song>, playlistId: String?) {
+            if (setAutoPlayQueue(songs, playlistId)) startLoadedQueue()
+        }
+
+        override fun setSleepTimer(minutes: Int) = sleepTimerController.setDurationTimer(minutes)
+
+        override fun cancelSleepTimer() = sleepTimerController.cancelTimer()
+    }
+
+    private fun startLoadedQueue() {
+        val player = mediaSession?.player ?: engine.masterPlayer
+        when (player.playbackState) {
+            Player.STATE_IDLE -> player.prepare()
+            Player.STATE_ENDED -> player.seekToDefaultPosition()
+            Player.STATE_BUFFERING, Player.STATE_READY -> Unit
+        }
+        player.play()
+    }
+
+    /** Replaces the queue with [songs], prepared from the first; false when there are none. */
+    private suspend fun setAutoPlayQueue(songs: List<Song>, playlistId: String?): Boolean {
+        if (songs.isEmpty()) return false
+        val items = songs.mapTo(ArrayList(songs.size)) { song ->
+            MediaItemBuilder.withPlaylistId(MediaItemBuilder.build(song), playlistId)
+        }
+        runCatching { engine.resolveMediaItem(items[0]) }.getOrNull()?.let { items[0] = it }
+        val player = mediaSession?.player ?: engine.masterPlayer
+        player.setMediaItems(items, 0, 0L)
+        player.prepare()
+        return true
     }
 
     override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaSession? = mediaSession
@@ -2105,9 +2254,9 @@ class MusicService : MediaSessionService() {
 
     override fun onUpdateNotification(session: MediaSession, startInForegroundRequired: Boolean) {
         val hasPlaybackIntent = session.player.hasForegroundPlaybackIntent()
-        // A paused update would make Media3 leave the foreground a cold media button start
-        // still waits in; finishMediaButtonForeground() settles it.
-        if (mediaButtonHoldsForeground && !hasPlaybackIntent) return
+        // A paused update would make Media3 leave the foreground a cold media button or
+        // automation start still waits in; their finish functions settle it.
+        if ((mediaButtonHoldsForeground || autoPlayHoldsForeground) && !hasPlaybackIntent) return
 
         val shouldStartInForeground = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             startInForegroundRequired || hasPlaybackIntent

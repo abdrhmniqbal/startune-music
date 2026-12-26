@@ -615,6 +615,18 @@ object SettingsRegistry {
                 onToggle = { viewModel, checked -> viewModel.setKeepPlayingInBackground(checked) }
             ),
             SettingSpec(
+                id = "playback_allow_automation",
+                itemKey = "item_playback_allow_automation",
+                titleRes = R.string.automation_allow_title,
+                subtitleRes = R.string.automation_allow_subtitle,
+                category = SettingsCategory.PLAYBACK,
+                subscreenRoute = Screen.SettingsCategory.createRoute("playback"),
+                type = SettingType.SWITCH,
+                keywordsStatic = listOf("automation", "tasker", "automate", "macrodroid", "intent", "broadcast", "routine"),
+                getValue = { it.allowAutomationApps },
+                onToggle = { viewModel, checked -> viewModel.setAllowAutomationApps(checked) }
+            ),
+            SettingSpec(
                 id = "playback_audio_visualizer",
                 itemKey = "item_playback_audio_visualizer",
                 titleRes = R.string.setcat_audio_visualizer_title,

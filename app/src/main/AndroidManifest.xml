@@ -268,6 +268,28 @@
                 android:resource="@xml/grid_widget_2x2_info" />
         </receiver>
 
+        <!-- Playback commands from automation apps (Tasker, Automate, MacroDroid), see
+             docs/automation.md. Exported without a permission since those apps cannot hold
+             one; every broadcast is dropped unless the user turned on "Allow automation apps". -->
+        <receiver
+            android:name=".data.automation.AutomationReceiver"
+            android:exported="true"
+            tools:ignore="ExportedReceiver">
+            <intent-filter>
+                <action android:name="com.startune.music.automation.PLAY" />
+                <action android:name="com.startune.music.automation.PAUSE" />
+                <action android:name="com.startune.music.automation.TOGGLE_PLAYBACK" />
+                <action android:name="com.startune.music.automation.NEXT" />
+                <action android:name="com.startune.music.automation.PREVIOUS" />
+                <action android:name="com.startune.music.automation.PLAY_PLAYLIST" />
+                <action android:name="com.startune.music.automation.PLAY_ALBUM" />
+                <action android:name="com.startune.music.automation.PLAY_ARTIST" />
+                <action android:name="com.startune.music.automation.SMART_MIX" />
+                <action android:name="com.startune.music.automation.SHUFFLE_ALL" />
+                <action android:name="com.startune.music.automation.SLEEP_TIMER" />
+            </intent-filter>
+        </receiver>
+
         <receiver android:name=".data.service.SleepTimerReceiver" android:exported="false" />
 
         <receiver
