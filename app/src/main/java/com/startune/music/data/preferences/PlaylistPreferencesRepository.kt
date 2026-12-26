@@ -8,7 +8,15 @@ import com.startune.music.data.database.toPlaylist
 import com.startune.music.data.model.isMix
 import com.startune.music.data.model.SortOption
 import com.startune.music.data.playlist.mergeVisiblePlaylistOrder
+import com.startune.music.data.navidrome.NavidromeAppPlaylistIds
+import com.startune.music.data.navidrome.NavidromeAppPlaylistRef
+import com.startune.music.data.navidrome.NavidromePlaylistWriteBack
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.withContext
+import javax.inject.Provider
+import kotlin.coroutines.AbstractCoroutineContextElement
+import kotlin.coroutines.CoroutineContext
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onStart
@@ -22,8 +30,31 @@ import javax.inject.Singleton
 class PlaylistPreferencesRepository @Inject constructor(
     private val localPlaylistDao: LocalPlaylistDao,
     private val userPreferencesRepository: UserPreferencesRepository,
-    private val transitionDao: TransitionDao
+    private val transitionDao: TransitionDao,
+    // Lazy: write-back reads playlists through this repository, so it is only
+    // resolved when a mirrored Navidrome playlist actually changes.
+    private val navidromeWriteBackProvider: Provider<NavidromePlaylistWriteBack>? = null
 ) {
+    /** Marks writes that mirror a server or restore a backup, never local edits. */
+    private class WriteBackSuppressed : AbstractCoroutineContextElement(Key) {
+        companion object Key : CoroutineContext.Key<WriteBackSuppressed>
+    }
+
+    /** Runs [block] without queueing Navidrome playlist write-back for its writes. */
+    suspend fun <T> withoutWriteBack(block: suspend () -> T): T =
+        withContext(WriteBackSuppressed()) { block() }
+
+    private suspend fun writeBack(): NavidromePlaylistWriteBack? =
+        if (currentCoroutineContext()[WriteBackSuppressed] != null) {
+            null
+        } else {
+            navidromeWriteBackProvider?.get()
+        }
+
+    /** Write-back only for mirrored Navidrome playlists; local playlists stay local. */
+    private suspend fun writeBackFor(playlistId: String): NavidromePlaylistWriteBack? =
+        if (NavidromeAppPlaylistIds.isServerPlaylist(playlistId)) writeBack() else null
+
     private val migrationMutex = Mutex()
     @Volatile
     private var migrationChecked = false
@@ -84,11 +115,18 @@ class PlaylistPreferencesRepository @Inject constructor(
         )
         localPlaylistDao.upsertPlaylist(newPlaylist.toEntity())
         localPlaylistDao.replacePlaylistSongs(newPlaylist.id, newPlaylist.songIds)
+        if (NavidromeAppPlaylistIds.parse(newPlaylist.id) is NavidromeAppPlaylistRef.Pending) {
+            writeBack()?.enqueueCreate(newPlaylist.id)
+        }
         return newPlaylist
     }
 
     suspend fun deletePlaylist(playlistId: String) {
         ensureMigratedIfNeeded()
+        // A read-only server playlist stays; other mirrored playlists queue their
+        // server deletion before the local copy goes.
+        val writeBack = writeBackFor(playlistId)
+        if (writeBack != null && !writeBack.onAppPlaylistDeleted(playlistId)) return
         localPlaylistDao.deletePlaylist(playlistId)
         transitionDao.deleteRulesForPlaylist(playlistId)
         clearPlaylistSongOrderMode(playlistId)
@@ -96,24 +134,48 @@ class PlaylistPreferencesRepository @Inject constructor(
 
     suspend fun renamePlaylist(playlistId: String, newName: String) {
         ensureMigratedIfNeeded()
-        val existing = userPlaylistsFlow.first().find { it.id == playlistId } ?: return
-        val updated = existing.copy(
-            name = newName,
-            lastModified = System.currentTimeMillis()
-        )
-        localPlaylistDao.upsertPlaylist(updated.toEntity())
+        val writeBack = writeBackFor(playlistId)
+        if (writeBack != null && !writeBack.canEdit(playlistId)) return
+        val rename: suspend () -> Unit = {
+            val existing = userPlaylistsFlow.first().find { it.id == playlistId }
+            if (existing != null) {
+                val updated = existing.copy(
+                    name = newName,
+                    lastModified = System.currentTimeMillis()
+                )
+                localPlaylistDao.upsertPlaylist(updated.toEntity())
+            }
+        }
+        if (writeBack != null) writeBack.trackEdits(listOf(playlistId), rename) else rename()
     }
 
     suspend fun updatePlaylist(playlist: Playlist) {
         ensureMigratedIfNeeded()
-        val previousIds = localPlaylistDao.observePlaylistSongs(playlist.id).first()
-            .mapTo(HashSet()) { it.songId }
-        val updated = playlist.copy(lastModified = System.currentTimeMillis())
-        localPlaylistDao.upsertPlaylist(updated.toEntity())
-        localPlaylistDao.replacePlaylistSongs(updated.id, updated.songIds)
-        // Rules only go away once no copy of the track is left in the playlist.
-        (previousIds - updated.songIds.toHashSet()).forEach { removedId ->
-            transitionDao.deleteRulesForTrack(updated.id, removedId)
+        val writeBack = writeBackFor(playlist.id)
+        val update: suspend () -> Unit = {
+            val previousIds = localPlaylistDao.observePlaylistSongs(playlist.id).first()
+                .mapTo(HashSet()) { it.songId }
+            var effective = playlist
+            if (writeBack != null && !writeBack.canEdit(playlist.id)) {
+                // Read-only on its server: name and songs stay as the server has them,
+                // local-only fields like the cover can still change.
+                val existing = userPlaylistsFlow.first().find { it.id == playlist.id }
+                if (existing != null) {
+                    effective = playlist.copy(name = existing.name, songIds = existing.songIds)
+                }
+            }
+            val updated = effective.copy(lastModified = System.currentTimeMillis())
+            localPlaylistDao.upsertPlaylist(updated.toEntity())
+            localPlaylistDao.replacePlaylistSongs(updated.id, updated.songIds)
+            // Rules only go away once no copy of the track is left in the playlist.
+            (previousIds - updated.songIds.toHashSet()).forEach { removedId ->
+                transitionDao.deleteRulesForTrack(updated.id, removedId)
+            }
+        }
+        if (writeBack != null) {
+            writeBack.trackEdits(listOf(playlist.id), update)
+        } else {
+            update()
         }
     }
 
@@ -199,6 +261,11 @@ class PlaylistPreferencesRepository @Inject constructor(
     }
 
     suspend fun replaceAllPlaylists(playlists: List<Playlist>) {
+        // Restoring a backup is not a playlist edit; the server state wins on sync.
+        withoutWriteBack { replaceAllPlaylistsInternal(playlists) }
+    }
+
+    private suspend fun replaceAllPlaylistsInternal(playlists: List<Playlist>) {
         ensureMigratedIfNeeded()
         localPlaylistDao.replaceAllPlaylistsTransactional(
             playlists.map { playlist -> playlist.toEntity() to playlist.songIds }
@@ -208,7 +275,14 @@ class PlaylistPreferencesRepository @Inject constructor(
 
     suspend fun replacePlaylistSongs(playlistId: String, songIds: List<String>): Boolean {
         ensureMigratedIfNeeded()
-        return localPlaylistDao.replaceSongsOfExistingPlaylist(playlistId, songIds)
+        val writeBack = writeBackFor(playlistId)
+        if (writeBack != null && !writeBack.canEdit(playlistId)) return false
+        var replaced = false
+        val replace: suspend () -> Unit = {
+            replaced = localPlaylistDao.replaceSongsOfExistingPlaylist(playlistId, songIds)
+        }
+        if (writeBack != null) writeBack.trackEdits(listOf(playlistId), replace) else replace()
+        return replaced
     }
 
     suspend fun removeSongFromAllPlaylists(songId: String) {

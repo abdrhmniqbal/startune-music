@@ -2,6 +2,7 @@ package com.startune.music.data.network.navidrome
 
 import com.startune.music.data.navidrome.model.NavidromeAuthMethod
 import com.startune.music.data.navidrome.model.NavidromeCredentials
+import com.startune.music.data.navidrome.model.NavidromePlaylist
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import okhttp3.HttpUrl.Companion.toHttpUrl
@@ -380,6 +381,51 @@ class NavidromeApiService(
             Pair(playlist, songList)
         }
     }
+
+    /** Creates a playlist; returns it when the server reports it (API 1.14 and later). */
+    suspend fun createPlaylist(
+        name: String,
+        songIds: List<String> = emptyList()
+    ): Result<NavidromePlaylist?> =
+        requestAndParse("createPlaylist", listOf("name" to name) + songIds.map { "songId" to it })
+            .map { response ->
+                response.optJSONObject("playlist")?.let(NavidromeResponseParser::parsePlaylist)
+            }
+
+    /** Replaces every song of [playlistId] through createPlaylist with a playlist id. */
+    suspend fun replacePlaylistSongs(
+        playlistId: String,
+        songIds: List<String>
+    ): Result<NavidromePlaylist?> =
+        requestAndParse(
+            "createPlaylist",
+            listOf("playlistId" to playlistId) + songIds.map { "songId" to it }
+        ).map { response ->
+            response.optJSONObject("playlist")?.let(NavidromeResponseParser::parsePlaylist)
+        }
+
+    /**
+     * Updates a playlist: rename, add songs, or remove songs by their 0-based
+     * positions in the playlist as it was before this call.
+     */
+    suspend fun updatePlaylist(
+        playlistId: String,
+        name: String? = null,
+        songIdsToAdd: List<String> = emptyList(),
+        songIndexesToRemove: List<Int> = emptyList()
+    ): Result<Unit> {
+        val params = buildList {
+            add("playlistId" to playlistId)
+            name?.let { add("name" to it) }
+            songIdsToAdd.forEach { add("songIdToAdd" to it) }
+            songIndexesToRemove.forEach { add("songIndexToRemove" to it.toString()) }
+        }
+        return requestAndParse("updatePlaylist", params).map { Unit }
+    }
+
+    /** Deletes a playlist on the server. */
+    suspend fun deletePlaylist(playlistId: String): Result<Unit> =
+        requestAndParse("deletePlaylist", mapOf("id" to playlistId)).map { Unit }
 
     /**
      * Search for songs, albums, and artists.

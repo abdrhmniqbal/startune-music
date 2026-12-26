@@ -10,6 +10,9 @@ sealed interface NavidromeAppPlaylistRef {
         override val accountId: String?,
         val serverPlaylistId: String
     ) : NavidromeAppPlaylistRef
+
+    /** An app playlist still waiting to be created on its account's server. */
+    data class Pending(override val accountId: String?) : NavidromeAppPlaylistRef
 }
 
 /**
@@ -21,15 +24,31 @@ sealed interface NavidromeAppPlaylistRef {
  */
 object NavidromeAppPlaylistIds {
     const val PREFIX = "navidrome_playlist:"
+    private const val PENDING = "pending-"
 
     fun isServerPlaylist(appPlaylistId: String): Boolean = appPlaylistId.startsWith(PREFIX)
 
     fun forServerPlaylist(accountId: String, legacyIds: Boolean, serverPlaylistId: String): String =
         if (legacyIds) "$PREFIX$serverPlaylistId" else "$PREFIX$accountId:$serverPlaylistId"
 
+    /** Id for a new app playlist that write-back then creates on [accountId]'s server. */
+    fun newPending(accountId: String, legacyIds: Boolean): String =
+        if (legacyIds) {
+            "$PREFIX$PENDING${java.util.UUID.randomUUID()}"
+        } else {
+            "$PREFIX$PENDING$accountId-${java.util.UUID.randomUUID()}"
+        }
+
     fun parse(appPlaylistId: String): NavidromeAppPlaylistRef? {
         if (!appPlaylistId.startsWith(PREFIX)) return null
         val tail = appPlaylistId.substring(PREFIX.length)
+        if (tail.startsWith(PENDING)) {
+            val rest = tail.substring(PENDING.length)
+            val account = rest.substringBefore('-', missingDelimiterValue = "")
+            return NavidromeAppPlaylistRef.Pending(
+                account.takeIf(NavidromeAccountKey::isAccountId)
+            )
+        }
         val colon = tail.indexOf(':')
         if (colon > 0 && NavidromeAccountKey.isAccountId(tail.substring(0, colon))) {
             val serverId = tail.substring(colon + 1).takeIf { it.isNotEmpty() } ?: return null

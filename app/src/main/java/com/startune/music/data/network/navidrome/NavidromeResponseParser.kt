@@ -156,7 +156,10 @@ object NavidromeResponseParser {
             coverArt = json.optString("coverArt").takeIf { it.isNotEmpty() },
             public = json.optBoolean("public", false),
             created = parseTimestamp(json.optString("created")),
-            changed = parseTimestamp(json.optString("changed"))
+            changed = parseTimestamp(json.optString("changed")),
+            readOnly = json.optBoolean("readonly", false) ||
+                json.optBoolean("readOnly", false) ||
+                json.optString("validUntil").isNotEmpty()
         )
     }
 

@@ -10,6 +10,7 @@ import com.startune.music.data.model.Song
 import com.startune.music.data.navidrome.NavidromeAccountSummary
 import com.startune.music.data.navidrome.NavidromeCorruptAccount
 import com.startune.music.data.navidrome.NavidromeAccounts
+import com.startune.music.data.navidrome.NavidromePlaylistWriteBack
 import com.startune.music.data.navidrome.NavidromeRepository
 import com.startune.music.data.navidrome.model.NavidromeMusicFolder
 import com.startune.music.data.worker.NavidromeSyncWorker
@@ -23,6 +24,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
@@ -33,6 +35,7 @@ import javax.inject.Inject
 @HiltViewModel
 class NavidromeDashboardViewModel @Inject constructor(
     private val accounts: NavidromeAccounts,
+    private val playlistWriteBack: NavidromePlaylistWriteBack,
     private val workManager: WorkManager
 ) : ViewModel() {
 
@@ -100,6 +103,16 @@ class NavidromeDashboardViewModel @Inject constructor(
 
     private var selectedPlaylistJob: Job? = null
     private var syncObserveJob: Job? = null
+
+    /** Server ids of the selected account's read-only playlists. */
+    val readOnlyServerPlaylistIds: StateFlow<Set<String>> =
+        combine(playlistWriteBack.readOnlyPlaylistIds, _selectedAccountId) { _, accountId ->
+            val repository = accountId?.let { accounts.repository(it) }
+                ?: accounts.enabledRepositories.firstOrNull()
+                ?: accounts.repositories.value.firstOrNull()
+            repository?.let { playlistWriteBack.readOnlyServerPlaylistIds(it.accountId) }
+                .orEmpty()
+        }.stateIn(viewModelScope, SharingStarted.Lazily, emptySet())
 
     val username: String? get() = selectedSummary?.displayName
     val serverUrl: String? get() = selectedSummary?.serverUrl
@@ -224,6 +237,15 @@ class NavidromeDashboardViewModel @Inject constructor(
             repository.getPlaylistSongs(playlistId).collect { songs ->
                 _selectedPlaylistSongs.value = songs.toImmutableList()
             }
+        }
+    }
+
+    /** Creates a playlist on the selected account's server. */
+    fun createServerPlaylist(name: String) {
+        val repository = selectedRepository ?: return
+        if (name.isBlank()) return
+        viewModelScope.launch {
+            playlistWriteBack.createServerPlaylist(repository.accountId, name.trim())
         }
     }
 

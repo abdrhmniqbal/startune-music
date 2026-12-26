@@ -32,7 +32,9 @@ data class NavidromePlaylist(
     val coverArt: String? = null,
     val public: Boolean = false,
     val created: Long = 0L,
-    val changed: Long = 0L
+    val changed: Long = 0L,
+    /** The server reports the playlist read-only, or smart with a validUntil time. */
+    val readOnly: Boolean = false
 ) : Parcelable {
     companion object {
         fun empty() = NavidromePlaylist(
@@ -45,7 +47,8 @@ data class NavidromePlaylist(
             coverArt = null,
             public = false,
             created = 0L,
-            changed = 0L
+            changed = 0L,
+            readOnly = false
         )
     }
 }

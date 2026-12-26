@@ -7,6 +7,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- Navidrome and Subsonic playlists can now be created and edited in Startune and the changes write back to their server account, queued while offline.
 - Liked Navidrome and Subsonic songs now star on their server account and server stars sync back as likes, with offline changes queued for the next sync.
 - Navidrome and Subsonic account credentials are now stored per account, so one corrupted account entry no longer loses the others and can be removed or healed by signing in again from the dashboard.
 - Android Auto now has a Daily Mix folder with today's mix, and asking for the Daily Mix by voice or search finds it too.

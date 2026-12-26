@@ -43,6 +43,7 @@ import kotlinx.coroutines.withContext
 import org.json.JSONObject
 import timber.log.Timber
 import java.io.File
+import javax.inject.Provider
 import java.util.concurrent.atomic.AtomicInteger
 
 /**
@@ -64,8 +65,16 @@ class NavidromeRepository(
     private val isLibraryVisible: suspend () -> Boolean,
     private val context: Context,
     private val onRecordChanged: (NavidromeAccountRecord) -> Unit,
-    private val isCurrentAccount: () -> Boolean
+    private val isCurrentAccount: () -> Boolean,
+    /** Lazy, so constructing repositories never constructs write-back. */
+    private val playlistWriteBackProvider: Provider<NavidromePlaylistWriteBack>? = null
 ) {
+    /** This account's API client, for playlist write-back. */
+    internal val apiService: NavidromeApiService get() = api
+
+    private val playlistWriteBack: NavidromePlaylistWriteBack?
+        get() = playlistWriteBackProvider?.get()
+
     companion object {
         const val SYNC_THRESHOLD_MS = 24 * 60 * 60 * 1000L
         private const val TAG = "NavidromeRepo"
@@ -224,7 +233,15 @@ class NavidromeRepository(
                     )
                 }
                 val jsonObjects = result.getOrThrow()
-                val playlists = NavidromeResponseParser.parsePlaylists(jsonObjects)
+                val parsedPlaylists = NavidromeResponseParser.parsePlaylists(jsonObjects)
+                playlistWriteBack?.onServerPlaylistsSynced(accountId, parsedPlaylists)
+                // A deletion that could not be sent yet must not bring the playlist back.
+                val pendingDeletes = playlistWriteBack?.pendingDeletes(accountId).orEmpty()
+                val playlists = if (pendingDeletes.isEmpty()) {
+                    parsedPlaylists
+                } else {
+                    parsedPlaylists.filter { it.id !in pendingDeletes }
+                }
 
                 if (playlists.isEmpty() && jsonObjects.isNotEmpty()) {
                     Timber.w("$TAG: Parser returned empty playlists but JSON had items. Aborting.")
@@ -281,6 +298,12 @@ class NavidromeRepository(
     suspend fun syncPlaylistSongs(playlistId: String): Result<Int> {
         if (playlistId == LIBRARY_PLAYLIST_ID) return syncLibrarySongs()
         if (!isLoggedIn) return Result.failure(Exception("Account is switched off"))
+        // Server state wins on sync unless a pending local change exists: overwriting
+        // the app copy now would lose the edit before it reaches the server.
+        if (playlistWriteBack?.hasPendingChanges(accountId, playlistId) == true) {
+            Timber.d("$TAG: Keeping local playlist $playlistId with pending changes")
+            return Result.success(0)
+        }
         return withContext(Dispatchers.IO) {
             try {
                 val result = api.getPlaylist(playlistId)
@@ -483,6 +506,9 @@ class NavidromeRepository(
             var syncedSongCount = 0
             var failedPlaylistCount = 0
             var libraryFailed = false
+
+            // Local playlist edits go first, so the sync below already sees them.
+            playlistWriteBack?.flush(accountId, reloadSyncedPlaylists = false)
 
             onProgress?.invoke(0.05f, context.getString(R.string.syncing_library))
             syncLibrarySongs { progress, message ->
@@ -785,22 +811,25 @@ class NavidromeRepository(
             val existingPlaylist = playlistPreferencesRepository.userPlaylistsFlow
                 .map { playlists -> playlists.find { it.id == appPlaylistId } }
                 .first()
-            if (existingPlaylist != null) {
-                playlistPreferencesRepository.updatePlaylist(
-                    existingPlaylist.copy(
+            // Mirroring the server is not a local edit, so it must not write back.
+            playlistPreferencesRepository.withoutWriteBack {
+                if (existingPlaylist != null) {
+                    playlistPreferencesRepository.updatePlaylist(
+                        existingPlaylist.copy(
+                            name = playlistName,
+                            songIds = unifiedSongIds,
+                            lastModified = System.currentTimeMillis(),
+                            source = "NAVIDROME"
+                        )
+                    )
+                } else {
+                    playlistPreferencesRepository.createPlaylist(
                         name = playlistName,
                         songIds = unifiedSongIds,
-                        lastModified = System.currentTimeMillis(),
+                        customId = appPlaylistId,
                         source = "NAVIDROME"
                     )
-                )
-            } else {
-                playlistPreferencesRepository.createPlaylist(
-                    name = playlistName,
-                    songIds = unifiedSongIds,
-                    customId = appPlaylistId,
-                    source = "NAVIDROME"
-                )
+                }
             }
         } catch (e: Exception) {
             if (e is CancellationException) throw e
@@ -810,20 +839,32 @@ class NavidromeRepository(
 
     private suspend fun deleteAppPlaylistForNavidromePlaylist(navidromePlaylistId: String) {
         try {
-            playlistPreferencesRepository.deletePlaylist(appPlaylistIdFor(navidromePlaylistId))
+            playlistPreferencesRepository.withoutWriteBack {
+                playlistPreferencesRepository.deletePlaylist(appPlaylistIdFor(navidromePlaylistId))
+            }
         } catch (e: Exception) {
             if (e is CancellationException) throw e
             Timber.w(e, "$TAG: Failed to delete app playlist for $navidromePlaylistId")
         }
     }
 
-    /** Deletes one mirrored playlist of this account from the cache and the app. */
-    suspend fun deletePlaylist(playlistId: String) {
-        if (playlistId == LIBRARY_PLAYLIST_ID) return
+    /**
+     * Deletes one mirrored playlist of this account here and on its server. The server
+     * deletion is queued, so it still happens after an offline delete. A read-only
+     * playlist stays, and false is returned.
+     */
+    suspend fun deletePlaylist(playlistId: String): Boolean {
+        if (playlistId == LIBRARY_PLAYLIST_ID) return false
+        val appPlaylistId = appPlaylistIdFor(playlistId)
+        val writeBack = playlistWriteBack
+        if (writeBack != null && !writeBack.onAppPlaylistDeleted(appPlaylistId)) {
+            return false
+        }
         dao.deleteSongsByPlaylist(accountId, playlistId)
         dao.deletePlaylist(accountId, playlistId)
         deleteAppPlaylistForNavidromePlaylist(playlistId)
         syncUnifiedLibrarySongsFromNavidrome()
+        return true
     }
 }
 

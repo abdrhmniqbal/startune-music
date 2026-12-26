@@ -17,4 +17,8 @@
     <string name="navidrome_accounts_corrupt_body">This account could not be read, so its songs will not play. Other accounts are not affected. Sign in again with the same server and username to restore it, or remove it.</string>
     <string name="navidrome_accounts_corrupt_remove_body">Its songs, playlists and likes are removed from Startune. Other accounts are not affected, and downloaded songs stay on this device. Signing in again instead restores the account without removing anything.</string>
     <string name="navidrome_accounts_edit_hint">Signing in with a different server URL or username adds a new account instead of editing this one.</string>
+    <string name="navidrome_playlist_new_on_server">New playlist on server</string>
+    <string name="navidrome_playlist_name_hint">Playlist name</string>
+    <string name="navidrome_playlist_create">Create</string>
+    <string name="navidrome_playlist_read_only">Read-only on the server</string>
 </resources>

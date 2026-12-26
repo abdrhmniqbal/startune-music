@@ -52,6 +52,7 @@ class NavidromeAccounts @Inject constructor(
     private val workManager: WorkManager,
     private val okHttpClient: OkHttpClient,
     private val streamProxyProvider: Provider<NavidromeStreamProxy>,
+    private val playlistWriteBackProvider: Provider<NavidromePlaylistWriteBack>,
     @ApplicationContext private val context: Context,
     @AppScope private val appScope: CoroutineScope
 ) {
@@ -138,7 +139,8 @@ class NavidromeAccounts @Inject constructor(
                         },
                         isCurrentAccount = {
                             store.account(record.id)?.enabled == true
-                        }
+                        },
+                        playlistWriteBackProvider = playlistWriteBackProvider
                     )
                 } else if (existing.record != record) {
                     existing.onRecordUpdated(record)
@@ -294,6 +296,7 @@ class NavidromeAccounts @Inject constructor(
         } else {
             NavidromeFavoriteSyncStore(syncStateDir()).clear(accountId)
         }
+        playlistWriteBackProvider.get().onAccountRemoved(accountId)
         store.remove(accountId)
         reconcileRepositories(store.accounts.value)
         Timber.d("$TAG: Removed account $accountId")
@@ -303,12 +306,14 @@ class NavidromeAccounts @Inject constructor(
         dao.getAllPlaylistsList(accountId).forEach { playlist ->
             // Both id forms: which one the mirror used depends on the legacy flag,
             // and deleting an id that does not exist is a no-op.
-            playlistPreferencesRepository.deletePlaylist(
-                NavidromeAppPlaylistIds.forServerPlaylist(accountId, false, playlist.id)
-            )
-            playlistPreferencesRepository.deletePlaylist(
-                NavidromeAppPlaylistIds.forServerPlaylist(accountId, true, playlist.id)
-            )
+            playlistPreferencesRepository.withoutWriteBack {
+                playlistPreferencesRepository.deletePlaylist(
+                    NavidromeAppPlaylistIds.forServerPlaylist(accountId, false, playlist.id)
+                )
+                playlistPreferencesRepository.deletePlaylist(
+                    NavidromeAppPlaylistIds.forServerPlaylist(accountId, true, playlist.id)
+                )
+            }
         }
         val ids = musicDao.getNavidromeSongIdsWithUriPrefix(
             NavidromeSongUri.accountPrefix(accountId)

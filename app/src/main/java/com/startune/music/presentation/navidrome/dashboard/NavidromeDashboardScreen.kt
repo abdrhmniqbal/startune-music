@@ -15,6 +15,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.CloudQueue
 import androidx.compose.material.icons.rounded.CloudSync
@@ -72,6 +73,7 @@ fun NavidromeDashboardScreen(
     val accountSummaries by viewModel.accountSummaries.collectAsStateWithLifecycle()
     val corruptAccounts by viewModel.corruptAccounts.collectAsStateWithLifecycle()
     val selectedAccountId by viewModel.selectedAccountId.collectAsStateWithLifecycle()
+    val readOnlyServerPlaylistIds by viewModel.readOnlyServerPlaylistIds.collectAsStateWithLifecycle()
 
     val cardShape = AbsoluteSmoothCornerShape(
         cornerRadiusTR = 20.dp, cornerRadiusTL = 20.dp,
@@ -128,6 +130,8 @@ fun NavidromeDashboardScreen(
             onSelectMusicFolders = { viewModel.setSelectedMusicFolderIds(it) },
             onSyncPlaylist = { viewModel.syncPlaylistSongs(it) },
             onDeletePlaylist = { viewModel.deletePlaylist(it) },
+            onCreateServerPlaylist = { viewModel.createServerPlaylist(it) },
+            readOnlyServerPlaylistIds = readOnlyServerPlaylistIds,
             onLoadPlaylistSongs = { playlist -> viewModel.loadPlaylistSongs(playlist.id, playlist.name) },
             accounts = accountSummaries,
             corruptAccounts = corruptAccounts,
@@ -162,6 +166,8 @@ private fun DashboardContent(
     onSelectMusicFolders: (Set<String>) -> Unit,
     onSyncPlaylist: (String) -> Unit,
     onDeletePlaylist: (String) -> Unit,
+    onCreateServerPlaylist: (String) -> Unit,
+    readOnlyServerPlaylistIds: Set<String>,
     onLoadPlaylistSongs: (NavidromePlaylistEntity) -> Unit,
     accounts: ImmutableList<com.startune.music.data.navidrome.NavidromeAccountSummary>,
     corruptAccounts: ImmutableList<com.startune.music.data.navidrome.NavidromeCorruptAccount>,
@@ -174,6 +180,39 @@ private fun DashboardContent(
     cardShape: AbsoluteSmoothCornerShape,
     paddingValues: PaddingValues
 ) {
+    var showCreatePlaylistDialog by remember { mutableStateOf(false) }
+    var newPlaylistName by remember { mutableStateOf("") }
+    if (showCreatePlaylistDialog) {
+        AlertDialog(
+            onDismissRequest = { showCreatePlaylistDialog = false },
+            title = { Text(stringResource(R.string.navidrome_playlist_new_on_server)) },
+            text = {
+                OutlinedTextField(
+                    value = newPlaylistName,
+                    onValueChange = { newPlaylistName = it },
+                    label = { Text(stringResource(R.string.navidrome_playlist_name_hint)) },
+                    singleLine = true
+                )
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        onCreateServerPlaylist(newPlaylistName)
+                        newPlaylistName = ""
+                        showCreatePlaylistDialog = false
+                    },
+                    enabled = newPlaylistName.isNotBlank()
+                ) {
+                    Text(stringResource(R.string.navidrome_playlist_create))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showCreatePlaylistDialog = false }) {
+                    Text(stringResource(R.string.cancel))
+                }
+            }
+        )
+    }
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -334,6 +373,22 @@ private fun DashboardContent(
                 fontFamily = RoundedSans,
                 fontWeight = FontWeight.Bold
             )
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                TextButton(onClick = { showCreatePlaylistDialog = true }) {
+                    Icon(
+                        Icons.Rounded.Add,
+                        contentDescription = null,
+                        modifier = Modifier.size(18.dp)
+                    )
+                    Spacer(Modifier.width(4.dp))
+                    Text(
+                        stringResource(R.string.navidrome_playlist_new_on_server),
+                        fontFamily = RoundedSans,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+            }
             if (playlists.isEmpty()) {
                 TextButton(onClick = onSyncAll) {
                     Icon(
@@ -397,7 +452,8 @@ private fun DashboardContent(
                         onClick = { onLoadPlaylistSongs(playlist) },
                         cardShape = cardShape,
                         isSyncing = isSyncing,
-                        canDelete = !isLibraryFallback
+                        canDelete = !isLibraryFallback &&
+                            playlist.id !in readOnlyServerPlaylistIds
                     )
                 }
 
