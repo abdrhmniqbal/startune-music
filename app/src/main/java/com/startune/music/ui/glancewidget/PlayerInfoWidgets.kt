@@ -15,6 +15,7 @@ internal object PlayerInfoWidgets {
         BarWidget4x1(),
         ControlWidget4x2(),
         GridWidget2x2(),
+        LyricsWidget(),
     )
 
     /** The placed instances of each player widget, looked up once per update pass. */
