@@ -65,6 +65,7 @@ import com.startune.music.data.service.player.MappingPlayer
 import com.startune.music.data.service.player.PreviousButtonPlayer
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
@@ -73,6 +74,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import timber.log.Timber
 import com.startune.music.data.equalizer.EqualizerManager
 import com.startune.music.data.equalizer.EqualizerPreset
@@ -257,6 +259,10 @@ class MusicService : MediaSessionService() {
     private var resumeOnHeadsetReconnectEnabled = false
     private var temporaryForegroundStartedInOnCreate = false
     private var temporaryForegroundNotificationVisible = false
+    private var mediaButtonPlaybackJob: Job? = null
+    /** A cold media button play press holds the temporary foreground until it plays or gives up. */
+    private var mediaButtonHoldsForeground = false
+    private var mediaButtonStartId: Int? = null
 
     companion object {
         private const val TAG = "MusicService_Startune"
@@ -269,6 +275,9 @@ class MusicService : MediaSessionService() {
         private const val MEDIA_SESSION_BUTTON_DEBOUNCE_MS = 250L
         private const val DEFERRED_SERVICE_STARTUP_WORK_DELAY_MS = 1_000L
         private const val PAUSED_RESTORE_PREPARE_QUEUE_LIMIT = 50
+        /** How long a media button start waits for playback once the saved queue is back. */
+        private const val MEDIA_BUTTON_PLAYBACK_TIMEOUT_MS = 3_000L
+        private const val MEDIA_BUTTON_PLAYBACK_POLL_MS = 100L
         private val pendingTemporaryForegroundStarts = AtomicInteger(0)
 
         private const val APP_PACKAGE_PREFIX = "com.startune.music"
@@ -768,7 +777,12 @@ class MusicService : MediaSessionService() {
         if (temporaryForegroundStartedInOnCreate) {
             serviceScope.launch {
                 delay(2_000L)
-                if (mediaSession?.player?.hasForegroundPlaybackIntent() != true) {
+                // A cold media button start waits for playback and ends foreground itself, and
+                // without the placeholder Media3's notification is in charge.
+                if (temporaryForegroundNotificationVisible &&
+                    !mediaButtonHoldsForeground &&
+                    mediaSession?.player?.hasForegroundPlaybackIntent() != true
+                ) {
                     stopForeground(STOP_FOREGROUND_REMOVE)
                     clearTemporaryForegroundNotification()
                 }
@@ -962,16 +976,65 @@ class MusicService : MediaSessionService() {
             stopSelf()
             return START_NOT_STICKY
         }
-        if (needsTemporaryForeground || startedTemporaryForegroundInOnCreate) {
-            if (mediaSession?.player?.hasForegroundPlaybackIntent() != true) {
-                stopForeground(STOP_FOREGROUND_REMOVE)
-                clearTemporaryForegroundNotification()
-                if (needsTemporaryForeground) {
-                    stopSelfResult(startId)
+        if ((needsTemporaryForeground || startedTemporaryForegroundInOnCreate) &&
+            mediaSession?.player?.hasForegroundPlaybackIntent() != true
+        ) {
+            when {
+                isMediaButtonIntent && intent?.isPlayKeyPress() == true ->
+                    awaitMediaButtonPlayback(startId)
+                // Android 11 sends media keys straight to the service, so the key up of a press
+                // arrives here too. The running wait ends the foreground for this start as well.
+                mediaButtonHoldsForeground -> mediaButtonStartId = startId
+                else -> {
+                    stopForeground(STOP_FOREGROUND_REMOVE)
+                    clearTemporaryForegroundNotification()
+                    if (needsTemporaryForeground) {
+                        stopSelfResult(startId)
+                    }
                 }
             }
         }
         return startCommandResult
+    }
+
+    /**
+     * Keeps the foreground of a media button start until Media3, which already has the key, plays
+     * the saved queue. Leaving it earlier stops the service while the queue still loads, and
+     * Android 15+ ignores audio focus requests from background apps without a foreground service.
+     */
+    private fun awaitMediaButtonPlayback(startId: Int) {
+        mediaButtonHoldsForeground = true
+        mediaButtonStartId = startId
+        mediaButtonPlaybackJob?.cancel()
+        val job = serviceScope.launch(start = CoroutineStart.LAZY) {
+            try {
+                withTimeoutOrNull(MEDIA_BUTTON_PLAYBACK_TIMEOUT_MS) {
+                    while (mediaSession?.player?.hasForegroundPlaybackIntent() != true) {
+                        delay(MEDIA_BUTTON_PLAYBACK_POLL_MS)
+                    }
+                }
+            } finally {
+                if (mediaButtonPlaybackJob === coroutineContext[Job]) {
+                    mediaButtonPlaybackJob = null
+                    finishMediaButtonForeground()
+                }
+            }
+        }
+        mediaButtonPlaybackJob = job
+        job.start()
+    }
+
+    private fun finishMediaButtonForeground() {
+        if (!mediaButtonHoldsForeground) return
+        mediaButtonHoldsForeground = false
+        val startId = mediaButtonStartId
+        mediaButtonStartId = null
+        if (mediaSession?.player?.hasForegroundPlaybackIntent() == true) return
+        stopForeground(STOP_FOREGROUND_REMOVE)
+        clearTemporaryForegroundNotification()
+        if (startId != null) {
+            stopSelfResult(startId)
+        }
     }
 
     override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaSession? = mediaSession
@@ -2036,6 +2099,9 @@ class MusicService : MediaSessionService() {
 
     override fun onUpdateNotification(session: MediaSession, startInForegroundRequired: Boolean) {
         val hasPlaybackIntent = session.player.hasForegroundPlaybackIntent()
+        // A paused update would make Media3 leave the foreground a cold media button start
+        // still waits in; finishMediaButtonForeground() settles it.
+        if (mediaButtonHoldsForeground && !hasPlaybackIntent) return
 
         val shouldStartInForeground = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             startInForegroundRequired || hasPlaybackIntent
