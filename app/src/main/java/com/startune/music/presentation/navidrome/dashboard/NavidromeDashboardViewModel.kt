@@ -8,6 +8,7 @@ import androidx.work.WorkManager
 import com.startune.music.data.database.NavidromePlaylistEntity
 import com.startune.music.data.model.Song
 import com.startune.music.data.navidrome.NavidromeAccountSummary
+import com.startune.music.data.navidrome.NavidromeCorruptAccount
 import com.startune.music.data.navidrome.NavidromeAccounts
 import com.startune.music.data.navidrome.NavidromeRepository
 import com.startune.music.data.navidrome.model.NavidromeMusicFolder
@@ -44,6 +45,11 @@ class NavidromeDashboardViewModel @Inject constructor(
     val selectedAccountId: StateFlow<String?> = _selectedAccountId.asStateFlow()
 
     val accountsUnreadable: Boolean get() = accounts.accountsUnreadable
+
+    val corruptAccounts: StateFlow<ImmutableList<NavidromeCorruptAccount>> =
+        accounts.corruptAccounts
+            .map { it.toImmutableList() }
+            .stateIn(viewModelScope, SharingStarted.Lazily, persistentListOf())
 
     private val selectedRepository: NavidromeRepository?
         get() = _selectedAccountId.value?.let { accounts.repository(it) }

@@ -70,6 +70,7 @@ fun NavidromeDashboardScreen(
     val selectedMusicFolderIds by viewModel.selectedMusicFolderIds.collectAsStateWithLifecycle()
     val librarySelectionNeedsSync by viewModel.librarySelectionNeedsSync.collectAsStateWithLifecycle()
     val accountSummaries by viewModel.accountSummaries.collectAsStateWithLifecycle()
+    val corruptAccounts by viewModel.corruptAccounts.collectAsStateWithLifecycle()
     val selectedAccountId by viewModel.selectedAccountId.collectAsStateWithLifecycle()
 
     val cardShape = AbsoluteSmoothCornerShape(
@@ -129,6 +130,7 @@ fun NavidromeDashboardScreen(
             onDeletePlaylist = { viewModel.deletePlaylist(it) },
             onLoadPlaylistSongs = { playlist -> viewModel.loadPlaylistSongs(playlist.id, playlist.name) },
             accounts = accountSummaries,
+            corruptAccounts = corruptAccounts,
             selectedAccountId = selectedAccountId,
             accountsUnreadable = viewModel.accountsUnreadable,
             onSelectAccount = { viewModel.selectAccount(it) },
@@ -162,6 +164,7 @@ private fun DashboardContent(
     onDeletePlaylist: (String) -> Unit,
     onLoadPlaylistSongs: (NavidromePlaylistEntity) -> Unit,
     accounts: ImmutableList<com.startune.music.data.navidrome.NavidromeAccountSummary>,
+    corruptAccounts: ImmutableList<com.startune.music.data.navidrome.NavidromeCorruptAccount>,
     selectedAccountId: String?,
     accountsUnreadable: Boolean,
     onSelectAccount: (String) -> Unit,
@@ -295,6 +298,7 @@ private fun DashboardContent(
 
         NavidromeAccountsSection(
             accounts = accounts,
+            corruptAccounts = corruptAccounts,
             selectedAccountId = selectedAccountId,
             accountsUnreadable = accountsUnreadable,
             onSelectAccount = onSelectAccount,

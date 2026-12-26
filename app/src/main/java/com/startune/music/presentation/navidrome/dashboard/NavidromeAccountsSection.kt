@@ -15,6 +15,7 @@ import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Edit
+import androidx.compose.material.icons.rounded.ErrorOutline
 import androidx.compose.material.icons.rounded.RadioButtonUnchecked
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
@@ -41,6 +42,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.startune.music.R
 import com.startune.music.data.navidrome.NavidromeAccountSummary
+import com.startune.music.data.navidrome.NavidromeCorruptAccount
 import com.startune.music.presentation.navidrome.auth.NavidromeLoginActivity
 import com.startune.music.ui.theme.RoundedSans
 import kotlinx.collections.immutable.ImmutableList
@@ -53,6 +55,7 @@ import racra.compose.smooth_corner_rect_library.AbsoluteSmoothCornerShape
 @Composable
 fun NavidromeAccountsSection(
     accounts: ImmutableList<NavidromeAccountSummary>,
+    corruptAccounts: ImmutableList<NavidromeCorruptAccount>,
     selectedAccountId: String?,
     accountsUnreadable: Boolean,
     onSelectAccount: (String) -> Unit,
@@ -64,6 +67,7 @@ fun NavidromeAccountsSection(
     val context = LocalContext.current
     var renameTarget by remember { mutableStateOf<NavidromeAccountSummary?>(null) }
     var removeTarget by remember { mutableStateOf<NavidromeAccountSummary?>(null) }
+    var corruptRemoveTarget by remember { mutableStateOf<NavidromeCorruptAccount?>(null) }
 
     Card(
         modifier = Modifier
@@ -106,6 +110,12 @@ fun NavidromeAccountsSection(
                     onSetEnabled = { enabled -> onSetEnabled(account.id, enabled) },
                     onRename = { renameTarget = account },
                     onRemove = { removeTarget = account }
+                )
+            }
+            corruptAccounts.forEach { account ->
+                CorruptAccountRow(
+                    account = account,
+                    onRemove = { corruptRemoveTarget = account }
                 )
             }
             Spacer(Modifier.height(8.dp))
@@ -203,6 +213,43 @@ fun NavidromeAccountsSection(
             }
         )
     }
+
+    corruptRemoveTarget?.let { account ->
+        val name = account.displayName
+            ?: stringResource(R.string.navidrome_accounts_corrupt_unknown)
+        AlertDialog(
+            onDismissRequest = { corruptRemoveTarget = null },
+            title = {
+                Text(
+                    stringResource(R.string.navidrome_accounts_remove_title, name),
+                    fontFamily = RoundedSans
+                )
+            },
+            text = {
+                Text(
+                    stringResource(R.string.navidrome_accounts_corrupt_remove_body),
+                    fontFamily = RoundedSans
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    onRemove(account.id)
+                    corruptRemoveTarget = null
+                }) {
+                    Text(
+                        stringResource(R.string.navidrome_accounts_remove),
+                        fontFamily = RoundedSans,
+                        color = MaterialTheme.colorScheme.error
+                    )
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { corruptRemoveTarget = null }) {
+                    Text(stringResource(R.string.cancel), fontFamily = RoundedSans)
+                }
+            }
+        )
+    }
 }
 
 @Composable
@@ -272,6 +319,70 @@ private fun AccountRow(
                 Icons.Rounded.Edit,
                 contentDescription = stringResource(R.string.navidrome_accounts_rename),
                 modifier = Modifier.size(20.dp)
+            )
+        }
+        IconButton(onClick = onRemove) {
+            Icon(
+                Icons.Rounded.Delete,
+                contentDescription = stringResource(R.string.navidrome_accounts_remove),
+                tint = MaterialTheme.colorScheme.error,
+                modifier = Modifier.size(20.dp)
+            )
+        }
+    }
+}
+
+/**
+ * An account whose stored credentials could not be read. It cannot be selected, switched
+ * or renamed; signing in again with the same server and username restores it, and the
+ * remove action deletes only its data. Other accounts keep working either way.
+ */
+@Composable
+private fun CorruptAccountRow(
+    account: NavidromeCorruptAccount,
+    onRemove: () -> Unit
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Icon(
+            imageVector = Icons.Rounded.ErrorOutline,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.error,
+            modifier = Modifier.size(22.dp)
+        )
+        Spacer(Modifier.width(12.dp))
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = account.displayName
+                    ?: stringResource(R.string.navidrome_accounts_corrupt_unknown),
+                style = MaterialTheme.typography.bodyLarge,
+                fontFamily = RoundedSans,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            val subtitle = listOfNotNull(
+                account.username?.takeIf { it.isNotBlank() },
+                account.serverHost
+            ).joinToString(" · ")
+            if (subtitle.isNotBlank()) {
+                Text(
+                    text = subtitle,
+                    style = MaterialTheme.typography.bodySmall,
+                    fontFamily = RoundedSans,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+            Text(
+                text = stringResource(R.string.navidrome_accounts_corrupt_body),
+                style = MaterialTheme.typography.bodySmall,
+                fontFamily = RoundedSans,
+                color = MaterialTheme.colorScheme.error
             )
         }
         IconButton(onClick = onRemove) {
