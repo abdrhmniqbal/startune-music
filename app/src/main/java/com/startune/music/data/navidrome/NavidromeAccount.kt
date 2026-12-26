@@ -11,7 +11,10 @@ import java.security.MessageDigest
  * Identifies one account on one Subsonic-compatible server. Per-account state (credentials,
  * sync markers, cached rows) is stored behind this key.
  *
- * Derived from the normalized server URL and the username.
+ * Derived from the normalized server URL and the username. An API key account whose
+ * server does not report the key owner has a blank username, so two different keys on
+ * the same server without a reported owner would name the same account; the key itself
+ * is never part of the identity, because it is a secret.
  */
 @JvmInline
 value class NavidromeAccountKey(val value: String) {
@@ -42,17 +45,22 @@ value class NavidromeAccountKey(val value: String) {
     }
 }
 
-/** What the user entered on the login screen. */
+/**
+ * What the user entered on the login screen. [secret] is the password, or the
+ * API key when [authMethod] is [NavidromeAuthMethod.API_KEY], in which case
+ * [username] may be blank and the server reports the key's owner instead.
+ */
 data class NavidromeLoginRequest(
     val serverUrl: String,
     val username: String,
-    val secret: String
+    val secret: String,
+    val authMethod: NavidromeAuthMethod = NavidromeAuthMethod.TOKEN
 ) {
     val credentials: NavidromeCredentials
         get() = NavidromeCredentials(serverUrl.trim(), username.trim(), secret)
 
     val isComplete: Boolean
-        get() = credentials.isValid
+        get() = credentials.isValidFor(authMethod)
 }
 
 /** A signed-in account as shown on the accounts and dashboard screens. Carries no secret. */
@@ -149,11 +157,12 @@ data class NavidromeAccountRecord(
                 username.orEmpty(),
                 secret.orEmpty()
             )
-            if (!credentials.isValid) return null
+            val authMethod = NavidromeAuthMethod.fromStorageKey(authMethodKey)
+            if (!credentials.isValidFor(authMethod)) return null
             if (credentials.connectionValidationError() != null) return null
             return NavidromeAccountRecord(
                 credentials = credentials.copy(serverUrl = credentials.normalizedServerUrl),
-                authMethod = NavidromeAuthMethod.fromStorageKey(authMethodKey)
+                authMethod = authMethod
             )
         }
     }

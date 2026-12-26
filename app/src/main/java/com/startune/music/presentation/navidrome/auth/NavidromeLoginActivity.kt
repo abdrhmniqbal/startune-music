@@ -41,6 +41,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -79,7 +80,10 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.vectorResource
 import com.startune.music.R
+import com.startune.music.data.navidrome.NavidromeLoginRequest
+import com.startune.music.data.navidrome.model.NavidromeAuthMethod
 import com.startune.music.data.navidrome.model.NavidromeCredentials
+import com.startune.music.data.network.navidrome.OpenSubsonicExtension
 import com.startune.music.presentation.components.CloudLibraryPickerItem
 import com.startune.music.presentation.components.CloudLibraryPickerSheet
 import com.startune.music.ui.theme.RoundedSans
@@ -121,8 +125,20 @@ fun NavidromeLoginScreen(
     var username by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
     var passwordVisible by remember { mutableStateOf(false) }
+    var authMethod by remember { mutableStateOf(NavidromeAuthMethod.TOKEN) }
+    val probedCapabilities by viewModel.probedCapabilities.collectAsStateWithLifecycle()
+    // API key sign-in is only offered where the server advertises it.
+    val apiKeyOffered = probedCapabilities
+        ?.supports(OpenSubsonicExtension.API_KEY_AUTHENTICATION) == true
+    val useApiKey = apiKeyOffered && authMethod == NavidromeAuthMethod.API_KEY
+    LaunchedEffect(serverUrl) { viewModel.probeServer(serverUrl) }
+    LaunchedEffect(apiKeyOffered) {
+        if (!apiKeyOffered && authMethod == NavidromeAuthMethod.API_KEY) {
+            authMethod = NavidromeAuthMethod.TOKEN
+        }
+    }
     var pendingLocalNetworkLogin by remember {
-        mutableStateOf<Triple<String, String, String>?>(null)
+        mutableStateOf<NavidromeLoginRequest?>(null)
     }
     var localNetworkPermissionDenied by remember { mutableStateOf(false) }
 
@@ -132,7 +148,12 @@ fun NavidromeLoginScreen(
         val pendingLogin = pendingLocalNetworkLogin
         pendingLocalNetworkLogin = null
         if (granted && pendingLogin != null) {
-            viewModel.login(pendingLogin.first, pendingLogin.second, pendingLogin.third)
+            viewModel.login(
+                pendingLogin.serverUrl,
+                pendingLogin.username,
+                pendingLogin.secret,
+                pendingLogin.authMethod
+            )
         } else if (!granted) {
             localNetworkPermissionDenied = true
         }
@@ -183,8 +204,20 @@ fun NavidromeLoginScreen(
 
     val isLoading = loginState is NavidromeLoginState.Loading
     val inputShape = AbsoluteSmoothCornerShape(18.dp, 60)
+    val canConnect = serverUrl.isNotBlank() && password.isNotBlank() &&
+        (useApiKey || username.isNotBlank())
     val connect = {
         focusManager.clearFocus()
+        val request = NavidromeLoginRequest(
+            serverUrl = serverUrl,
+            username = if (useApiKey) "" else username,
+            secret = password,
+            authMethod = if (useApiKey) {
+                NavidromeAuthMethod.API_KEY
+            } else {
+                NavidromeAuthMethod.TOKEN
+            }
+        )
         val credentials = NavidromeCredentials(serverUrl, username, password)
         val permissionMissing = Build.VERSION.SDK_INT >= 37 &&
             credentials.requiresLocalNetworkAccess &&
@@ -194,10 +227,15 @@ fun NavidromeLoginScreen(
             ) != PackageManager.PERMISSION_GRANTED
 
         if (permissionMissing) {
-            pendingLocalNetworkLogin = Triple(serverUrl, username, password)
+            pendingLocalNetworkLogin = request
             localNetworkPermissionLauncher.launch(Manifest.permission.ACCESS_LOCAL_NETWORK)
         } else {
-            viewModel.login(serverUrl, username, password)
+            viewModel.login(
+                request.serverUrl,
+                request.username,
+                request.secret,
+                request.authMethod
+            )
         }
     }
 
@@ -369,34 +407,85 @@ fun NavidromeLoginScreen(
                         shape = inputShape
                     )
 
-                    Spacer(modifier = Modifier.height(14.dp))
+                    if (apiKeyOffered) {
+                        Spacer(modifier = Modifier.height(14.dp))
 
-                    ExpressiveLoginField(
-                        value = username,
-                        onValueChange = { username = it },
-                        label = stringResource(R.string.lastfm_username),
-                        placeholder = stringResource(R.string.auth_username_placeholder_admin),
-                        supportingText = stringResource(R.string.auth_navidrome_username_hint),
-                        leadingIcon = Icons.Rounded.Person,
-                        enabled = !isLoading,
-                        keyboardOptions = KeyboardOptions(
-                            keyboardType = KeyboardType.Text,
-                            imeAction = ImeAction.Next
-                        ),
-                        keyboardActions = KeyboardActions(
-                            onNext = { focusManager.moveFocus(FocusDirection.Down) }
-                        ),
-                        shape = inputShape
-                    )
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            FilterChip(
+                                selected = !useApiKey,
+                                onClick = { authMethod = NavidromeAuthMethod.TOKEN },
+                                enabled = !isLoading,
+                                label = {
+                                    Text(
+                                        stringResource(R.string.navidrome_auth_password),
+                                        fontFamily = RoundedSans
+                                    )
+                                }
+                            )
+                            FilterChip(
+                                selected = useApiKey,
+                                onClick = { authMethod = NavidromeAuthMethod.API_KEY },
+                                enabled = !isLoading,
+                                label = {
+                                    Text(
+                                        stringResource(R.string.navidrome_auth_api_key),
+                                        fontFamily = RoundedSans
+                                    )
+                                }
+                            )
+                        }
+                    }
+
+                    if (!useApiKey) {
+                        Spacer(modifier = Modifier.height(14.dp))
+
+                        ExpressiveLoginField(
+                            value = username,
+                            onValueChange = { username = it },
+                            label = stringResource(R.string.lastfm_username),
+                            placeholder = stringResource(R.string.auth_username_placeholder_admin),
+                            supportingText = stringResource(R.string.auth_navidrome_username_hint),
+                            leadingIcon = Icons.Rounded.Person,
+                            enabled = !isLoading,
+                            keyboardOptions = KeyboardOptions(
+                                keyboardType = KeyboardType.Text,
+                                imeAction = ImeAction.Next
+                            ),
+                            keyboardActions = KeyboardActions(
+                                onNext = { focusManager.moveFocus(FocusDirection.Down) }
+                            ),
+                            shape = inputShape
+                        )
+                    }
 
                     Spacer(modifier = Modifier.height(14.dp))
 
                     ExpressiveLoginField(
                         value = password,
                         onValueChange = { password = it },
-                        label = stringResource(R.string.lastfm_password),
-                        placeholder = stringResource(R.string.auth_password_placeholder),
-                        supportingText = stringResource(R.string.auth_navidrome_password_hint),
+                        label = stringResource(
+                            if (useApiKey) {
+                                R.string.navidrome_auth_api_key
+                            } else {
+                                R.string.lastfm_password
+                            }
+                        ),
+                        placeholder = stringResource(
+                            if (useApiKey) {
+                                R.string.navidrome_auth_api_key_placeholder
+                            } else {
+                                R.string.auth_password_placeholder
+                            }
+                        ),
+                        supportingText = stringResource(
+                            if (useApiKey) {
+                                R.string.navidrome_auth_api_key_hint
+                            } else {
+                                R.string.auth_navidrome_password_hint
+                            }
+                        ),
                         leadingIcon = Icons.Rounded.Lock,
                         enabled = !isLoading,
                         visualTransformation = if (passwordVisible) {
@@ -410,7 +499,7 @@ fun NavidromeLoginScreen(
                         ),
                         keyboardActions = KeyboardActions(
                             onDone = {
-                                if (serverUrl.isNotBlank() && username.isNotBlank() && password.isNotBlank()) {
+                                if (canConnect) {
                                     connect()
                                 }
                             }
@@ -456,7 +545,7 @@ fun NavidromeLoginScreen(
 
             Button(
                 onClick = connect,
-                enabled = !isLoading && serverUrl.isNotBlank() && username.isNotBlank() && password.isNotBlank(),
+                enabled = !isLoading && canConnect,
                 shape = AbsoluteSmoothCornerShape(18.dp, 60),
                 modifier = Modifier
                     .fillMaxWidth()

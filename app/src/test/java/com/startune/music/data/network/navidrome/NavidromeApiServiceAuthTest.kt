@@ -71,10 +71,29 @@ class NavidromeApiServiceAuthTest {
     }
 
     @Test
+    fun `api key auth sends only the apiKey parameter`() {
+        val params = subsonicAuthParams(
+            password = "key-123",
+            method = NavidromeAuthMethod.API_KEY,
+            salt = "c19b2d"
+        )
+        assertThat(params).containsExactly("apiKey", "key-123")
+    }
+
+    @Test
+    fun `error 41 does not make an api key request fall back`() {
+        val error = SubsonicApiException(41, "Token-based authentication not supported")
+        assertThat(shouldFallBackToPasswordAuth(error, NavidromeAuthMethod.API_KEY))
+            .isFalse()
+    }
+
+    @Test
     fun `stored auth method falls back to token when missing or unknown`() {
         assertThat(NavidromeAuthMethod.fromStorageKey(null)).isEqualTo(NavidromeAuthMethod.TOKEN)
         assertThat(NavidromeAuthMethod.fromStorageKey("nonsense")).isEqualTo(NavidromeAuthMethod.TOKEN)
         assertThat(NavidromeAuthMethod.fromStorageKey("PASSWORD"))
             .isEqualTo(NavidromeAuthMethod.PASSWORD)
+        assertThat(NavidromeAuthMethod.fromStorageKey("API_KEY"))
+            .isEqualTo(NavidromeAuthMethod.API_KEY)
     }
 }

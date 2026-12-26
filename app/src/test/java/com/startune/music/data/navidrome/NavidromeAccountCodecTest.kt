@@ -58,6 +58,24 @@ class NavidromeAccountCodecTest {
     }
 
     @Test
+    fun `codec round trips an api key account without a username`() {
+        val account = NavidromeAccountRecord(
+            credentials = NavidromeCredentials(
+                "https://music.example.com",
+                "",
+                "key-123"
+            ),
+            authMethod = NavidromeAuthMethod.API_KEY
+        )
+        val decoded = NavidromeAccountCodec.decodeOne(
+            NavidromeAccountCodec.encodeOne(account)
+        )
+        assertThat(decoded).isEqualTo(account)
+        assertThat(decoded!!.toSummary().displayName).isEqualTo("music.example.com")
+        assertThat(decoded.toSummary().toString()).doesNotContain("key-123")
+    }
+
+    @Test
     fun `summary carries no secret`() {
         val summary = record("https://music.example.com", "iqbal").toSummary()
         assertThat(summary.displayName).isEqualTo("Home")

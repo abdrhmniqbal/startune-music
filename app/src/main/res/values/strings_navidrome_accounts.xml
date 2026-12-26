@@ -39,4 +39,8 @@
     <string name="navidrome_radio_start">Start radio</string>
     <string name="navidrome_radio_queue_name">%1$s radio</string>
     <string name="navidrome_radio_empty">The server has no similar songs for this artist yet.</string>
+    <string name="navidrome_auth_password">Password</string>
+    <string name="navidrome_auth_api_key">API key</string>
+    <string name="navidrome_auth_api_key_hint">This server accepts API keys. The key signs you in without a username or password.</string>
+    <string name="navidrome_auth_api_key_placeholder">Paste your API key</string>
 </resources>

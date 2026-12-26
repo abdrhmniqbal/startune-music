@@ -16,7 +16,10 @@ import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
  *
  * @property serverUrl The base URL of the Navidrome server (e.g., "https://music.example.com")
  * @property username The username for authentication
- * @property password The password (stored securely, used to generate tokens)
+ * @property password The password (stored securely, used to generate tokens), or the
+ *   API key when the account authenticates with
+ *   [com.startune.music.data.navidrome.model.NavidromeAuthMethod.API_KEY]. It is a
+ *   secret either way and must never be logged.
  * @property clientId The client identifier sent to the server (default: "Startune")
  */
 data class NavidromeCredentials(
@@ -46,7 +49,12 @@ data class NavidromeCredentials(
      * Returns true if the credentials have all required fields populated.
      */
     val isValid: Boolean
-        get() = serverUrl.isNotBlank() && username.isNotBlank() && password.isNotBlank()
+        get() = isValidFor(NavidromeAuthMethod.TOKEN)
+
+    /** Like [isValid], except that API key auth needs no username. */
+    fun isValidFor(authMethod: NavidromeAuthMethod): Boolean =
+        serverUrl.isNotBlank() && password.isNotBlank() &&
+            (authMethod == NavidromeAuthMethod.API_KEY || username.isNotBlank())
 
     /**
      * Returns the parsed and normalized server URL, or null if it is invalid.

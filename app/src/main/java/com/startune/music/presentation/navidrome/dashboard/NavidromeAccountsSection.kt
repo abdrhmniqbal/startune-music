@@ -298,7 +298,11 @@ private fun AccountRow(
             )
             Text(
                 text = if (account.enabled) {
-                    "${account.username} · ${account.serverHost}"
+                    if (account.username.isBlank()) {
+                        account.serverHost
+                    } else {
+                        "${account.username} · ${account.serverHost}"
+                    }
                 } else {
                     stringResource(R.string.navidrome_accounts_switched_off) +
                         " · ${account.serverHost}"

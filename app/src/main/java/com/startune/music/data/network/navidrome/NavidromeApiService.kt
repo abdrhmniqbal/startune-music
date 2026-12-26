@@ -110,7 +110,7 @@ class NavidromeApiService(
     /**
      * Check if credentials are configured.
      */
-    fun hasCredentials(): Boolean = credentials?.isValid == true
+    fun hasCredentials(): Boolean = credentials?.isValidFor(authMethod) == true
 
     /**
      * Get the current server URL.
@@ -256,6 +256,25 @@ class NavidromeApiService(
         }
 
     /**
+     * Adds the credential parameters for [method]: `u` plus token or
+     * password parameters, or the `apiKey` parameter alone. Sending `u`
+     * together with an API key is Subsonic error 43, so the username is
+     * left out entirely for API key accounts. The secret itself is never
+     * logged; URLs built here stay out of the logs.
+     */
+    private fun okhttp3.HttpUrl.Builder.addAuthParams(
+        cred: NavidromeCredentials,
+        method: NavidromeAuthMethod
+    ) {
+        if (method != NavidromeAuthMethod.API_KEY) {
+            addQueryParameter("u", cred.username)
+        }
+        subsonicAuthParams(cred.password, method).forEach { (key, value) ->
+            addQueryParameter(key, value)
+        }
+    }
+
+    /**
      * Build a URL with authentication parameters for a Subsonic API endpoint.
      */
     private fun buildApiUrl(
@@ -268,11 +287,7 @@ class NavidromeApiService(
         val baseUrl = "${cred.normalizedServerUrl}/rest/$endpoint.view"
 
         val urlBuilder = baseUrl.toHttpUrl().newBuilder()
-            .addQueryParameter("u", cred.username)
-
-        subsonicAuthParams(cred.password, method).forEach { (key, value) ->
-            urlBuilder.addQueryParameter(key, value)
-        }
+        urlBuilder.addAuthParams(cred, method)
 
         urlBuilder
             .addQueryParameter("v", API_VERSION)
@@ -405,6 +420,17 @@ class NavidromeApiService(
     suspend fun ping(): Result<Boolean> {
         return requestAndParse("ping").map { true }
     }
+
+    /**
+     * OpenSubsonic `tokenInfo`, part of `apiKeyAuthentication`: the user an
+     * API key belongs to, or null when the server did not say.
+     */
+    suspend fun getTokenInfoUsername(): Result<String?> =
+        requestAndParse("tokenInfo").map { response ->
+            response.optJSONObject("tokenInfo")
+                ?.optString("username")
+                ?.ifEmpty { null }
+        }
 
     /**
      * Get server license information.
@@ -678,11 +704,7 @@ class NavidromeApiService(
         val cred = credentials ?: throw IllegalStateException("No credentials configured")
 
         val urlBuilder = "${cred.normalizedServerUrl}/rest/stream.view".toHttpUrl().newBuilder()
-            .addQueryParameter("u", cred.username)
-
-        subsonicAuthParams(cred.password, authMethod).forEach { (key, value) ->
-            urlBuilder.addQueryParameter(key, value)
-        }
+        urlBuilder.addAuthParams(cred, authMethod)
 
         urlBuilder
             .addQueryParameter("v", API_VERSION)
@@ -713,11 +735,7 @@ class NavidromeApiService(
         val cred = credentials ?: throw IllegalStateException("No credentials configured")
 
         val urlBuilder = "${cred.normalizedServerUrl}/rest/download.view".toHttpUrl().newBuilder()
-            .addQueryParameter("u", cred.username)
-
-        subsonicAuthParams(cred.password, authMethod).forEach { (key, value) ->
-            urlBuilder.addQueryParameter(key, value)
-        }
+        urlBuilder.addAuthParams(cred, authMethod)
 
         return urlBuilder
             .addQueryParameter("v", API_VERSION)
@@ -738,11 +756,7 @@ class NavidromeApiService(
 
         val urlBuilder = "${cred.normalizedServerUrl}/rest/getCoverArt.view"
             .toHttpUrl().newBuilder()
-            .addQueryParameter("u", cred.username)
-
-        subsonicAuthParams(cred.password, authMethod).forEach { (key, value) ->
-            urlBuilder.addQueryParameter(key, value)
-        }
+        urlBuilder.addAuthParams(cred, authMethod)
 
         return urlBuilder
             .addQueryParameter("v", API_VERSION)
@@ -1034,7 +1048,8 @@ internal fun shouldFallBackToPasswordAuth(
  *
  * TOKEN sends `t=md5(password + salt)` with the salt; PASSWORD sends the hex-encoded
  * `p=enc:...` form, which every Subsonic server accepts and is the only form servers
- * like Nextcloud Music can verify.
+ * like Nextcloud Music can verify. API_KEY sends the key itself as `apiKey`, with no
+ * username parameter beside it.
  */
 internal fun subsonicAuthParams(
     password: String,
@@ -1048,6 +1063,7 @@ internal fun subsonicAuthParams(
     NavidromeAuthMethod.PASSWORD -> mapOf(
         "p" to "enc:" + password.toByteArray(Charsets.UTF_8).toHexString()
     )
+    NavidromeAuthMethod.API_KEY -> mapOf("apiKey" to password)
 }
 
 private fun randomSubsonicSalt(): String = UUID.randomUUID().toString().take(6)

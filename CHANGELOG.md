@@ -7,6 +7,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- Navidrome and Subsonic servers that advertise API key authentication now offer API key sign-in on the login screen, stored per account like a password.
 - Artist pages for Navidrome and Subsonic songs now show similar artists from the same server account and a Start radio button that queues the server's similar songs.
 - Navidrome and Subsonic songs now show the structured lyrics from their own server when it offers them, synced with word timing where available, before falling back to embedded, local and online lyrics.
 - Each Navidrome and Subsonic account now has a streaming quality setting on its dashboard, transcoding to Opus, MP3 or AAC at a chosen max bitrate, while downloads keep the original file.

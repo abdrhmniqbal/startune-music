@@ -7,7 +7,10 @@ import androidx.work.WorkManager
 import com.startune.music.data.navidrome.NavidromeAccountSummary
 import com.startune.music.data.navidrome.NavidromeAccounts
 import com.startune.music.data.navidrome.NavidromeLoginRequest
+import com.startune.music.data.navidrome.model.NavidromeAuthMethod
 import com.startune.music.data.navidrome.model.NavidromeMusicFolder
+import com.startune.music.data.network.navidrome.OpenSubsonicExtension
+import com.startune.music.data.network.navidrome.ServerCapabilities
 import com.startune.music.data.worker.NavidromeSyncWorker
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.collections.immutable.ImmutableList
@@ -15,6 +18,8 @@ import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
@@ -44,14 +49,49 @@ class NavidromeLoginViewModel @Inject constructor(
     private val _state = MutableStateFlow<NavidromeLoginState>(NavidromeLoginState.Idle)
     val state: StateFlow<NavidromeLoginState> = _state.asStateFlow()
 
-    fun login(serverUrl: String, username: String, password: String) {
+    /**
+     * What the typed server advertises, probed without credentials as the
+     * URL settles. Null while unknown, so API key sign-in is only offered
+     * where the server lists `apiKeyAuthentication`.
+     */
+    private val _probedCapabilities = MutableStateFlow<ServerCapabilities?>(null)
+    val probedCapabilities: StateFlow<ServerCapabilities?> =
+        _probedCapabilities.asStateFlow()
+
+    val apiKeyOffered: Boolean
+        get() = _probedCapabilities.value
+            ?.supports(OpenSubsonicExtension.API_KEY_AUTHENTICATION) == true
+
+    private var probeJob: Job? = null
+    private var probedUrl: String? = null
+
+    /** Probes [serverUrl] after a short pause in typing; failures stay unknown. */
+    fun probeServer(serverUrl: String) {
+        val url = serverUrl.trim()
+        if (url == probedUrl) return
+        probedUrl = url
+        probeJob?.cancel()
+        _probedCapabilities.value = null
+        if (url.isBlank() || !url.contains('.')) return
+        probeJob = viewModelScope.launch {
+            delay(PROBE_DELAY_MS)
+            _probedCapabilities.value = accounts.probeServer(url).getOrNull()
+        }
+    }
+
+    fun login(
+        serverUrl: String,
+        username: String,
+        secret: String,
+        authMethod: NavidromeAuthMethod = NavidromeAuthMethod.TOKEN
+    ) {
         if (_state.value is NavidromeLoginState.Loading) return
 
         viewModelScope.launch {
             _state.value = NavidromeLoginState.Loading
 
             val result = accounts.login(
-                NavidromeLoginRequest(serverUrl, username, password)
+                NavidromeLoginRequest(serverUrl, username, secret, authMethod)
             )
 
             _state.value = result.fold(
@@ -117,5 +157,9 @@ class NavidromeLoginViewModel @Inject constructor(
 
     fun reset() {
         _state.value = NavidromeLoginState.Idle
+    }
+
+    private companion object {
+        const val PROBE_DELAY_MS = 600L
     }
 }

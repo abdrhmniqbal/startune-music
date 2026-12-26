@@ -8,7 +8,9 @@ import com.startune.music.data.database.NavidromeDao
 import com.startune.music.data.database.OfflineTrackDao
 import com.startune.music.data.image.RemoteArtworkCache
 import com.startune.music.data.navidrome.model.NavidromeAuthMethod
+import com.startune.music.data.navidrome.model.NavidromeCredentials
 import com.startune.music.data.network.navidrome.NavidromeApiService
+import com.startune.music.data.network.navidrome.ServerCapabilities
 import com.startune.music.data.preferences.PlaylistPreferencesRepository
 import com.startune.music.data.preferences.UserPreferencesRepository
 import com.startune.music.data.worker.NavidromeSyncWorker
@@ -182,43 +184,97 @@ class NavidromeAccounts @Inject constructor(
     }
 
     /**
+     * Reads a server's type, version and extensions without credentials, for
+     * the login screen, so API key sign-in is only offered where the server
+     * advertises `apiKeyAuthentication`.
+     */
+    suspend fun probeServer(serverUrl: String): Result<ServerCapabilities> {
+        val credentials = NavidromeCredentials(serverUrl.trim(), "", "")
+        credentials.connectionValidationError()?.let { error ->
+            return Result.failure(IllegalArgumentException(error))
+        }
+        return NavidromeApiService(okHttpClient).probeServer(serverUrl)
+    }
+
+    /**
      * Signs in to a server and saves the account. One ping only: auth failures are returned
      * as-is and never retried, because Navidrome locks users out after repeated failures.
      * Signing in again to the same server and user updates the saved account in place and
      * preserves its name, folders, enabled state and legacy ids. A different server URL or
      * username is a different account; the old one stays until it is removed.
+     *
+     * With an API key the username may be blank: after the ping, `tokenInfo`
+     * names the key's owner and that names the account, so signing in with a
+     * key for an existing password account updates that account and switches
+     * it to key auth. The key is stored in the account's own encrypted entry,
+     * like a password, and is never logged.
      */
     suspend fun login(request: NavidromeLoginRequest): Result<NavidromeAccountSummary> {
         ensureReconciled()
         return withContext(Dispatchers.IO) {
             try {
-                val credentials = request.credentials
+                var credentials = request.credentials
                 credentials.connectionValidationError()?.let { error ->
                     return@withContext Result.failure(IllegalArgumentException(error))
                 }
-                if (!credentials.isValid) {
+                if (!credentials.isValidFor(request.authMethod)) {
                     return@withContext Result.failure(
-                        IllegalArgumentException("Enter a server URL, username and password.")
+                        IllegalArgumentException(
+                            if (request.authMethod == NavidromeAuthMethod.API_KEY) {
+                                "Enter a server URL and an API key."
+                            } else {
+                                "Enter a server URL, username and password."
+                            }
+                        )
                     )
                 }
-                val accountId = NavidromeAccountKey.of(
+                fun accountIdFor(username: String) = NavidromeAccountKey.of(
                     credentials.normalizedServerUrl,
-                    credentials.username
+                    username
                 ).accountId
-                val existing = store.account(accountId)
-                // Signing in again heals a corrupt entry. Its index hints preserve the
-                // name, enabled state and legacy identity the entry itself cannot.
-                val corrupt = if (existing == null) store.corruptAccount(accountId) else null
+                var existing = store.account(accountIdFor(credentials.username))
                 val api = NavidromeApiService(okHttpClient)
+                // A password sign-in reuses the method this server was known
+                // to accept; an API key sign-in always uses the key.
+                val startMethod = when {
+                    request.authMethod == NavidromeAuthMethod.API_KEY ->
+                        NavidromeAuthMethod.API_KEY
+                    existing?.authMethod == NavidromeAuthMethod.PASSWORD ->
+                        NavidromeAuthMethod.PASSWORD
+                    else -> NavidromeAuthMethod.TOKEN
+                }
                 api.setCredentials(
                     credentials.copy(serverUrl = credentials.normalizedServerUrl),
-                    existing?.authMethod ?: NavidromeAuthMethod.TOKEN
+                    startMethod
                 )
                 val pingResult = api.ping()
                 if (pingResult.isFailure) {
                     return@withContext Result.failure(
                         pingResult.exceptionOrNull() ?: Exception("Connection failed")
                     )
+                }
+                if (request.authMethod == NavidromeAuthMethod.API_KEY) {
+                    // The key's owner names the account; a typed username is
+                    // only a fallback when the server does not report one.
+                    val owner = api.getTokenInfoUsername().getOrNull()
+                    if (!owner.isNullOrBlank() && owner != credentials.username) {
+                        credentials = credentials.copy(username = owner)
+                        api.setCredentials(
+                            credentials.copy(
+                                serverUrl = credentials.normalizedServerUrl
+                            ),
+                            NavidromeAuthMethod.API_KEY,
+                            api.cachedCapabilities
+                        )
+                        existing = store.account(accountIdFor(owner))
+                    }
+                }
+                // Signing in again heals a corrupt entry. Its index hints preserve the
+                // name, enabled state and legacy identity the entry itself cannot.
+                val corrupt = if (existing == null) {
+                    store.corruptAccount(accountIdFor(credentials.username))
+                } else {
+                    null
                 }
                 // Cache what the server supports; a failed probe keeps any
                 // answer already saved and never blocks the sign-in.

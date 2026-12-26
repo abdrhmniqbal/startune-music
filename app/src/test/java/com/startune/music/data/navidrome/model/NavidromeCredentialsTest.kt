@@ -76,4 +76,20 @@ class NavidromeCredentialsTest {
             credentials.connectionValidationError()
         )
     }
+
+    @Test
+    fun `api key credentials need no username but still need a key`() {
+        val keyOnly = NavidromeCredentials("https://music.example.com", "", "key-123")
+        assertTrue(keyOnly.isValidFor(NavidromeAuthMethod.API_KEY))
+        assertFalse(keyOnly.isValidFor(NavidromeAuthMethod.TOKEN))
+        assertFalse(keyOnly.isValid)
+        assertFalse(
+            NavidromeCredentials("https://music.example.com", "", "")
+                .isValidFor(NavidromeAuthMethod.API_KEY)
+        )
+        assertTrue(
+            NavidromeCredentials("https://music.example.com", "user", "pass")
+                .isValidFor(NavidromeAuthMethod.PASSWORD)
+        )
+    }
 }
