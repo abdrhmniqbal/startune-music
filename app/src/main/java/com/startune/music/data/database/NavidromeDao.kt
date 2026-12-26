@@ -69,6 +69,12 @@ interface NavidromeDao {
     )
     suspend fun getSongByNavidromeId(accountId: String, navidromeId: String): NavidromeSongEntity?
 
+    /** Distinct artist names among this account's cached songs. */
+    @Query(
+        "SELECT DISTINCT artist FROM navidrome_songs WHERE account_id = :accountId"
+    )
+    suspend fun getArtistNames(accountId: String): List<String>
+
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertSongs(songs: List<NavidromeSongEntity>)
 

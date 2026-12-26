@@ -85,6 +85,9 @@ class NavidromeRepository(
         private const val NAVIDROME_PARENT_DIRECTORY = "/Cloud/Navidrome"
         private const val NAVIDROME_GENRE = GenreParser.NAVIDROME_PLACEHOLDER
         const val LIBRARY_PLAYLIST_ID = "__library__"
+
+        /** Songs asked of each radio step: more than needed, as hidden songs drop out. */
+        private const val RADIO_FETCH_COUNT = 50
     }
 
     @Volatile
@@ -155,7 +158,7 @@ class NavidromeRepository(
     ) = favoriteSync.clearLocalMutation(serverSongId, isFavorite, token)
 
     /** Stars or unstars [serverSongId] on this account's server, queueing on failure. */
-    suspend fun pushFavoriteChange(
+    internal suspend fun pushFavoriteChange(
         serverSongId: String,
         isFavorite: Boolean,
         recordedToken: NavidromeFavoriteMutationToken? = null
@@ -702,6 +705,116 @@ class NavidromeRepository(
             artist = if (structuredCoversLegacy) null else songEntity?.artist ?: artist,
             title = if (structuredCoversLegacy) null else songEntity?.title ?: title
         ).map { entries -> entries.preferredLyrics()?.toAppLyrics() }
+    }
+
+    /**
+     * Radio songs after one song of this account, from whatever the server
+     * offers, in this order: similar songs for the artist, similar songs
+     * for the song, the artist's top songs, then random songs of the same
+     * genre. Adapted from upstream PixelPlayer's Subsonic radio chain; each
+     * step runs only while the songs so far are not enough, and a failed
+     * step never fails the radio.
+     *
+     * Only songs already in this account's unified library are returned,
+     * as unified [Song]s ready to queue. While the Navidrome folder is
+     * excluded the radio is empty, so hidden songs never list or queue,
+     * and another account's songs can never appear because the visible set
+     * is built from this account's URI prefix only.
+     */
+    suspend fun radioSongs(seedSongId: String, count: Int = 50): Result<List<Song>> =
+        withContext(Dispatchers.IO) {
+            if (!record.enabled || !isLibraryVisible()) {
+                return@withContext Result.success(emptyList())
+            }
+            val seed = dao.getSongByNavidromeId(accountId, seedSongId)
+            val mappings = musicDao.getNavidromeSongUriMappingsWithUriPrefix(
+                NavidromeSongUri.accountPrefix(accountId)
+            )
+            val unifiedIdByServerId = HashMap<String, Long>(mappings.size)
+            mappings.forEach { mapping ->
+                NavidromeSongUri.parseId(mapping.contentUriString)?.let { serverId ->
+                    unifiedIdByServerId[serverId] = mapping.id
+                }
+            }
+            if (legacyIds) {
+                musicDao.getAllNavidromeSongUriMappings().forEach { mapping ->
+                    val ref = NavidromeSongUri.parse(mapping.contentUriString)
+                        ?: return@forEach
+                    if (ref.accountId == null) {
+                        unifiedIdByServerId.putIfAbsent(ref.songId, mapping.id)
+                    }
+                }
+            }
+            val visibleIds = unifiedIdByServerId.keys
+            val picked = ArrayList<NavidromeSong>()
+            val steps: List<suspend () -> Result<List<NavidromeSong>>> =
+                buildList {
+                    seed?.artistId?.takeIf { it.isNotBlank() }?.let { artistId ->
+                        add { api.getSimilarSongs2(artistId, RADIO_FETCH_COUNT) }
+                    }
+                    add { api.getSimilarSongs(seedSongId, RADIO_FETCH_COUNT) }
+                    if (seed != null) {
+                        add {
+                            api.getTopSongs(seed.artistId, seed.artist, RADIO_FETCH_COUNT)
+                        }
+                    }
+                    seed?.genre?.takeIf { it.isNotBlank() }?.let { genre ->
+                        add { api.getRandomSongs(RADIO_FETCH_COUNT, genre) }
+                    }
+                }
+            for (step in steps) {
+                if (picked.size >= count) break
+                val candidates = step().getOrNull() ?: continue
+                picked += filterRadioServerSongs(
+                    candidates = candidates,
+                    seedSongId = seedSongId,
+                    visibleServerSongIds = visibleIds,
+                    alreadyPicked = picked.mapTo(HashSet()) { it.id },
+                    limit = count - picked.size
+                )
+            }
+            val unifiedIds = picked.mapNotNull { unifiedIdByServerId[it.id] }
+            if (unifiedIds.isEmpty()) return@withContext Result.success(emptyList())
+            val entitiesById = musicDao.getSongsByIdsListSimple(unifiedIds)
+                .associateBy { it.id }
+            Result.success(
+                unifiedIds.mapNotNull { entitiesById[it]?.toSong() }
+            )
+        }
+
+    /**
+     * Artists similar to the artist of one song of this account, from
+     * `getArtistInfo2`, limited to artists with songs from this account so
+     * excluded folders and other accounts never surface. Empty while the
+     * Navidrome folder is excluded or the server knows no similar artists,
+     * which is common without an external agent such as Last.fm.
+     */
+    suspend fun similarArtists(
+        seedSongId: String,
+        count: Int = 20
+    ): Result<List<NavidromeSimilarArtist>> = withContext(Dispatchers.IO) {
+        if (!record.enabled || !isLibraryVisible()) {
+            return@withContext Result.success(emptyList())
+        }
+        val seed = dao.getSongByNavidromeId(accountId, seedSongId)
+            ?: return@withContext Result.success(emptyList())
+        val serverArtistId = seed.artistId?.takeIf { it.isNotBlank() }
+            ?: return@withContext Result.success(emptyList())
+        api.getSimilarArtists(serverArtistId, count).map { candidates ->
+            filterSimilarArtists(
+                candidates = candidates,
+                seedArtistName = seed.artist,
+                accountArtistNames = dao.getArtistNames(accountId).toSet(),
+                limit = count
+            ).map { artist ->
+                NavidromeSimilarArtist(
+                    name = artist.name,
+                    artistId = NavidromeUnifiedIds.artistId(artist.name),
+                    coverUri = artist.coverArt?.takeIf { it.isNotBlank() }
+                        ?.let { NavidromeCoverUri.build(accountId, it) }
+                )
+            }
+        }
     }
 
     /**

@@ -115,6 +115,7 @@ import androidx.compose.ui.zIndex
 import com.startune.music.presentation.components.resolveNavBarOccupiedHeight
 import com.startune.music.presentation.navigation.Screen
 import com.startune.music.presentation.viewmodel.ArtistDetailViewModel
+import com.startune.music.presentation.navidrome.radio.NavidromeSimilarSection
 import com.startune.music.presentation.viewmodel.ArtistAlbumSection
 import com.startune.music.presentation.viewmodel.PlayerViewModel
 import com.startune.music.presentation.viewmodel.PlaylistViewModel
@@ -631,6 +632,28 @@ fun ArtistDetailScreen(
                             ) {
                                 Spacer(modifier = Modifier.height(16.dp))
                             }
+                        }
+
+                        item(
+                            key = "artist_navidrome_similar",
+                            contentType = "artist_navidrome_similar"
+                        ) {
+                            NavidromeSimilarSection(
+                                seedSong = songs.firstOrNull { it.navidromeId != null },
+                                artistName = artist.name,
+                                onArtistClick = { artistId ->
+                                    navController.navigateSafely(
+                                        Screen.ArtistDetail.createRoute(artistId)
+                                    )
+                                },
+                                onPlayRadio = { queue, queueName ->
+                                    playerViewModel.playSongs(
+                                        queue,
+                                        queue.first(),
+                                        queueName = queueName
+                                    )
+                                }
+                            )
                         }
 
                         val artistBio = artist.bio

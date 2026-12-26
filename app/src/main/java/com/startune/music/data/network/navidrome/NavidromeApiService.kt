@@ -3,7 +3,9 @@ package com.startune.music.data.network.navidrome
 import com.startune.music.data.navidrome.model.NavidromeAuthMethod
 import com.startune.music.data.navidrome.model.NavidromeCredentials
 import com.startune.music.data.navidrome.model.NavidromePlayQueue
+import com.startune.music.data.navidrome.model.NavidromeArtist
 import com.startune.music.data.navidrome.model.NavidromePlaylist
+import com.startune.music.data.navidrome.model.NavidromeSong
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
@@ -899,6 +901,61 @@ class NavidromeApiService(
      */
     suspend fun getStarred2(): Result<Map<String, Long?>> =
         requestAndParse("getStarred2").map { response -> parseStarredSongs(response) }
+
+    /** `getSimilarSongs2` (ID3). Navidrome accepts artist, album, song and playlist ids. */
+    suspend fun getSimilarSongs2(id: String, count: Int = 50): Result<List<NavidromeSong>> =
+        requestAndParse(
+            "getSimilarSongs2",
+            listOf("id" to id, "count" to count.toString())
+        ).map { NavidromeResponseParser.parseSongContainer(it, "similarSongs2") }
+
+    /** `getSimilarSongs` (folder based). */
+    suspend fun getSimilarSongs(id: String, count: Int = 50): Result<List<NavidromeSong>> =
+        requestAndParse(
+            "getSimilarSongs",
+            listOf("id" to id, "count" to count.toString())
+        ).map { NavidromeResponseParser.parseSongContainer(it, "similarSongs") }
+
+    /** `getTopSongs` for an artist, by server artist id when known, else by name. */
+    suspend fun getTopSongs(
+        artistId: String?,
+        artistName: String?,
+        count: Int = 50
+    ): Result<List<NavidromeSong>> {
+        val params = buildList {
+            if (!artistId.isNullOrBlank()) {
+                add("id" to artistId)
+            } else if (!artistName.isNullOrBlank()) {
+                add("artist" to artistName)
+            }
+            add("count" to count.toString())
+        }
+        return requestAndParse("getTopSongs", params)
+            .map { NavidromeResponseParser.parseSongContainer(it, "topSongs") }
+    }
+
+    /** `getRandomSongs`, optionally within one genre. */
+    suspend fun getRandomSongs(
+        size: Int = 50,
+        genre: String? = null
+    ): Result<List<NavidromeSong>> {
+        val params = buildList {
+            add("size" to size.toString())
+            genre?.takeIf { it.isNotBlank() }?.let { add("genre" to it) }
+        }
+        return requestAndParse("getRandomSongs", params)
+            .map { NavidromeResponseParser.parseSongContainer(it, "randomSongs") }
+    }
+
+    /** Similar artists of one server artist, from `getArtistInfo2`. */
+    suspend fun getSimilarArtists(
+        artistId: String,
+        count: Int = 20
+    ): Result<List<NavidromeArtist>> =
+        requestAndParse(
+            "getArtistInfo2",
+            listOf("id" to artistId, "count" to count.toString())
+        ).map(NavidromeResponseParser::parseSimilarArtists)
 }
 
 /**

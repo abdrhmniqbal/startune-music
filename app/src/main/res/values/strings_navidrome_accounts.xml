@@ -35,4 +35,8 @@
     <string name="navidrome_transcoding_aac">AAC</string>
     <string name="navidrome_transcoding_bitrate">Max bitrate</string>
     <string name="navidrome_transcoding_bitrate_value">%1$d kbps</string>
+    <string name="navidrome_similar_artists_title">Similar artists</string>
+    <string name="navidrome_radio_start">Start radio</string>
+    <string name="navidrome_radio_queue_name">%1$s radio</string>
+    <string name="navidrome_radio_empty">The server has no similar songs for this artist yet.</string>
 </resources>

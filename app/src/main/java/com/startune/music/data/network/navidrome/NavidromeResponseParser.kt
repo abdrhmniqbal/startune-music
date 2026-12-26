@@ -232,6 +232,29 @@ object NavidromeResponseParser {
         return SearchResults(artists, albums, songs)
     }
 
+    /**
+     * Songs of a container response such as `similarSongs2`, `similarSongs`,
+     * `topSongs` or `randomSongs`, each holding a `song` array.
+     */
+    fun parseSongContainer(response: JSONObject, container: String): List<NavidromeSong> {
+        val songs = response.optJSONObject(container)?.optJSONArray("song")
+            ?: return emptyList()
+        return (0 until songs.length())
+            .mapNotNull { songs.optJSONObject(it) }
+            .map(::parseSong)
+            .filter { it.id.isNotBlank() }
+    }
+
+    /** Similar artists of a `getArtistInfo2` response, in server order. */
+    fun parseSimilarArtists(response: JSONObject): List<NavidromeArtist> {
+        val artists = response.optJSONObject("artistInfo2")
+            ?.optJSONArray("similarArtist") ?: return emptyList()
+        return (0 until artists.length())
+            .mapNotNull { artists.optJSONObject(it) }
+            .map(::parseArtist)
+            .filter { it.name.isNotBlank() }
+    }
+
     /** Every `structuredLyrics` entry of a `getLyricsBySongId` response. */
     fun parseLyricsList(response: JSONObject): List<SubsonicStructuredLyrics> {
         val entries = response.optJSONObject("lyricsList")
