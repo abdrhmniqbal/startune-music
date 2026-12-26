@@ -27,9 +27,11 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         LastFmPendingScrobbleEntity::class,
         AudioBookmarkEntity::class,
         OfflineTrackEntity::class,
-        PlayedEntityEntity::class
+        PlayedEntityEntity::class,
+        LoudnessMeasurementEntity::class,
+        LoudnessAlbumMeasurementEntity::class
     ],
-    version = 15,
+    version = 16,
     exportSchema = true
 )
 abstract class StartuneDatabase : RoomDatabase() {
@@ -48,6 +50,7 @@ abstract class StartuneDatabase : RoomDatabase() {
     abstract fun audioBookmarkDao(): AudioBookmarkDao
     abstract fun offlineTrackDao(): OfflineTrackDao
     abstract fun playedEntityDao(): PlayedEntityDao
+    abstract fun loudnessDao(): LoudnessDao
 
     companion object {
         fun installFavoriteSyncTriggers(db: SupportSQLiteDatabase) {

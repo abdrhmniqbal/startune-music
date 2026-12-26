@@ -320,6 +320,48 @@ val MIGRATION_14_15 = object : Migration(14, 15) {
     }
 }
 
+/**
+ * v15 -> v16: measured loudness for songs without ReplayGain tags. Two new tables only,
+ * no existing table is touched. No foreign key to `songs`, so library sync deleting and
+ * reinserting song rows cannot cascade away measurements; the scan prunes orphaned rows.
+ * Status 0 is measured, 1 is skipped because the song carries its own track gain tag, and
+ * 2 is skipped because the analyzer definitively could not measure it.
+ */
+val MIGRATION_15_16 = object : Migration(15, 16) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL(
+            "CREATE TABLE IF NOT EXISTS `loudness_measurements` (" +
+                "`song_id` INTEGER NOT NULL, " +
+                "`file_path` TEXT NOT NULL, " +
+                "`size_bytes` INTEGER NOT NULL, " +
+                "`last_modified` INTEGER NOT NULL, " +
+                "`album_id` INTEGER NOT NULL, " +
+                "`status` INTEGER NOT NULL, " +
+                "`integrated_lufs` REAL, " +
+                "`gated_blocks` INTEGER, " +
+                "`analyzer_version` INTEGER NOT NULL, " +
+                "`measured_at` INTEGER NOT NULL, " +
+                "PRIMARY KEY(`song_id`))"
+        )
+        db.execSQL(
+            "CREATE INDEX IF NOT EXISTS `index_loudness_measurements_file_path` " +
+                "ON `loudness_measurements` (`file_path`)"
+        )
+        db.execSQL(
+            "CREATE INDEX IF NOT EXISTS `index_loudness_measurements_album_id` " +
+                "ON `loudness_measurements` (`album_id`)"
+        )
+        db.execSQL(
+            "CREATE TABLE IF NOT EXISTS `loudness_album_measurements` (" +
+                "`album_id` INTEGER NOT NULL, " +
+                "`integrated_lufs` REAL NOT NULL, " +
+                "`track_count` INTEGER NOT NULL, " +
+                "`computed_at` INTEGER NOT NULL, " +
+                "PRIMARY KEY(`album_id`))"
+        )
+    }
+}
+
 val MIGRATION_6_7 = object : Migration(6, 7) {
     override fun migrate(db: SupportSQLiteDatabase) {
         db.execSQL("DELETE FROM song_artist_cross_ref WHERE song_id IN (SELECT id FROM songs WHERE source_type = 5)")
