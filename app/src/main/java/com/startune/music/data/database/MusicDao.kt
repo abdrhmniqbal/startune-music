@@ -421,6 +421,78 @@ interface MusicDao {
     }
 
     /**
+     * Unified ids of one Navidrome account, by its song URI prefix
+     * (`navidrome://<accountId>/`). Filtered to Navidrome rows so an account-scoped delete
+     * can never touch Jellyfin or local songs.
+     */
+    @Query(
+        "SELECT id FROM songs WHERE source_type = 5 " +
+            "AND content_uri_string LIKE :uriPrefix || '%'"
+    )
+    suspend fun getNavidromeSongIdsWithUriPrefix(uriPrefix: String): List<Long>
+
+    @Query(
+        "SELECT id, content_uri_string AS contentUriString FROM songs WHERE source_type = 5"
+    )
+    suspend fun getAllNavidromeSongUriMappings(): List<SongIdUriMapping>
+
+    @Query(
+        "SELECT id, album_art_uri_string AS contentUriString FROM songs " +
+            "WHERE source_type = 5 AND album_art_uri_string LIKE 'navidrome_cover://%'"
+    )
+    suspend fun getNavidromeSongCoverUriMappings(): List<SongIdUriMapping>
+
+    @Query(
+        "SELECT id, album_art_uri_string AS contentUriString FROM albums " +
+            "WHERE album_art_uri_string LIKE 'navidrome_cover://%'"
+    )
+    suspend fun getNavidromeAlbumCoverUriMappings(): List<SongIdUriMapping>
+
+    @Query("UPDATE songs SET content_uri_string = :uri WHERE id = :songId AND source_type = 5")
+    suspend fun updateNavidromeSongContentUri(songId: Long, uri: String)
+
+    @Query(
+        "UPDATE songs SET album_art_uri_string = :uri WHERE id = :songId AND source_type = 5"
+    )
+    suspend fun updateNavidromeSongCoverUri(songId: Long, uri: String)
+
+    @Query("UPDATE albums SET album_art_uri_string = :uri WHERE id = :albumId")
+    suspend fun updateAlbumCoverUri(albumId: Long, uri: String)
+
+    /**
+     * Removes unified songs from the library while keeping the user's own data for them:
+     * favourites and lyrics stay, keyed by the same unified id, so re-enabling the account
+     * restores the songs with their likes intact.
+     */
+    @Transaction
+    suspend fun hideSongsKeepingUserData(songIds: List<Long>) {
+        if (songIds.isEmpty()) return
+        songIds.chunked(CROSS_REF_BATCH_SIZE).forEach { chunk ->
+            deleteCrossRefsBySongIds(chunk)
+            deleteSongsByIds(chunk)
+        }
+        deleteOrphanedAlbums()
+        deleteOrphanedArtists()
+        refreshAlbumSongCounts()
+        refreshArtistTrackCounts()
+    }
+
+    @Query(
+        "UPDATE songs SET is_favorite = 1 WHERE id IN (:songIds) AND EXISTS (" +
+            "SELECT 1 FROM favorites WHERE favorites.songId = songs.id " +
+            "AND favorites.isFavorite = 1)"
+    )
+    suspend fun restoreFavoriteFlagsChunk(songIds: List<Long>)
+
+    /** Reapplies stored favourites after a rebuild rewrote song rows. */
+    @Transaction
+    suspend fun restoreFavoriteFlags(songIds: List<Long>) {
+        songIds.chunked(CROSS_REF_BATCH_SIZE).forEach { chunk ->
+            restoreFavoriteFlagsChunk(chunk)
+        }
+    }
+
+    /**
      * Incrementally sync music data: upsert new/modified songs and remove deleted ones.
      * More efficient than clear-and-replace for large libraries with few changes.
      */

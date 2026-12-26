@@ -12,7 +12,7 @@ import com.startune.music.R
 import com.startune.music.data.database.OfflineTrackDao
 import com.startune.music.data.database.OfflineTrackEntity
 import com.startune.music.data.jellyfin.JellyfinRepository
-import com.startune.music.data.navidrome.NavidromeRepository
+import com.startune.music.data.navidrome.NavidromeAccounts
 import com.startune.music.data.navidrome.NavidromeSongUri
 import com.startune.music.data.offline.CloudDownloadExports
 import com.startune.music.data.offline.CloudDownloadNotifications
@@ -44,7 +44,7 @@ class CloudTrackDownloadWorker @AssistedInject constructor(
     @Assisted workerParams: WorkerParameters,
     private val dao: OfflineTrackDao,
     private val jellyfinRepository: JellyfinRepository,
-    private val navidromeRepository: NavidromeRepository,
+    private val navidromeAccounts: NavidromeAccounts,
     private val exports: CloudDownloadExports,
     private val userPreferencesRepository: UserPreferencesRepository,
     baseOkHttpClient: OkHttpClient
@@ -324,13 +324,19 @@ class CloudTrackDownloadWorker @AssistedInject constructor(
                 )
             }
             "navidrome" -> {
-                val songId = NavidromeSongUri.parseId(sourceUri)
-                if (songId == null || !CloudStreamSecurity.validateNavidromeSongId(songId)) {
+                val ref = NavidromeSongUri.parse(sourceUri)
+                if (ref == null ||
+                    !CloudStreamSecurity.validateNavidromeSongId(ref.songId)
+                ) {
                     throw IOException("Invalid Navidrome track identifier")
                 }
+                // The account comes from the URI; a disabled or removed account cannot
+                // download, and another account's server is never substituted.
+                val repository = navidromeAccounts.forSong(ref)
+                    ?: throw IOException("Navidrome account is not connected")
                 DownloadSource(
-                    url = navidromeRepository.getDownloadUrl(songId),
-                    allowedHost = navidromeRepository.serverUrl
+                    url = repository.getDownloadUrl(ref.songId),
+                    allowedHost = repository.serverUrl
                 )
             }
             else -> throw IOException("Unsupported cloud provider")

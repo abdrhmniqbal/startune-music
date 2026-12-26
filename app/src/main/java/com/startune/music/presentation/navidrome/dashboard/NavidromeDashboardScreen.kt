@@ -962,7 +962,10 @@ private fun PlaylistCard(
             ) {
                 if (playlist.coverArtId != null) {
                     SmartImage(
-                        model = "navidrome_cover://${playlist.coverArtId}",
+                        model = com.startune.music.data.navidrome.NavidromeCoverUri.build(
+                            playlist.accountId,
+                            playlist.coverArtId
+                        ),
                         contentDescription = playlist.name,
                         contentScale = ContentScale.Crop,
                         shape = RoundedCornerShape(12.dp),

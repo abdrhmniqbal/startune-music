@@ -40,6 +40,7 @@ import com.startune.music.data.database.MIGRATION_12_13
 import com.startune.music.data.database.MIGRATION_13_14
 import com.startune.music.data.database.MIGRATION_14_15
 import com.startune.music.data.database.MIGRATION_15_16
+import com.startune.music.data.database.MIGRATION_16_17
 import com.startune.music.data.database.LoudnessDao
 import com.startune.music.data.database.MusicDao
 import com.startune.music.data.database.OfflineTrackDao
@@ -163,6 +164,7 @@ object AppModule {
                 MIGRATION_13_14,
                 MIGRATION_14_15,
                 MIGRATION_15_16,
+                MIGRATION_16_17,
             )
             .setJournalMode(RoomDatabase.JournalMode.WRITE_AHEAD_LOGGING)
 

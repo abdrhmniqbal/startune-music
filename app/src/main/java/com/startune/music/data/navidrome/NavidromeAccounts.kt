@@ -1,0 +1,394 @@
+package com.startune.music.data.navidrome
+
+import android.content.Context
+import androidx.work.WorkManager
+import com.startune.music.data.database.MusicDao
+import com.startune.music.data.database.NavidromeDao
+import com.startune.music.data.database.OfflineTrackDao
+import com.startune.music.data.image.RemoteArtworkCache
+import com.startune.music.data.navidrome.model.NavidromeAuthMethod
+import com.startune.music.data.network.navidrome.NavidromeApiService
+import com.startune.music.data.preferences.PlaylistPreferencesRepository
+import com.startune.music.data.preferences.UserPreferencesRepository
+import com.startune.music.data.worker.NavidromeSyncWorker
+import com.startune.music.di.AppScope
+import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
+import okhttp3.OkHttpClient
+import timber.log.Timber
+import java.io.File
+import javax.inject.Inject
+import javax.inject.Provider
+import javax.inject.Singleton
+
+/**
+ * All Navidrome/Subsonic accounts. Holds one [NavidromeRepository] per saved account, each
+ * with its own API client, and routes song and cover references to the owning account.
+ * Legacy single-server references resolve to the migrated account.
+ */
+@Singleton
+class NavidromeAccounts @Inject constructor(
+    private val store: NavidromeAccountStore,
+    private val dao: NavidromeDao,
+    private val musicDao: MusicDao,
+    private val offlineTrackDao: OfflineTrackDao,
+    private val playlistPreferencesRepository: PlaylistPreferencesRepository,
+    private val userPreferencesRepository: UserPreferencesRepository,
+    private val workManager: WorkManager,
+    private val okHttpClient: OkHttpClient,
+    private val streamProxyProvider: Provider<NavidromeStreamProxy>,
+    @ApplicationContext private val context: Context,
+    @AppScope private val appScope: CoroutineScope
+) {
+    companion object {
+        private const val TAG = "NavidromeAccounts"
+    }
+
+    private val repositoriesLock = Any()
+    private val repositoriesById = LinkedHashMap<String, NavidromeRepository>()
+
+    private val _repositories = MutableStateFlow<List<NavidromeRepository>>(emptyList())
+    val repositories: StateFlow<List<NavidromeRepository>> = _repositories.asStateFlow()
+
+    val summaries: StateFlow<List<NavidromeAccountSummary>> =
+        MutableStateFlow<List<NavidromeAccountSummary>>(emptyList()).also { flow ->
+            appScope.launch {
+                store.accounts.collect { records ->
+                    flow.value = records.map { it.toSummary() }
+                }
+            }
+        }
+
+    val enabledRepositories: List<NavidromeRepository>
+        get() = _repositories.value.filter { it.record.enabled }
+
+    val hasEnabledAccount: Boolean
+        get() = store.accounts.value.any { it.enabled }
+
+    val hasEnabledAccountFlow: Flow<Boolean> =
+        store.accounts.map { records -> records.any { it.enabled } }
+
+    val hasAnyAccountFlow: Flow<Boolean> =
+        store.accounts.map { records -> records.isNotEmpty() }
+
+    /** True when saved accounts could not be read and the user must sign in again. */
+    val accountsUnreadable: Boolean get() = store.storeWasRecreated
+
+    val legacyAccountId: String? get() = store.legacyAccountId
+
+    private val reconcileMutex = Mutex()
+    @Volatile
+    private var reconciled = false
+
+    init {
+        RemoteArtworkCache.navidromeLegacyAccountIdProvider = { legacyAccountId }
+        reconcileRepositories(store.accounts.value)
+        appScope.launch {
+            store.accounts.collect { records -> reconcileRepositories(records) }
+        }
+        appScope.launch {
+            runCatching { ensureReconciled() }
+                .onFailure { Timber.e(it, "$TAG: First-launch reconcile failed") }
+        }
+    }
+
+    private fun reconcileRepositories(records: List<NavidromeAccountRecord>) {
+        synchronized(repositoriesLock) {
+            val recordIds = records.map { it.id }.toSet()
+            repositoriesById.keys.retainAll(recordIds)
+            records.forEach { record ->
+                val existing = repositoriesById[record.id]
+                if (existing == null) {
+                    repositoriesById[record.id] = NavidromeRepository(
+                        initialRecord = record,
+                        api = NavidromeApiService(okHttpClient),
+                        dao = dao,
+                        musicDao = musicDao,
+                        playlistPreferencesRepository = playlistPreferencesRepository,
+                        context = context,
+                        onRecordChanged = { updated ->
+                            store.update(updated.id) { updated }
+                        },
+                        isCurrentAccount = {
+                            store.account(record.id)?.enabled == true
+                        }
+                    )
+                } else if (existing.record != record) {
+                    existing.onRecordUpdated(record)
+                }
+            }
+            _repositories.value = records.mapNotNull { repositoriesById[it.id] }
+        }
+    }
+
+    fun repository(accountId: String): NavidromeRepository? =
+        synchronized(repositoriesLock) { repositoriesById[accountId] }
+
+    /** The enabled repository owning [ref], or null for a disabled or unknown account. */
+    fun forSong(ref: NavidromeSongRef): NavidromeRepository? {
+        val accountId = ref.resolveAccountId(legacyAccountId) ?: return null
+        return repository(accountId)?.takeIf { it.record.enabled }
+    }
+
+    fun forSongUri(uri: String?): NavidromeRepository? =
+        NavidromeSongUri.parse(uri)?.let { forSong(it) }
+
+    fun forCover(ref: NavidromeCoverRef): NavidromeRepository? {
+        val accountId = ref.resolveAccountId(legacyAccountId) ?: return null
+        return repository(accountId)?.takeIf { it.record.enabled }
+    }
+
+    /**
+     * Signs in to a server and saves the account. One ping only: auth failures are returned
+     * as-is and never retried, because Navidrome locks users out after repeated failures.
+     * Signing in again to the same server and user updates the saved account in place and
+     * preserves its name, folders, enabled state and legacy ids. A different server URL or
+     * username is a different account; the old one stays until it is removed.
+     */
+    suspend fun login(request: NavidromeLoginRequest): Result<NavidromeAccountSummary> {
+        ensureReconciled()
+        return withContext(Dispatchers.IO) {
+            try {
+                val credentials = request.credentials
+                credentials.connectionValidationError()?.let { error ->
+                    return@withContext Result.failure(IllegalArgumentException(error))
+                }
+                if (!credentials.isValid) {
+                    return@withContext Result.failure(
+                        IllegalArgumentException("Enter a server URL, username and password.")
+                    )
+                }
+                val existing = store.account(
+                    NavidromeAccountKey.of(credentials.normalizedServerUrl, credentials.username)
+                        .accountId
+                )
+                val api = NavidromeApiService(okHttpClient)
+                api.setCredentials(
+                    credentials.copy(serverUrl = credentials.normalizedServerUrl),
+                    existing?.authMethod ?: NavidromeAuthMethod.TOKEN
+                )
+                val pingResult = api.ping()
+                if (pingResult.isFailure) {
+                    return@withContext Result.failure(
+                        pingResult.exceptionOrNull() ?: Exception("Connection failed")
+                    )
+                }
+                val record = NavidromeAccountRecord(
+                    credentials = credentials.copy(
+                        serverUrl = credentials.normalizedServerUrl
+                    ),
+                    authMethod = api.activeAuthMethod,
+                    customName = existing?.customName,
+                    enabled = existing?.enabled ?: true,
+                    legacyIds = existing?.legacyIds ?: false,
+                    lastFullSyncTime = existing?.lastFullSyncTime ?: 0L,
+                    musicFolderIds = existing?.musicFolderIds ?: emptySet(),
+                    addedAt = existing?.addedAt?.takeIf { it > 0 }
+                        ?: System.currentTimeMillis(),
+                    catalogComplete = existing?.catalogComplete ?: false
+                )
+                store.upsert(record)
+                reconcileRepositories(store.accounts.value)
+                streamProxyProvider.get().invalidateAccount(record.id)
+                deleteOrphanedLegacyRowsIfNeeded()
+                Timber.d("$TAG: Signed in account ${record.id}")
+                Result.success(record.toSummary())
+            } catch (e: Exception) {
+                if (e is CancellationException) throw e
+                Timber.e(e, "$TAG: Login failed")
+                Result.failure(e)
+            }
+        }
+    }
+
+    fun rename(accountId: String, customName: String?) {
+        store.update(accountId) {
+            it.copy(customName = customName?.trim()?.ifBlank { null })
+        }
+    }
+
+    /**
+     * Switches an account off or on. Off hides its songs from the unified library while
+     * keeping likes, lyrics and cached rows; on rebuilds them under the same ids.
+     */
+    suspend fun setEnabled(accountId: String, enabled: Boolean) {
+        val record = store.account(accountId) ?: return
+        if (record.enabled == enabled) return
+        store.update(accountId) { it.copy(enabled = enabled) }
+        reconcileRepositories(store.accounts.value)
+        val repository = repository(accountId) ?: return
+        if (enabled) {
+            repository.syncUnifiedLibrarySongsFromNavidrome()
+        } else {
+            workManager.cancelUniqueWork(NavidromeSyncWorker.workNameAll(accountId))
+            workManager.cancelAllWorkByTag(NavidromeSyncWorker.tagForAccount(accountId))
+            streamProxyProvider.get().invalidateAccount(accountId)
+            repository.hideFromLibrary()
+        }
+    }
+
+    /** Removes an account and only its data. Other accounts are untouched. */
+    suspend fun remove(accountId: String) {
+        val repository = repository(accountId)
+        streamProxyProvider.get().invalidateAccount(accountId)
+        workManager.cancelUniqueWork(NavidromeSyncWorker.workNameAll(accountId))
+        workManager.cancelAllWorkByTag(NavidromeSyncWorker.tagForAccount(accountId))
+        repository?.removeAccountData()
+        deleteCoverPartition(accountId)
+        store.remove(accountId)
+        reconcileRepositories(store.accounts.value)
+        Timber.d("$TAG: Removed account $accountId")
+    }
+
+    private fun deleteCoverPartition(accountId: String) {
+        val prefix = "navidrome_cover_${accountId}_"
+        runCatching {
+            context.cacheDir.listFiles { file -> file.name.startsWith(prefix) }
+                ?.forEach { it.delete() }
+        }.onFailure { Timber.w(it, "$TAG: Failed to delete cover partition") }
+    }
+
+    /**
+     * First-launch reconcile after the multi-server upgrade. Idempotent and safe to run on
+     * every launch until it completes: claims sentinel cache rows for the migrated account,
+     * moves the music folder selection into its record, and rewrites stored legacy URIs in
+     * the unified library, offline downloads and the queue snapshot so everything names its
+     * account explicitly. With no migrated account, orphan rows stay hidden until the first
+     * account is added.
+     */
+    suspend fun ensureReconciled() {
+        if (reconciled) return
+        reconcileMutex.withLock {
+            if (reconciled) return
+            try {
+                withContext(Dispatchers.IO) {
+                val legacy = store.accounts.value.firstOrNull { it.legacyIds }
+                if (legacy != null) {
+                    val claimed = dao.claimLegacyRows(legacy.id)
+                    if (claimed > 0) {
+                        Timber.d("$TAG: Claimed $claimed legacy cache rows for ${legacy.id}")
+                    }
+                    migrateMusicFolderSelection(legacy)
+                    rewriteStoredUris(legacy.id)
+                    renameLegacyCoverFiles(legacy.id)
+                }
+                }
+            } catch (e: Exception) {
+                if (e is CancellationException) throw e
+                // Leave reconciled false so the next sync or dashboard visit retries.
+                Timber.e(e, "$TAG: First-launch reconcile failed; will retry")
+                return
+            }
+            reconciled = true
+        }
+    }
+
+    private suspend fun migrateMusicFolderSelection(legacy: NavidromeAccountRecord) {
+        val saved = userPreferencesRepository.navidromeSelectedMusicFolderIdsFlow.first()
+        if (saved.isNotEmpty() && legacy.musicFolderIds.isEmpty()) {
+            store.update(legacy.id) { it.copy(musicFolderIds = saved) }
+            reconcileRepositories(store.accounts.value)
+        }
+        if (saved.isNotEmpty()) {
+            userPreferencesRepository.clearNavidromeSelectedMusicFolderIds()
+        }
+    }
+
+    private suspend fun rewriteStoredUris(accountId: String) {
+        musicDao.getAllNavidromeSongUriMappings().forEach { mapping ->
+            val claimed = NavidromeSongUri.claimLegacy(mapping.contentUriString, accountId)
+            if (claimed != mapping.contentUriString) {
+                musicDao.updateNavidromeSongContentUri(mapping.id, claimed)
+            }
+        }
+        musicDao.getNavidromeSongCoverUriMappings().forEach { mapping ->
+            val claimed = NavidromeCoverUri.claimLegacy(mapping.contentUriString, accountId)
+            if (claimed != mapping.contentUriString) {
+                musicDao.updateNavidromeSongCoverUri(mapping.id, claimed)
+            }
+        }
+        musicDao.getNavidromeAlbumCoverUriMappings().forEach { mapping ->
+            val claimed = NavidromeCoverUri.claimLegacy(mapping.contentUriString, accountId)
+            if (claimed != mapping.contentUriString) {
+                musicDao.updateAlbumCoverUri(mapping.id, claimed)
+            }
+        }
+        offlineTrackDao.getNavidromeSourceUris().forEach { sourceUri ->
+            val claimed = NavidromeSongUri.claimLegacy(sourceUri, accountId)
+            if (claimed != sourceUri) {
+                runCatching { offlineTrackDao.updateSourceUri(sourceUri, claimed) }
+                    .onFailure {
+                        // The same song was already downloaded under the account-scoped
+                        // URI; the legacy row is a duplicate of it.
+                        offlineTrackDao.deleteBySourceUri(sourceUri)
+                    }
+            }
+        }
+        val snapshot = userPreferencesRepository.getPlaybackQueueSnapshotOnce()
+        if (snapshot != null) {
+            val rewritten = snapshot.copy(
+                items = snapshot.items.map { item ->
+                    item.copy(
+                        uri = NavidromeSongUri.claimLegacy(item.uri, accountId),
+                        artworkUri = item.artworkUri?.let {
+                            NavidromeCoverUri.claimLegacy(it, accountId)
+                        }
+                    )
+                }
+            )
+            if (rewritten != snapshot) {
+                userPreferencesRepository.setPlaybackQueueSnapshot(rewritten)
+            }
+        }
+    }
+
+    private fun renameLegacyCoverFiles(accountId: String) {
+        val prefix = "navidrome_cover_"
+        val partitionPrefix = "$prefix${accountId}_"
+        runCatching {
+            context.cacheDir.listFiles { file ->
+                file.name.startsWith(prefix) && !file.name.startsWith(partitionPrefix)
+            }?.forEach { file ->
+                val target = File(context.cacheDir, partitionPrefix + file.name.removePrefix(prefix))
+                if (!target.exists()) {
+                    file.renameTo(target)
+                }
+            }
+        }.onFailure { Timber.w(it, "$TAG: Failed to rename legacy cover files") }
+    }
+
+    /**
+     * Sentinel rows with no migrated account belong to an unknown server. They are deleted
+     * when the first account is added after the upgrade, together with the unified songs
+     * and app playlists that still name no account, instead of being attributed to a
+     * server they may not belong to.
+     */
+    private suspend fun deleteOrphanedLegacyRowsIfNeeded() {
+        if (store.accounts.value.any { it.legacyIds }) return
+        if (dao.countUnclaimedLegacyRows() == 0) return
+        Timber.w("$TAG: Deleting orphaned legacy Navidrome rows with no migrated account")
+        dao.clearUnclaimedLegacyRows()
+        val orphanSongIds = musicDao.getAllNavidromeSongUriMappings()
+            .filter { NavidromeSongUri.parse(it.contentUriString)?.accountId == null }
+            .map { it.id }
+        musicDao.deleteSongsAndRelatedData(orphanSongIds)
+        playlistPreferencesRepository.userPlaylistsFlow.first()
+            .filter { playlist ->
+                val ref = NavidromeAppPlaylistIds.parse(playlist.id)
+                ref != null && ref.accountId == null
+            }
+            .forEach { playlistPreferencesRepository.deletePlaylist(it.id) }
+    }
+}

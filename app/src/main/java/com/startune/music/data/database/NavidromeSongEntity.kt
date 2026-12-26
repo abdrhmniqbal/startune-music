@@ -3,8 +3,8 @@ package com.startune.music.data.database
 import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.Index
-import androidx.room.PrimaryKey
 import com.startune.music.data.model.Song
+import com.startune.music.data.navidrome.NavidromeCoverUri
 import com.startune.music.data.navidrome.NavidromeSongUri
 import com.startune.music.data.navidrome.model.NavidromeSong
 import com.startune.music.data.stream.CloudMusicUtils
@@ -12,7 +12,8 @@ import com.startune.music.data.stream.CloudMusicUtils
 /**
  * Represents a song cached from a Navidrome/Subsonic server.
  *
- * @property id The composite ID (playlistId_songId)
+ * @property accountId The account this row belongs to; empty only for unclaimed legacy rows
+ * @property id The composite ID (playlistId_songId), unique within the account
  * @property navidromeId The unique song ID from the Subsonic server
  * @property playlistId The ID of the playlist this song belongs to
  * @property title The song title
@@ -35,14 +36,16 @@ import com.startune.music.data.stream.CloudMusicUtils
  */
 @Entity(
     tableName = "navidrome_songs",
+    primaryKeys = ["account_id", "id"],
     indices = [
-        Index(value = ["navidrome_id"]),
-        Index(value = ["playlist_id"]),
-        Index(value = ["playlist_id", "date_added"])
+        Index(value = ["account_id", "navidrome_id"]),
+        Index(value = ["account_id", "playlist_id", "date_added"]),
+        Index(value = ["date_added"])
     ]
 )
 data class NavidromeSongEntity(
-    @PrimaryKey val id: String,
+    @ColumnInfo(name = "account_id") val accountId: String,
+    val id: String,
     @ColumnInfo(name = "navidrome_id") val navidromeId: String,
     @ColumnInfo(name = "playlist_id") val playlistId: String,
     val title: String,
@@ -69,15 +72,16 @@ data class NavidromeSongEntity(
  */
 fun NavidromeSongEntity.toSong(): Song {
     return Song(
-        id = "navidrome_$id",
+        id = "navidrome_${accountId}:$id",
         title = title,
         artist = artist,
         artistId = -1L,
         album = album,
         albumId = -1L,
         path = path,
-        contentUriString = NavidromeSongUri.build(navidromeId),
-        albumArtUriString = coverArtId?.let { "navidrome_cover://$it" },
+        contentUriString = NavidromeSongUri.build(accountId, navidromeId),
+        albumArtUriString = coverArtId?.takeIf { it.isNotBlank() }
+            ?.let { NavidromeCoverUri.build(accountId, it) },
         duration = duration,
         genre = genre,
         mimeType = mimeType,
@@ -96,10 +100,12 @@ fun NavidromeSongEntity.toSong(): Song {
  * Convert a [NavidromeSong] to a [NavidromeSongEntity] for database storage.
  */
 fun NavidromeSong.toEntity(
+    accountId: String,
     playlistId: String,
     nowMs: Long = System.currentTimeMillis()
 ): NavidromeSongEntity {
     return NavidromeSongEntity(
+        accountId = accountId,
         id = "${playlistId}_$id",
         navidromeId = id,
         playlistId = playlistId,

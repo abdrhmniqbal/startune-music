@@ -31,7 +31,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         LoudnessMeasurementEntity::class,
         LoudnessAlbumMeasurementEntity::class
     ],
-    version = 16,
+    version = 17,
     exportSchema = true
 )
 abstract class StartuneDatabase : RoomDatabase() {

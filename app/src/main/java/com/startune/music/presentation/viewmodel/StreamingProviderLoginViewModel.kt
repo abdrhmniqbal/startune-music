@@ -1,11 +1,14 @@
 package com.startune.music.presentation.viewmodel
 
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
 import com.startune.music.data.jellyfin.JellyfinRepository
-import com.startune.music.data.navidrome.NavidromeRepository
+import com.startune.music.data.navidrome.NavidromeAccounts
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.stateIn
 
 /**
  * Login state of the streaming providers for screens that only show it, such as Home's
@@ -14,9 +17,15 @@ import kotlinx.coroutines.flow.StateFlow
  */
 @HiltViewModel
 class StreamingProviderLoginViewModel @Inject constructor(
-    navidromeRepository: NavidromeRepository,
+    navidromeAccounts: NavidromeAccounts,
     jellyfinRepository: JellyfinRepository,
 ) : ViewModel() {
-    val isNavidromeLoggedIn: StateFlow<Boolean> = navidromeRepository.isLoggedInFlow
+    /** True when at least one Navidrome account is saved and switched on. */
+    val isNavidromeLoggedIn: StateFlow<Boolean> = navidromeAccounts.hasEnabledAccountFlow
+        .stateIn(
+            viewModelScope,
+            SharingStarted.Lazily,
+            navidromeAccounts.hasEnabledAccount
+        )
     val isJellyfinLoggedIn: StateFlow<Boolean> = jellyfinRepository.isLoggedInFlow
 }

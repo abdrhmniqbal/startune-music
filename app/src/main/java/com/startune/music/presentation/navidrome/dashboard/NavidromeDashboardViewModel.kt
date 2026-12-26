@@ -7,32 +7,63 @@ import androidx.work.WorkInfo
 import androidx.work.WorkManager
 import com.startune.music.data.database.NavidromePlaylistEntity
 import com.startune.music.data.model.Song
+import com.startune.music.data.navidrome.NavidromeAccountSummary
+import com.startune.music.data.navidrome.NavidromeAccounts
 import com.startune.music.data.navidrome.NavidromeRepository
 import com.startune.music.data.navidrome.model.NavidromeMusicFolder
 import com.startune.music.data.worker.NavidromeSyncWorker
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.toImmutableList
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import javax.inject.Inject
-import kotlinx.collections.immutable.ImmutableList
-import kotlinx.collections.immutable.persistentListOf
-import kotlinx.collections.immutable.toImmutableList
-import kotlinx.coroutines.flow.map
 
 @HiltViewModel
 class NavidromeDashboardViewModel @Inject constructor(
-    private val repository: NavidromeRepository,
+    private val accounts: NavidromeAccounts,
     private val workManager: WorkManager
 ) : ViewModel() {
 
-    val playlists: StateFlow<ImmutableList<NavidromePlaylistEntity>> = repository.getPlaylists()
-        .map { it.toImmutableList() }
-        .stateIn(viewModelScope, SharingStarted.Lazily, persistentListOf())
+    val accountSummaries: StateFlow<ImmutableList<NavidromeAccountSummary>> =
+        accounts.summaries
+            .map { it.toImmutableList() }
+            .stateIn(viewModelScope, SharingStarted.Lazily, persistentListOf())
+
+    private val _selectedAccountId = MutableStateFlow<String?>(null)
+    val selectedAccountId: StateFlow<String?> = _selectedAccountId.asStateFlow()
+
+    val accountsUnreadable: Boolean get() = accounts.accountsUnreadable
+
+    private val selectedRepository: NavidromeRepository?
+        get() = _selectedAccountId.value?.let { accounts.repository(it) }
+            ?: accounts.enabledRepositories.firstOrNull()
+            ?: accounts.repositories.value.firstOrNull()
+
+    val selectedSummary: NavidromeAccountSummary?
+        get() = selectedRepository?.summary
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    val playlists: StateFlow<ImmutableList<NavidromePlaylistEntity>> =
+        _selectedAccountId
+            .flatMapLatest { accountId ->
+                val repository = accountId?.let { accounts.repository(it) }
+                    ?: accounts.enabledRepositories.firstOrNull()
+                    ?: accounts.repositories.value.firstOrNull()
+                repository?.getPlaylists() ?: flowOf(emptyList())
+            }
+            .map { it.toImmutableList() }
+            .stateIn(viewModelScope, SharingStarted.Lazily, persistentListOf())
 
     private val _isSyncing = MutableStateFlow(false)
     val isSyncing: StateFlow<Boolean> = _isSyncing.asStateFlow()
@@ -55,69 +86,99 @@ class NavidromeDashboardViewModel @Inject constructor(
     private val _musicFoldersLoadFailed = MutableStateFlow(false)
     val musicFoldersLoadFailed: StateFlow<Boolean> = _musicFoldersLoadFailed.asStateFlow()
 
-    val selectedMusicFolderIds: StateFlow<Set<String>> = repository.selectedMusicFolderIdsFlow
-        .stateIn(viewModelScope, SharingStarted.Lazily, emptySet())
+    private val _selectedMusicFolderIds = MutableStateFlow<Set<String>>(emptySet())
+    val selectedMusicFolderIds: StateFlow<Set<String>> = _selectedMusicFolderIds.asStateFlow()
 
     private val _librarySelectionNeedsSync = MutableStateFlow(false)
     val librarySelectionNeedsSync: StateFlow<Boolean> = _librarySelectionNeedsSync.asStateFlow()
 
     private var selectedPlaylistJob: Job? = null
+    private var syncObserveJob: Job? = null
 
-    val username: String? get() = repository.username
-    val serverUrl: String? get() = repository.serverUrl
-    val isLoggedIn: StateFlow<Boolean> = repository.isLoggedInFlow
-    val lastSyncTime: Long get() = repository.lastFullSyncTime
+    val username: String? get() = selectedSummary?.displayName
+    val serverUrl: String? get() = selectedSummary?.serverUrl
+    val isLoggedIn: StateFlow<Boolean> = accounts.hasEnabledAccountFlow
+        .stateIn(viewModelScope, SharingStarted.Lazily, accounts.hasEnabledAccount)
+    val lastSyncTime: Long get() = selectedSummary?.lastFullSyncTime ?: 0L
 
     init {
-        observeSyncWorker()
-        loadMusicFolders()
-        val lastSync = repository.lastFullSyncTime
-        val currentTime = System.currentTimeMillis()
-        if (currentTime - lastSync > NavidromeRepository.SYNC_THRESHOLD_MS) {
-            syncAllPlaylistsAndSongs()
-        }
-    }
-
-    private fun observeSyncWorker() {
         viewModelScope.launch {
-            workManager.getWorkInfosForUniqueWorkFlow(WORK_NAME_SYNC_ALL).collect { workInfos ->
-                val workInfo = workInfos.firstOrNull() ?: return@collect
-                
-                when (workInfo.state) {
-                    WorkInfo.State.RUNNING -> {
-                        _isSyncing.value = true
-                        val progress = workInfo.progress.getFloat(NavidromeSyncWorker.PROGRESS_VALUE, 0f)
-                        _syncProgress.value = if (progress > 0f) progress else null
-                        _syncMessage.value = workInfo.progress.getString(NavidromeSyncWorker.PROGRESS_MESSAGE)
-                    }
-                    WorkInfo.State.SUCCEEDED -> {
-                        _isSyncing.value = false
-                        _syncProgress.value = null
-                        _librarySelectionNeedsSync.value = false
-                    }
-                    WorkInfo.State.FAILED -> {
-                        _isSyncing.value = false
-                        _syncProgress.value = null
-                        _syncMessage.value = workInfo.outputData.getString(NavidromeSyncWorker.ERROR_MESSAGE) ?: "Sync failed"
-                    }
-                    else -> {
-                        _isSyncing.value = false
-                        _syncProgress.value = null
-                    }
+            accounts.ensureReconciled()
+            val first = accounts.enabledRepositories.firstOrNull()
+                ?: accounts.repositories.value.firstOrNull()
+            if (_selectedAccountId.value == null && first != null) {
+                selectAccount(first.accountId)
+            }
+            val now = System.currentTimeMillis()
+            accounts.enabledRepositories.forEach { repository ->
+                if (now - repository.lastFullSyncTime > NavidromeRepository.SYNC_THRESHOLD_MS) {
+                    enqueueSync(repository.accountId)
                 }
             }
         }
     }
 
-    fun syncAllPlaylistsAndSongs() {
+    fun selectAccount(accountId: String) {
+        if (_selectedAccountId.value == accountId) return
+        _selectedAccountId.value = accountId
+        _selectedPlaylistName.value = null
+        _selectedPlaylistSongs.value = persistentListOf()
+        _librarySelectionNeedsSync.value = false
+        _selectedMusicFolderIds.value =
+            accounts.repository(accountId)?.selectedMusicFolderIds ?: emptySet()
+        observeSyncWorker(accountId)
+        loadMusicFolders()
+    }
+
+    private fun observeSyncWorker(accountId: String) {
+        syncObserveJob?.cancel()
+        syncObserveJob = viewModelScope.launch {
+            workManager.getWorkInfosForUniqueWorkFlow(NavidromeSyncWorker.workNameAll(accountId))
+                .collect { workInfos ->
+                    val workInfo = workInfos.firstOrNull() ?: return@collect
+                    when (workInfo.state) {
+                        WorkInfo.State.RUNNING -> {
+                            _isSyncing.value = true
+                            val progress = workInfo.progress
+                                .getFloat(NavidromeSyncWorker.PROGRESS_VALUE, 0f)
+                            _syncProgress.value = if (progress > 0f) progress else null
+                            _syncMessage.value = workInfo.progress
+                                .getString(NavidromeSyncWorker.PROGRESS_MESSAGE)
+                        }
+                        WorkInfo.State.SUCCEEDED -> {
+                            _isSyncing.value = false
+                            _syncProgress.value = null
+                            _librarySelectionNeedsSync.value = false
+                        }
+                        WorkInfo.State.FAILED -> {
+                            _isSyncing.value = false
+                            _syncProgress.value = null
+                            _syncMessage.value = workInfo.outputData
+                                .getString(NavidromeSyncWorker.ERROR_MESSAGE) ?: "Sync failed"
+                        }
+                        else -> {
+                            _isSyncing.value = false
+                            _syncProgress.value = null
+                        }
+                    }
+                }
+        }
+    }
+
+    private fun enqueueSync(accountId: String) {
         workManager.enqueueUniqueWork(
-            WORK_NAME_SYNC_ALL,
+            NavidromeSyncWorker.workNameAll(accountId),
             ExistingWorkPolicy.KEEP,
-            NavidromeSyncWorker.startAllSync()
+            NavidromeSyncWorker.startAllSync(accountId)
         )
     }
 
+    fun syncAllPlaylistsAndSongs() {
+        selectedRepository?.let { enqueueSync(it.accountId) }
+    }
+
     fun loadMusicFolders() {
+        val repository = selectedRepository ?: return
         viewModelScope.launch {
             repository.getMusicFolders()
                 .onSuccess { folders ->
@@ -132,21 +193,25 @@ class NavidromeDashboardViewModel @Inject constructor(
     }
 
     fun setSelectedMusicFolderIds(folderIds: Set<String>) {
+        val repository = selectedRepository ?: return
         viewModelScope.launch {
             repository.setSelectedMusicFolderIds(folderIds)
+            _selectedMusicFolderIds.value = repository.selectedMusicFolderIds
             _librarySelectionNeedsSync.value = true
         }
     }
 
     fun syncPlaylistSongs(playlistId: String) {
+        val repository = selectedRepository ?: return
         workManager.enqueueUniqueWork(
-            "navidrome_sync_playlist_$playlistId",
+            NavidromeSyncWorker.workNamePlaylist(repository.accountId, playlistId),
             ExistingWorkPolicy.REPLACE,
-            NavidromeSyncWorker.startPlaylistSync(playlistId)
+            NavidromeSyncWorker.startPlaylistSync(repository.accountId, playlistId)
         )
     }
 
     fun loadPlaylistSongs(playlistId: String, playlistName: String) {
+        val repository = selectedRepository ?: return
         _selectedPlaylistName.value = playlistName
         selectedPlaylistJob?.cancel()
         selectedPlaylistJob = viewModelScope.launch {
@@ -157,22 +222,39 @@ class NavidromeDashboardViewModel @Inject constructor(
     }
 
     fun deletePlaylist(playlistId: String) {
-        viewModelScope.launch {
-            repository.deletePlaylist(playlistId)
-        }
+        val repository = selectedRepository ?: return
+        viewModelScope.launch { repository.deletePlaylist(playlistId) }
     }
 
     fun clearSyncMessage() {
         _syncMessage.value = null
     }
 
-    fun logout() {
+    fun renameAccount(accountId: String, customName: String?) {
+        accounts.rename(accountId, customName)
+    }
+
+    fun setAccountEnabled(accountId: String, enabled: Boolean) {
         viewModelScope.launch {
-            repository.logout()
+            accounts.setEnabled(accountId, enabled)
+            if (enabled) enqueueSync(accountId)
         }
     }
 
-    companion object {
-        private const val WORK_NAME_SYNC_ALL = NavidromeSyncWorker.WORK_NAME_ALL
+    fun removeAccount(accountId: String) {
+        viewModelScope.launch {
+            accounts.remove(accountId)
+            if (_selectedAccountId.value == accountId) {
+                _selectedAccountId.value = null
+                val next = accounts.enabledRepositories.firstOrNull()
+                    ?: accounts.repositories.value.firstOrNull()
+                if (next != null) selectAccount(next.accountId)
+            }
+        }
+    }
+
+    /** Disconnect in the dashboard removes the selected account. */
+    fun logout() {
+        selectedRepository?.let { removeAccount(it.accountId) }
     }
 }

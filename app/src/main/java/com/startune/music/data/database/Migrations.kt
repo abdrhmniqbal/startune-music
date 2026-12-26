@@ -21,6 +21,13 @@ private fun SupportSQLiteDatabase.hasColumn(table: String, column: String): Bool
     return false
 }
 
+private fun SupportSQLiteDatabase.hasTable(table: String): Boolean {
+    query(
+        "SELECT name FROM sqlite_master WHERE type = 'table' AND name = ?",
+        arrayOf(table)
+    ).use { cursor -> return cursor.moveToFirst() }
+}
+
 private fun SupportSQLiteDatabase.addColumnIfMissing(table: String, column: String, ddl: String) {
     if (!hasColumn(table, column)) {
         execSQL("ALTER TABLE `$table` ADD COLUMN $ddl")
@@ -359,6 +366,136 @@ val MIGRATION_15_16 = object : Migration(15, 16) {
                 "`computed_at` INTEGER NOT NULL, " +
                 "PRIMARY KEY(`album_id`))"
         )
+    }
+}
+
+
+/**
+ * v16 -> v17: multi-server Navidrome. The two cloud cache tables gain `account_id` and
+ * composite primary keys `(account_id, id)`, so two servers holding the same song or
+ * playlist id keep separate rows. SQLite cannot change a primary key in place, so both
+ * tables are rebuilt; every existing row and value is carried over.
+ *
+ * The real account id is derived from the server URL and username in encrypted prefs,
+ * which a migration cannot read. Existing rows are copied with the sentinel account id
+ * `''` (no real account can have it; real ids are 16 hex characters) and the first-launch
+ * reconcile claims them for the migrated account before any sync can observe them.
+ *
+ * Drift guards, per the Auto Backup note above: a missing table is created in final
+ * shape, a table that already has `account_id` copies it through, and a missing column
+ * is filled with its default instead of failing the copy.
+ */
+val MIGRATION_16_17 = object : Migration(16, 17) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        rebuildNavidromeSongs(db)
+        rebuildNavidromePlaylists(db)
+    }
+
+    private fun rebuildNavidromeSongs(db: SupportSQLiteDatabase) {
+        val createSql =
+            "CREATE TABLE IF NOT EXISTS `navidrome_songs` (" +
+                "`account_id` TEXT NOT NULL, `id` TEXT NOT NULL, " +
+                "`navidrome_id` TEXT NOT NULL, `playlist_id` TEXT NOT NULL, " +
+                "`title` TEXT NOT NULL, `artist` TEXT NOT NULL, `artist_id` TEXT, " +
+                "`album_artist` TEXT, `album` TEXT NOT NULL, `album_id` TEXT, " +
+                "`cover_art_id` TEXT, `duration` INTEGER NOT NULL, " +
+                "`track_number` INTEGER NOT NULL, `disc_number` INTEGER NOT NULL, " +
+                "`year` INTEGER NOT NULL, `genre` TEXT, `bitRate` INTEGER, " +
+                "`mime_type` TEXT, `suffix` TEXT, `path` TEXT NOT NULL, " +
+                "`date_added` INTEGER NOT NULL, PRIMARY KEY(`account_id`, `id`))"
+        if (!db.hasTable("navidrome_songs")) {
+            db.execSQL(createSql)
+        } else {
+            // Column name to the SQL used when a drifted table is missing that column.
+            val columns = listOf(
+                "account_id" to "''",
+                "id" to "''",
+                "navidrome_id" to "''",
+                "playlist_id" to "'__library__'",
+                "title" to "''",
+                "artist" to "''",
+                "artist_id" to "NULL",
+                "album_artist" to "NULL",
+                "album" to "''",
+                "album_id" to "NULL",
+                "cover_art_id" to "NULL",
+                "duration" to "0",
+                "track_number" to "0",
+                "disc_number" to "0",
+                "year" to "0",
+                "genre" to "NULL",
+                "bitRate" to "NULL",
+                "mime_type" to "NULL",
+                "suffix" to "NULL",
+                "path" to "''",
+                "date_added" to "0"
+            )
+            val selectList = columns.joinToString(", ") { (column, default) ->
+                if (db.hasColumn("navidrome_songs", column)) "`$column`" else default
+            }
+            val columnList = columns.joinToString(", ") { (column, _) -> "`$column`" }
+            db.execSQL("DROP TABLE IF EXISTS `navidrome_songs_new`")
+            db.execSQL(createSql.replace("`navidrome_songs`", "`navidrome_songs_new`")
+                .replace("IF NOT EXISTS ", ""))
+            db.execSQL(
+                "INSERT OR REPLACE INTO `navidrome_songs_new` ($columnList) " +
+                    "SELECT $selectList FROM `navidrome_songs`"
+            )
+            db.execSQL("DROP TABLE `navidrome_songs`")
+            db.execSQL("ALTER TABLE `navidrome_songs_new` RENAME TO `navidrome_songs`")
+        }
+        db.execSQL(
+            "CREATE INDEX IF NOT EXISTS `index_navidrome_songs_account_id_navidrome_id` " +
+                "ON `navidrome_songs` (`account_id`, `navidrome_id`)"
+        )
+        db.execSQL(
+            "CREATE INDEX IF NOT EXISTS " +
+                "`index_navidrome_songs_account_id_playlist_id_date_added` " +
+                "ON `navidrome_songs` (`account_id`, `playlist_id`, `date_added`)"
+        )
+        db.execSQL(
+            "CREATE INDEX IF NOT EXISTS `index_navidrome_songs_date_added` " +
+                "ON `navidrome_songs` (`date_added`)"
+        )
+    }
+
+    private fun rebuildNavidromePlaylists(db: SupportSQLiteDatabase) {
+        val createSql =
+            "CREATE TABLE IF NOT EXISTS `navidrome_playlists` (" +
+                "`account_id` TEXT NOT NULL, `id` TEXT NOT NULL, `name` TEXT NOT NULL, " +
+                "`comment` TEXT, `owner` TEXT, `cover_art_id` TEXT, " +
+                "`song_count` INTEGER NOT NULL, `duration` INTEGER NOT NULL, " +
+                "`public` INTEGER NOT NULL, `last_sync_time` INTEGER NOT NULL, " +
+                "PRIMARY KEY(`account_id`, `id`))"
+        if (!db.hasTable("navidrome_playlists")) {
+            db.execSQL(createSql)
+            return
+        }
+        val columns = listOf(
+            "account_id" to "''",
+            "id" to "''",
+            "name" to "''",
+            "comment" to "NULL",
+            "owner" to "NULL",
+            "cover_art_id" to "NULL",
+            "song_count" to "0",
+            "duration" to "0",
+            "public" to "0",
+            "last_sync_time" to "0"
+        )
+        val selectList = columns.joinToString(", ") { (column, default) ->
+            if (db.hasColumn("navidrome_playlists", column)) "`$column`" else default
+        }
+        val columnList = columns.joinToString(", ") { (column, _) -> "`$column`" }
+        db.execSQL("DROP TABLE IF EXISTS `navidrome_playlists_new`")
+        db.execSQL(createSql.replace("`navidrome_playlists`", "`navidrome_playlists_new`")
+            .replace("IF NOT EXISTS ", ""))
+        db.execSQL(
+            "INSERT OR REPLACE INTO `navidrome_playlists_new` ($columnList) " +
+                "SELECT $selectList FROM `navidrome_playlists`"
+        )
+        db.execSQL("DROP TABLE `navidrome_playlists`")
+        db.execSQL("ALTER TABLE `navidrome_playlists_new` RENAME TO `navidrome_playlists`")
     }
 }
 

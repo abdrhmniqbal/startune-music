@@ -4,7 +4,9 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.work.ExistingWorkPolicy
 import androidx.work.WorkManager
-import com.startune.music.data.navidrome.NavidromeRepository
+import com.startune.music.data.navidrome.NavidromeAccountSummary
+import com.startune.music.data.navidrome.NavidromeAccounts
+import com.startune.music.data.navidrome.NavidromeLoginRequest
 import com.startune.music.data.navidrome.model.NavidromeMusicFolder
 import com.startune.music.data.worker.NavidromeSyncWorker
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -35,7 +37,7 @@ sealed interface NavidromeLoginState {
 
 @HiltViewModel
 class NavidromeLoginViewModel @Inject constructor(
-    private val repository: NavidromeRepository,
+    private val accounts: NavidromeAccounts,
     private val workManager: WorkManager
 ) : ViewModel() {
 
@@ -48,10 +50,12 @@ class NavidromeLoginViewModel @Inject constructor(
         viewModelScope.launch {
             _state.value = NavidromeLoginState.Loading
 
-            val result = repository.login(serverUrl, username, password)
+            val result = accounts.login(
+                NavidromeLoginRequest(serverUrl, username, password)
+            )
 
             _state.value = result.fold(
-                onSuccess = { loggedInUser -> stateAfterLogin(loggedInUser) },
+                onSuccess = { summary -> stateAfterLogin(summary) },
                 onFailure = { NavidromeLoginState.Error(it.message ?: "Login failed") }
             )
         }
@@ -62,21 +66,28 @@ class NavidromeLoginViewModel @Inject constructor(
      * folder the user picks what to sync; otherwise the first sync starts
      * immediately with everything included.
      */
-    private suspend fun stateAfterLogin(username: String): NavidromeLoginState {
-        val musicFolders = repository.getMusicFolders().getOrElse { emptyList() }
+    private var pendingAccountId: String? = null
+
+    private suspend fun stateAfterLogin(summary: NavidromeAccountSummary): NavidromeLoginState {
+        pendingAccountId = summary.id
+        val repository = accounts.repository(summary.id)
+        val musicFolders = repository?.getMusicFolders()?.getOrElse { emptyList() }
+            ?: emptyList()
 
         return if (musicFolders.size > 1) {
-            NavidromeLoginState.SelectLibraries(username, musicFolders.toImmutableList())
+            NavidromeLoginState.SelectLibraries(summary.username, musicFolders.toImmutableList())
         } else {
             enqueueInitialSync()
-            NavidromeLoginState.Success(username)
+            NavidromeLoginState.Success(summary.username)
         }
     }
 
     fun confirmLibrarySelection(folderIds: Set<String>) {
         val current = _state.value as? NavidromeLoginState.SelectLibraries ?: return
         viewModelScope.launch {
-            repository.setSelectedMusicFolderIds(folderIds)
+            pendingAccountId?.let { accountId ->
+                accounts.repository(accountId)?.setSelectedMusicFolderIds(folderIds)
+            }
             enqueueInitialSync()
             _state.value = NavidromeLoginState.Success(current.username)
         }
@@ -90,10 +101,11 @@ class NavidromeLoginViewModel @Inject constructor(
     }
 
     private fun enqueueInitialSync() {
+        val accountId = pendingAccountId ?: return
         workManager.enqueueUniqueWork(
-            NavidromeSyncWorker.WORK_NAME_ALL,
+            NavidromeSyncWorker.workNameAll(accountId),
             ExistingWorkPolicy.KEEP,
-            NavidromeSyncWorker.startAllSync()
+            NavidromeSyncWorker.startAllSync(accountId)
         )
     }
 

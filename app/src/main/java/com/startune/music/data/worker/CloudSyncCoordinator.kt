@@ -1,7 +1,7 @@
 package com.startune.music.data.worker
 
 import com.startune.music.data.jellyfin.JellyfinRepository
-import com.startune.music.data.navidrome.NavidromeRepository
+import com.startune.music.data.navidrome.NavidromeAccounts
 import javax.inject.Inject
 import javax.inject.Singleton
 import timber.log.Timber
@@ -9,7 +9,7 @@ import timber.log.Timber
 @Singleton
 class CloudSyncCoordinator @Inject constructor(
     private val jellyfinRepository: JellyfinRepository,
-    private val navidromeRepository: NavidromeRepository
+    private val navidromeAccounts: NavidromeAccounts
 ) {
     val needsActiveCloudSync: Boolean
         get() = false
@@ -21,7 +21,6 @@ class CloudSyncCoordinator @Inject constructor(
 
     private suspend fun syncJellyfinCache() {
         if (!jellyfinRepository.isLoggedIn) return
-
         try {
             jellyfinRepository.syncUnifiedLibrarySongsFromJellyfinIfChanged()
             jellyfinRepository.syncFavorites()
@@ -31,10 +30,19 @@ class CloudSyncCoordinator @Inject constructor(
     }
 
     private suspend fun syncNavidromeCache() {
-        if (!navidromeRepository.isLoggedIn) return
-
+        if (!navidromeAccounts.hasEnabledAccount) return
         try {
-            navidromeRepository.syncUnifiedLibrarySongsFromNavidrome()
+            navidromeAccounts.ensureReconciled()
+            navidromeAccounts.enabledRepositories.forEach { repository ->
+                try {
+                    repository.syncUnifiedLibrarySongsFromNavidrome()
+                } catch (error: Exception) {
+                    Timber.tag(TAG).e(
+                        error,
+                        "Failed to sync Navidrome cached data for ${repository.accountId}"
+                    )
+                }
+            }
         } catch (error: Exception) {
             Timber.tag(TAG).e(error, "Failed to sync Navidrome cached data")
         }

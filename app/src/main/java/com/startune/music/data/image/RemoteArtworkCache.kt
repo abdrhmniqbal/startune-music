@@ -16,6 +16,7 @@ import okhttp3.Request
 import okhttp3.Response
 import okio.FileSystem
 import okio.Path.Companion.toPath
+import com.startune.music.data.navidrome.NavidromeCoverUri
 import java.io.File
 import java.io.IOException
 import kotlin.coroutines.resumeWithException
@@ -50,6 +51,28 @@ internal object RemoteArtworkCache {
         "${scheme}_${coverId}_$sizePx.jpg"
 
     /**
+     * Name of the file one Navidrome account's cover is cached in. Partitioned by account
+     * so two servers with the same cover id never share artwork. Jellyfin cover names are
+     * not partitioned and do not change.
+     */
+    fun navidromeCacheFileName(accountId: String, coverId: String, sizePx: Int): String =
+        "navidrome_cover_${accountId}_${sanitizeCoverId(coverId)}_$sizePx.jpg"
+
+    /** The pre-multi-server cache name, kept for the legacy partition lookup. */
+    fun legacyNavidromeCacheFileName(coverId: String, sizePx: Int): String =
+        cacheFileName("navidrome_cover", sanitizeCoverId(coverId), sizePx)
+
+    private fun sanitizeCoverId(coverId: String): String =
+        coverId.replace('/', '_').replace('\\', '_')
+
+    /**
+     * Resolves which account legacy `navidrome_cover://<coverId>` URIs belong to. Set by
+     * the accounts manager; reading it never blocks, it only reads in-memory state.
+     */
+    @Volatile
+    var navidromeLegacyAccountIdProvider: (() -> String?)? = null
+
+    /**
      * The cache file the Navidrome/Jellyfin fetcher writes for [rawArtworkUri]
      * (`navidrome_cover://<id>` or `jellyfin_cover://<id>`, optionally with `?size=`), or null
      * when the URI is not a cloud cover URI this cache can name.
@@ -58,9 +81,6 @@ internal object RemoteArtworkCache {
         val scheme = rawArtworkUri.substringBefore("://", missingDelimiterValue = "").lowercase()
         if (scheme !in COVER_SCHEMES) return null
         val afterScheme = rawArtworkUri.substring(scheme.length + "://".length)
-        val coverId = afterScheme.substringBefore('?').substringBefore('#').substringBefore('/')
-        // Hosts with user info or a port would not match the id the fetcher reads from Uri.host.
-        if (coverId.isBlank() || coverId.any { it == '@' || it == ':' || it == '\\' }) return null
         val sizePx = afterScheme.substringAfter('?', missingDelimiterValue = "")
             .substringBefore('#')
             .split('&')
@@ -68,6 +88,18 @@ internal object RemoteArtworkCache {
             ?.removePrefix("size=")
             ?.toIntOrNull()
             ?: DEFAULT_COVER_SIZE_PX
+        if (scheme == "navidrome_cover") {
+            val ref = NavidromeCoverUri.parse(rawArtworkUri) ?: return null
+            val accountId = ref.accountId ?: navidromeLegacyAccountIdProvider?.invoke()
+            return if (accountId != null) {
+                File(cacheDir, navidromeCacheFileName(accountId, ref.coverArtId, sizePx))
+            } else {
+                File(cacheDir, legacyNavidromeCacheFileName(ref.coverArtId, sizePx))
+            }
+        }
+        val coverId = afterScheme.substringBefore('?').substringBefore('#').substringBefore('/')
+        // Hosts with user info or a port would not match the id the fetcher reads from Uri.host.
+        if (coverId.isBlank() || coverId.any { it == '@' || it == ':' || it == '\\' }) return null
         return File(cacheDir, cacheFileName(scheme, coverId, sizePx))
     }
 

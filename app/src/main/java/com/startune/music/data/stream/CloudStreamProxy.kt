@@ -45,6 +45,13 @@ abstract class CloudStreamProxy<K : Any>(
 ) {
 
     protected abstract val allowedHostSuffixes: Set<String>
+
+    /**
+     * Hosts allowed for one stream id. Defaults to [allowedHostSuffixes]; a proxy serving
+     * several accounts overrides this so one account's stream URL is only ever accepted
+     * from that account's server.
+     */
+    protected open fun allowedHostSuffixesFor(id: K): Set<String> = allowedHostSuffixes
     protected abstract val cacheExpirationMs: Long
     protected abstract val proxyTag: String
 
@@ -195,6 +202,11 @@ abstract class CloudStreamProxy<K : Any>(
         )
     }
 
+    /** Drops cached stream URLs whose id matches [predicate], for example one account. */
+    fun invalidateCache(predicate: (K) -> Boolean) {
+        urlCache.keys.removeIf(predicate)
+    }
+
     protected suspend fun getOrFetchStreamUrl(id: K): String? {
         urlCache[id]?.let { cached ->
             if (!cached.isExpired()) return cached.url
@@ -238,7 +250,7 @@ abstract class CloudStreamProxy<K : Any>(
                         }
                         if (!CloudStreamSecurity.isSafeRemoteStreamUrl(
                                 url = streamUrl,
-                                allowedHostSuffixes = allowedHostSuffixes,
+                                allowedHostSuffixes = allowedHostSuffixesFor(id),
                                 allowHttpForAllowedHosts = true
                             )
                         ) {

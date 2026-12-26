@@ -5,7 +5,8 @@ import coil.ImageLoader
 import coil.fetch.FetchResult
 import coil.fetch.Fetcher
 import coil.request.Options
-import com.startune.music.data.navidrome.NavidromeRepository
+import com.startune.music.data.navidrome.NavidromeAccounts
+import com.startune.music.data.navidrome.NavidromeCoverUri
 import coil.size.Dimension
 import coil.size.Size
 import kotlinx.coroutines.CancellationException
@@ -49,14 +50,15 @@ internal fun resolveCloudCoverSize(explicitSizeParam: Int?, requestedSize: Size?
 
 /**
  * Custom Coil Fetcher for Navidrome album art.
- * Handles URIs in format: navidrome_cover://coverArtId
+ * Handles URIs in format: navidrome_cover://<accountId>/<coverArtId>, plus the legacy
+ * single-server form without an account.
  *
- * Converts the cover art ID to a full HTTP URL using the Navidrome API
- * and downloads the image to a local cache.
+ * Converts the cover art ID to a full HTTP URL through the owning account and downloads
+ * the image into that account's cache partition.
  */
 class NavidromeCoilFetcher(
     private val uri: Uri,
-    private val repository: NavidromeRepository,
+    private val accounts: NavidromeAccounts,
     private val okHttpClient: OkHttpClient,
     private val cacheDir: File,
     private val requestedSize: Size? = null
@@ -85,28 +87,48 @@ class NavidromeCoilFetcher(
     override suspend fun fetch(): FetchResult? {
         Timber.v("$TAG: Fetching $uri")
 
-        val coverArtId = uri.host ?: uri.path?.removePrefix("/")
-        if (coverArtId.isNullOrBlank()) {
+        val ref = NavidromeCoverUri.parse(uri.toString())
+        if (ref == null) {
             Timber.w("$TAG: Invalid URI format: $uri")
             return null
         }
-
-        if (!repository.isLoggedIn) {
-            Timber.v("$TAG: Not logged in, skipping fetch")
-            return null
-        }
+        val coverArtId = ref.coverArtId
+        val repository = accounts.forCover(ref)
+        val accountId = ref.resolveAccountId(accounts.legacyAccountId)
 
         val sizeParam = resolveCloudCoverSize(
             explicitSizeParam = uri.getQueryParameter("size")?.toIntOrNull(),
             requestedSize = requestedSize
         )
 
-        val cachedFile = File(
-            cacheDir,
-            RemoteArtworkCache.cacheFileName("navidrome_cover", coverArtId, sizeParam)
-        )
+        val cachedFile = if (accountId != null) {
+            File(
+                cacheDir,
+                RemoteArtworkCache.navidromeCacheFileName(accountId, coverArtId, sizeParam)
+            )
+        } else {
+            File(
+                cacheDir,
+                RemoteArtworkCache.legacyNavidromeCacheFileName(coverArtId, sizeParam)
+            )
+        }
         RemoteArtworkCache.cachedResult(cachedFile)?.let { return it }
+        // A cover cached before the multi-server upgrade may still sit under the legacy
+        // name if the reconcile rename has not run yet; adopt it into the partition.
+        if (accountId != null) {
+            val legacyFile = File(
+                cacheDir,
+                RemoteArtworkCache.legacyNavidromeCacheFileName(coverArtId, sizeParam)
+            )
+            if (legacyFile.isFile && legacyFile.renameTo(cachedFile)) {
+                RemoteArtworkCache.cachedResult(cachedFile)?.let { return it }
+            }
+        }
 
+        if (repository == null) {
+            Timber.v("$TAG: No enabled account for cover, skipping fetch")
+            return null
+        }
         val coverArtUrl = repository.getCoverArtUrl(coverArtId, sizeParam)
         if (coverArtUrl.isNullOrBlank()) {
             if (shouldLogFailure("no_url_$coverArtId")) {
@@ -133,7 +155,7 @@ class NavidromeCoilFetcher(
      * Registered with Coil's ImageLoader to handle navidrome_cover:// URIs.
      */
     class Factory @Inject constructor(
-        private val repository: NavidromeRepository,
+        private val accounts: NavidromeAccounts,
         private val okHttpClient: OkHttpClient
     ) : Fetcher.Factory<Uri> {
 
@@ -142,7 +164,7 @@ class NavidromeCoilFetcher(
         override fun create(data: Uri, options: Options, imageLoader: ImageLoader): Fetcher? {
             return if (data.scheme == "navidrome_cover") {
                 val cache = cacheDir ?: options.context.cacheDir.also { cacheDir = it }
-                NavidromeCoilFetcher(data, repository, okHttpClient, cache, options.size)
+                NavidromeCoilFetcher(data, accounts, okHttpClient, cache, options.size)
             } else {
                 null
             }

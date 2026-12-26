@@ -29,9 +29,6 @@ object NavidromeSongUri {
 
     fun build(accountId: String, songId: String): String = "$PREFIX$accountId/${encodeId(songId)}"
 
-    /** Legacy single-server form. Callers move to [build] with an account in the core port. */
-    @Deprecated("Use build(accountId, songId)")
-    fun build(songId: String): String = PREFIX + encodeId(songId)
 
     /** `navidrome://<accountId>/`, the start of every song URI of [accountId]. */
     fun accountPrefix(accountId: String): String = "$PREFIX$accountId/"
