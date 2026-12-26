@@ -79,7 +79,16 @@ class EqualizerAudioSinkTest {
         acceptEveryBuffer()
         var bypass = true
         val bypassableSink = EqualizerAudioSink(delegate, settings) { bypass }
-        settings.value = AudioEffectsSettings(equalizerEnabled = true, bandLevelsDb = List(10) { -15 })
+        settings.value = AudioEffectsSettings(
+            equalizerEnabled = true,
+            bandLevelsDb = List(10) { -15 },
+            parametricEq = ParametricEq(enabled = true, filters = listOf(ParametricFilter(gainDb = 6.0))),
+            headphoneCorrection = HeadphoneCorrection(
+                enabled = true,
+                profile = HeadphoneProfile("Test", "oratory1990", "over-ear", -6.0, listOf(ParametricFilter(gainDb = 5.0))),
+            ),
+            crossfeedEnabled = true,
+        )
         bypassableSink.configure(pcmFormat(C.ENCODING_PCM_16BIT), 0, null)
         val input = pcm16(*ShortArray(64) { 10_000 })
 

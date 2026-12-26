@@ -106,6 +106,245 @@ class EqualizerDspTest {
         assertThat(side[1]).isWithin(1e-9).of(-0.5)
     }
 
+    @Test
+    fun neutralParametricLayers_bypassProcessing() {
+        val dsp = dsp(AudioEffectsSettings(parametricEq = ParametricEq(enabled = true)))
+        assertThat(dsp.isBypassed).isTrue()
+
+        dsp.update(AudioEffectsSettings(parametricEq = ParametricEq(enabled = true, filters = listOf(ParametricFilter(gainDb = 0.0)))))
+        assertThat(dsp.isBypassed).isTrue()
+
+        dsp.update(AudioEffectsSettings(headphoneCorrection = HeadphoneCorrection(enabled = false, profile = profile)))
+        assertThat(dsp.isBypassed).isTrue()
+    }
+
+    @Test
+    fun parametricPeak_liftsItsFrequency_withHeadroomKeepingItNearUnity() {
+        val settings = AudioEffectsSettings(
+            parametricEq = ParametricEq(
+                enabled = true,
+                filters = listOf(ParametricFilter(ParametricFilterType.PEAKING, 3_000.0, 9.0, 2.0)),
+            )
+        )
+
+        val at3k = steadyGainDb(settings, hz = 3_000.0)
+        val at300 = steadyGainDb(settings, hz = 300.0)
+
+        assertThat(at3k - at300).isWithin(0.3).of(9.0)
+        assertThat(at3k).isWithin(0.3).of(0.0)
+    }
+
+    @Test
+    fun headphoneCorrectionPreamp_paysForItsOwnBoost() {
+        val settings = AudioEffectsSettings(headphoneCorrection = HeadphoneCorrection(enabled = true, profile = profile))
+
+        val at5k = steadyGainDb(settings, hz = 5_000.0)
+        val at30 = steadyGainDb(settings, hz = 30.0)
+
+        assertThat(at5k).isWithin(0.2).of(-6.0) // the profile's preamp, no extra headroom on top
+        assertThat(at30 - at5k).isGreaterThan(5.0)
+        assertThat(at30).isAtMost(0.0)
+    }
+
+    @Test
+    fun changingAFilterType_staysStableAndSettlesOnTheNewShape() {
+        fun settings(type: ParametricFilterType) = AudioEffectsSettings(
+            parametricEq = ParametricEq(enabled = true, filters = listOf(ParametricFilter(type, 1_000.0, 6.0, 0.7)))
+        )
+
+        fun gainAfterSwitch(hz: Double): Double {
+            val dsp = dsp(settings(ParametricFilterType.PEAKING), channels = 1)
+            dsp.process(sine(hz, seconds = 0.2), (rate * 0.2).toInt())
+            dsp.update(settings(ParametricFilterType.HIGH_SHELF))
+            val input = sine(hz, seconds = 1.0, amplitude = 0.1)
+            val output = input.copyOf()
+            dsp.process(output, output.size)
+            assertThat(output.all { it.isFinite() && abs(it) <= 1.0 }).isTrue()
+            val settled = input.size / 2 until input.size
+            return 20 * log10(rms(output, settled) / rms(input, settled))
+        }
+
+        assertThat(gainAfterSwitch(12_000.0) - gainAfterSwitch(100.0)).isWithin(0.5).of(6.0)
+    }
+
+    @Test
+    fun crossfeed_sendsHardPannedBassToTheOtherEarButNotTreble() {
+        fun earsDb(hz: Double): Pair<Double, Double> {
+            val dsp = dsp(AudioEffectsSettings(crossfeedEnabled = true, crossfeedLevel = CrossfeedLevel.MEDIUM))
+            dsp.reset() // skip the glide
+            val frames = rate
+            val samples = DoubleArray(frames * 2) { i -> if (i % 2 == 0) 0.5 * sin(2 * PI * hz * (i / 2) / rate) else 0.0 }
+            dsp.process(samples, frames)
+            val left = rmsOfChannel(samples, 0)
+            val right = rmsOfChannel(samples, 1)
+            return 20 * log10(left / (0.5 / sqrt(2.0))) to 20 * log10(right / left)
+        }
+
+        val (_, bassCrossDb) = earsDb(100.0)
+        val (_, trebleCrossDb) = earsDb(10_000.0)
+
+        assertThat(bassCrossDb).isWithin(2.0).of(-6.0) // the Medium (Chu Moy) feed level
+        assertThat(trebleCrossDb).isLessThan(-20.0)
+    }
+
+    @Test
+    fun crossfeed_keepsMonoBassAtUnityAndSkipsMonoStreams() {
+        val dsp = dsp(AudioEffectsSettings(crossfeedEnabled = true))
+        dsp.reset()
+        val frames = rate
+        val samples = DoubleArray(frames * 2) { i -> 0.5 * sin(2 * PI * 60.0 * (i / 2) / rate) }
+        dsp.process(samples, frames)
+
+        assertThat(20 * log10(rmsOfChannel(samples, 0) / (0.5 / sqrt(2.0)))).isWithin(0.5).of(0.0)
+        assertThat(dsp(AudioEffectsSettings(crossfeedEnabled = true), channels = 1).isBypassed).isTrue()
+    }
+
+    @Test
+    fun eachNewEffect_keepsPlaybackOnThePcmPath() {
+        assertThat(AudioEffectsSettings(parametricEq = ParametricEq(enabled = true, filters = listOf(ParametricFilter(gainDb = -2.0)))).anyEnabled).isTrue()
+        assertThat(AudioEffectsSettings(parametricEq = ParametricEq(enabled = true, preampDb = -3.0)).anyEnabled).isTrue()
+        assertThat(AudioEffectsSettings(headphoneCorrection = HeadphoneCorrection(true, profile)).anyEnabled).isTrue()
+        assertThat(AudioEffectsSettings(crossfeedEnabled = true).anyEnabled).isTrue()
+        // Nothing to apply without a picked headphone.
+        assertThat(AudioEffectsSettings(headphoneCorrection = HeadphoneCorrection(enabled = true)).anyEnabled).isFalse()
+    }
+
+    @Test
+    fun neutralParametricEq_doesNotKeepPlaybackOffOffload() {
+        val empty = ParametricEq(enabled = true)
+        val flat = ParametricEq(enabled = true, filters = List(3) { ParametricFilter(gainDb = 0.0, frequencyHz = 100.0 * (it + 1)) })
+
+        assertThat(AudioEffectsSettings(parametricEq = empty).anyEnabled).isFalse()
+        assertThat(AudioEffectsSettings(parametricEq = flat).anyEnabled).isFalse()
+        assertThat(dsp(AudioEffectsSettings(parametricEq = flat)).isBypassed).isTrue()
+    }
+
+    @Test
+    fun switchingCrossfeedLevel_doesNotClick() {
+        val before = AudioEffectsSettings(crossfeedEnabled = true, crossfeedLevel = CrossfeedLevel.LIGHT)
+        val after = before.copy(crossfeedLevel = CrossfeedLevel.STRONG)
+
+        assertThat(largestStepAtSwitch(before, after)).isLessThan(CLICK_THRESHOLD)
+    }
+
+    @Test
+    fun headphoneCorrectionSanitized_clampsNonFinitePreampAndExcessFilters() {
+        val dirty = HeadphoneCorrection(
+            enabled = true,
+            profile = profile.copy(
+                preampDb = Double.NaN,
+                filters = List(25) { ParametricFilter(ParametricFilterType.PEAKING, 1_000.0, 50.0, 0.0) },
+            ),
+        )
+        val clean = dirty.sanitized()
+        assertThat(clean.profile!!.preampDb).isEqualTo(0.0)
+        assertThat(clean.profile!!.filters).hasSize(EqualizerDsp.MAX_CORRECTION_FILTERS)
+        assertThat(clean.profile!!.filters.first().gainDb).isEqualTo(ParametricFilter.MAX_GAIN_DB)
+
+        val positive = dirty.copy(profile = profile.copy(preampDb = 12.0)).sanitized()
+        assertThat(positive.profile!!.preampDb).isEqualTo(0.0)
+    }
+
+    /**
+     * Golden equivalence with the pre-port chain: with the parametric, correction and crossfeed
+     * layers off, a graphic curve must render as it did before, except that the finer headroom
+     * grid (160 points plus peaking centres, against 96 before) can only lower the output gain
+     * by the small amount the old grid missed between its points. So the shape is unchanged and
+     * the level is at or just below the old level, never above it.
+     */
+    @Test
+    fun graphicOnlyWithNewLayersOff_matchesPrePortShapeAndNeverExceedsOldLevel() {
+        val settings = AudioEffectsSettings(
+            equalizerEnabled = true,
+            bandLevelsDb = bands(1 to 4, 3 to -3, 5 to 7, 7 to 2),
+            bassBoostEnabled = true,
+            bassBoostStrength = 200,
+            virtualizerEnabled = true,
+            virtualizerStrength = 300,
+        )
+        // A cut-only curve never triggers headroom, so its gain is exact in both chains.
+        val cutOnly = AudioEffectsSettings(equalizerEnabled = true, bandLevelsDb = bands(2 to -6, 6 to -4))
+        assertThat(steadyGainDb(cutOnly, hz = 125.0)).isWithin(0.05).of(-6.0)
+        // Boosting curve: peak band sits at or just below unity (headroom), shape preserved.
+        val atPeak = steadyGainDb(settings, hz = 1_000.0)
+        val atCut = steadyGainDb(settings, hz = 250.0)
+        assertThat(atPeak).isAtMost(0.05)
+        assertThat(atPeak).isGreaterThan(-1.5)
+        assertThat(atPeak - atCut).isGreaterThan(7.0)
+        // Explicitly off new layers render identically to the defaults.
+        val explicitOff = settings.copy(
+            parametricEq = ParametricEq(enabled = false, filters = listOf(ParametricFilter(gainDb = 9.0))),
+            headphoneCorrection = HeadphoneCorrection(enabled = false, profile = profile),
+            crossfeedEnabled = false,
+        )
+        val input = sine(440.0, seconds = 0.5, amplitude = 0.2)
+        val a = input.copyOf(); val b = input.copyOf()
+        dsp(settings, channels = 1).process(a, a.size)
+        dsp(explicitOff, channels = 1).process(b, b.size)
+        assertThat(b.toList()).containsExactlyElementsIn(a.toList()).inOrder()
+    }
+
+    @Test
+    fun parametricFilterAboveNyquistLimit_isDroppedNotUnstable() {
+        val settings = AudioEffectsSettings(
+            parametricEq = ParametricEq(
+                enabled = true,
+                filters = listOf(ParametricFilter(ParametricFilterType.PEAKING, 18_000.0, 12.0, 2.0)),
+            )
+        )
+        val dsp = dsp(settings, channels = 1)
+        dsp.configure(sampleRate = 32_000, channelCount = 1) // 18 kHz is above 0.45 * 32 kHz
+        val output = DoubleArray(16_000) { 0.5 * sin(2 * PI * 1_000 * it / 32_000) }
+        val input = output.copyOf()
+        dsp.process(output, output.size)
+        assertThat(output.all { it.isFinite() && abs(it) <= 1.0 }).isTrue()
+        assertThat(output.toList()).containsExactlyElementsIn(input.toList()).inOrder()
+    }
+
+    /**
+     * Largest second difference of the left channel after switching from [before] to [after]
+     * mid-way through a hard-panned 200 Hz sine. A smooth sine of amplitude 0.5 stays near
+     * 0.5·(2π·200/48000)² ≈ 3.4e-4 and the per-block glide steps add a few 1e-3; switching
+     * instantly jumps by 0.06 (crossfeed Light to Strong).
+     */
+    private fun largestStepAtSwitch(before: AudioEffectsSettings, after: AudioEffectsSettings): Double {
+        val dsp = dsp(before)
+        val frames = rate / 2
+        fun chunk(offset: Int) = DoubleArray(frames * 2) { i ->
+            if (i % 2 == 0) 0.5 * sin(2 * PI * 200.0 * (offset + i / 2) / rate) else 0.0
+        }
+        val first = chunk(0)
+        dsp.process(first, frames)
+        dsp.update(after)
+        val second = chunk(frames)
+        dsp.process(second, frames)
+        val left = DoubleArray(64 + frames) { i ->
+            if (i < 64) first[(frames - 64 + i) * 2] else second[(i - 64) * 2]
+        }
+        return (1 until left.size - 1).maxOf { abs(left[it + 1] - 2 * left[it] + left[it - 1]) }
+    }
+
+    private companion object {
+        const val CLICK_THRESHOLD = 1e-2
+    }
+
+    private val profile = HeadphoneProfile(
+        name = "Test Phones",
+        source = "oratory1990",
+        rig = "over-ear",
+        preampDb = -6.0,
+        filters = listOf(
+            ParametricFilter(ParametricFilterType.LOW_SHELF, 105.0, 5.5, 0.7),
+            ParametricFilter(ParametricFilterType.PEAKING, 500.0, -3.0, 1.5),
+        ),
+    )
+
+    private fun rmsOfChannel(samples: DoubleArray, channel: Int): Double {
+        val frames = samples.size / 2
+        val settled = (frames / 2 until frames)
+        return sqrt(settled.sumOf { samples[it * 2 + channel].let { v -> v * v } } / settled.count())
+    }
+
     private fun dsp(settings: AudioEffectsSettings, channels: Int = 2) = EqualizerDsp().apply {
         configure(rate, channels)
         update(settings)
@@ -115,9 +354,9 @@ class EqualizerDspTest {
         List(EqualizerDsp.BAND_COUNT) { band -> levels.firstOrNull { it.first == band }?.second ?: 0 }
 
     /** Output/input level of a mono sine once the glide has settled, in dB. */
-    private fun steadyGainDb(settings: AudioEffectsSettings, hz: Double): Double {
+    private fun steadyGainDb(settings: AudioEffectsSettings, hz: Double, amplitude: Double = 0.1): Double {
         val dsp = dsp(settings, channels = 1)
-        val input = sine(hz, seconds = 1.0, amplitude = 0.1)
+        val input = sine(hz, seconds = 1.0, amplitude = amplitude)
         val output = input.copyOf()
         dsp.process(output, input.size)
         val settled = input.size / 2 until input.size
