@@ -77,6 +77,9 @@ class StartuneApplication : Application(), ImageLoaderFactory, Configuration.Pro
     lateinit var syncManager: dagger.Lazy<com.startune.music.data.worker.SyncManager>
 
     @Inject
+    lateinit var loudnessScanScheduler: dagger.Lazy<com.startune.music.data.loudness.LoudnessScanScheduler>
+
+    @Inject
     lateinit var syncNotificationManager: dagger.Lazy<com.startune.music.data.notifications.SyncNotificationManager>
 
     @Inject
@@ -178,6 +181,8 @@ class StartuneApplication : Application(), ImageLoaderFactory, Configuration.Pro
         registerActivityLifecycleCallbacks(PhoneOrientationPolicy)
 
         syncManager.get().start()
+
+        loudnessScanScheduler.get().start()
 
         // Collected rather than read once: the preference can also change underneath us, most
         // notably when a backup restore writes it straight into DataStore, and the data

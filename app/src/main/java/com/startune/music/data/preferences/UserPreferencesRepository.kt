@@ -334,6 +334,7 @@ constructor(
 
         val REPLAYGAIN_ENABLED = booleanPreferencesKey("replaygain_enabled")
         val REPLAYGAIN_USE_ALBUM_GAIN = booleanPreferencesKey("replaygain_use_album_gain")
+        val LOUDNESS_ANALYSIS_ENABLED = booleanPreferencesKey("loudness_analysis_enabled")
     }
 
     /** The year whose seasonal Home recap card the user dismissed, or 0 when none was. */
@@ -1306,6 +1307,18 @@ constructor(
     suspend fun setReplayGainUseAlbumGain(useAlbumGain: Boolean) {
         dataStore.edit { preferences ->
             preferences[PreferencesKeys.REPLAYGAIN_USE_ALBUM_GAIN] = useAlbumGain
+        }
+    }
+
+    /** Measure the loudness of songs without ReplayGain tags in the background and use it as their gain. */
+    val loudnessAnalysisEnabledFlow: Flow<Boolean> =
+        dataStore.data.map { preferences ->
+            preferences[PreferencesKeys.LOUDNESS_ANALYSIS_ENABLED] ?: false
+        }
+
+    suspend fun setLoudnessAnalysisEnabled(enabled: Boolean) {
+        dataStore.edit { preferences ->
+            preferences[PreferencesKeys.LOUDNESS_ANALYSIS_ENABLED] = enabled
         }
     }
 

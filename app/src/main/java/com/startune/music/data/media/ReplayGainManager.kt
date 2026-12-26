@@ -63,41 +63,53 @@ class ReplayGainManager @Inject constructor() {
 
     fun readReplayGain(filePath: String): ReplayGainValues? {
         if (filePath.isBlank()) return null
+        return readTagReplayGain(filePath)
+    }
 
-        synchronized(cache) { cache[filePath] }?.let {
-            Timber.tag(TAG).d("Cache hit for ${File(filePath).name}")
-            return it
+    private fun readTagReplayGain(filePath: String): ReplayGainValues? {
+        synchronized(cache) {
+            if (cache.containsKey(filePath)) {
+                Timber.tag(TAG).d("Cache hit for ${File(filePath).name}")
+                return cache[filePath]
+            }
         }
 
         val file = File(filePath)
         if (!file.exists() || !file.canRead()) return null
 
         return try {
-            ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_ONLY).use { fd ->
-                val metadata = TagLib.getMetadata(fd.detachFd(), readPictures = false)
-                val propertyMap = metadata?.propertyMap ?: run {
-                    synchronized(cache) { cache[filePath] = null }
-                    return null
-                }
-
-                val trackGain = extractGainValue(propertyMap, TRACK_GAIN_KEYS)
-                val albumGain = extractGainValue(propertyMap, ALBUM_GAIN_KEYS)
-
-                if (trackGain == null && albumGain == null) {
-                    synchronized(cache) { cache[filePath] = null }
-                    return null
-                }
-
-                ReplayGainValues(trackGainDb = trackGain, albumGainDb = albumGain).also {
+            readTags(file).also { values ->
+                values?.let {
                     Timber.tag(TAG).d("ReplayGain for ${file.name}: track=${it.trackGainDb}dB, album=${it.albumGainDb}dB")
-                    synchronized(cache) { cache[filePath] = it }
                 }
+                synchronized(cache) { cache[filePath] = values }
             }
         } catch (e: Exception) {
             Timber.tag(TAG).w(e, "Failed to read ReplayGain from: $filePath")
             null
         }
     }
+
+    /**
+     * Tags only, bypassing the playback cache: how the loudness scan tells untagged songs
+     * apart without evicting what playback needs.
+     */
+    fun readTagReplayGainUncached(file: File): ReplayGainValues? = try {
+        readTags(file)
+    } catch (e: Exception) {
+        Timber.tag(TAG).w(e, "Failed to read ReplayGain from: ${file.path}")
+        null
+    }
+
+    private fun readTags(file: File): ReplayGainValues? =
+        ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_ONLY).use { fd ->
+            val propertyMap = TagLib.getMetadata(fd.detachFd(), readPictures = false)?.propertyMap
+                ?: return null
+            val trackGain = extractGainValue(propertyMap, TRACK_GAIN_KEYS)
+            val albumGain = extractGainValue(propertyMap, ALBUM_GAIN_KEYS)
+            if (trackGain == null && albumGain == null) null
+            else ReplayGainValues(trackGainDb = trackGain, albumGainDb = albumGain)
+        }
 
     /**
      * Converts a dB gain value to a linear volume multiplier, clamped to [0, 1].
