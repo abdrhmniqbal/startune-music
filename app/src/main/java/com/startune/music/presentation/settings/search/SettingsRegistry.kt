@@ -639,6 +639,16 @@ object SettingsRegistry {
                 onToggle = { viewModel, checked -> viewModel.setAudioVisualizerEnabled(checked) }
             ),
             SettingSpec(
+                id = "playback_seekbar_style",
+                itemKey = "item_playback_seekbar_style",
+                titleRes = R.string.seekbar_style_label,
+                subtitleRes = R.string.seekbar_style_desc,
+                category = SettingsCategory.PLAYBACK,
+                subscreenRoute = Screen.SettingsCategory.createRoute("playback"),
+                type = SettingType.NAVIGABLE_CARD,
+                keywordsStatic = listOf("seekbar", "seek bar", "progress bar", "waveform", "wavy", "flat", "slider")
+            ),
+            SettingSpec(
                 id = "playback_restore_last_position",
                 itemKey = "item_playback_restore_last_position",
                 titleRes = R.string.setcat_restore_last_position_title,

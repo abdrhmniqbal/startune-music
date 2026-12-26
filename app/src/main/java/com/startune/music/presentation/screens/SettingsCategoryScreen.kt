@@ -200,6 +200,8 @@ import com.startune.music.data.preferences.LaunchTab
 import com.startune.music.data.preferences.LibraryNavigationMode
 import com.startune.music.data.preferences.NavBarStyle
 import com.startune.music.data.preferences.PlayerToolbarButton
+import com.startune.music.data.preferences.SeekbarStyle
+import com.startune.music.presentation.components.player.seekbar.SeekbarStyleViewModel
 import com.startune.music.presentation.components.ReorderEntry
 import com.startune.music.presentation.components.ReorderVisibilityLabels
 import com.startune.music.presentation.components.ReorderVisibilitySheet
@@ -243,6 +245,7 @@ fun SettingsCategoryScreen(
     colorSchemeViewModel: com.startune.music.presentation.viewmodel.ColorSchemeViewModel = hiltViewModel(),
     m3uSyncViewModel: M3uSyncViewModel = hiltViewModel(),
     statsViewModel: com.startune.music.presentation.viewmodel.StatsViewModel = hiltViewModel(),
+    seekbarStyleViewModel: SeekbarStyleViewModel = hiltViewModel(),
     onBackClick: () -> Unit
 ) {
     val category = SettingsCategory.fromId(categoryId) ?: return
@@ -255,6 +258,7 @@ fun SettingsCategoryScreen(
     val dataTransferProgress by settingsViewModel.dataTransferProgress.collectAsStateWithLifecycle()
     val m3uSyncState by m3uSyncViewModel.state.collectAsStateWithLifecycle()
     val paletteRegenerateTargets by playerViewModel.paletteRegenerationTargets.collectAsStateWithLifecycle()
+    val seekbarStyle by seekbarStyleViewModel.seekbarStyle.collectAsStateWithLifecycle()
 
     var refreshRequested by remember { mutableStateOf(false) }
     var syncRequestObservedRunning by remember { mutableStateOf(false) }
@@ -1260,6 +1264,24 @@ fun SettingsCategoryScreen(
                                         "item_playback_audio_visualizer",
                                         highlightKey,
                                     ),
+                                )
+                                ThemeSelectorItem(
+                                    label = stringResource(R.string.seekbar_style_label),
+                                    description = stringResource(R.string.seekbar_style_desc),
+                                    options = mapOf(
+                                        SeekbarStyle.WAVY.storageValue to stringResource(R.string.seekbar_style_wavy),
+                                        SeekbarStyle.WAVEFORM.storageValue to stringResource(R.string.seekbar_style_waveform),
+                                        SeekbarStyle.FLAT.storageValue to stringResource(R.string.seekbar_style_flat)
+                                    ),
+                                    optionDescriptions = mapOf(
+                                        SeekbarStyle.WAVY.storageValue to stringResource(R.string.seekbar_style_wavy_desc),
+                                        SeekbarStyle.WAVEFORM.storageValue to stringResource(R.string.seekbar_style_waveform_desc),
+                                        SeekbarStyle.FLAT.storageValue to stringResource(R.string.seekbar_style_flat_desc)
+                                    ),
+                                    selectedKey = (seekbarStyle ?: SeekbarStyle.DEFAULT).storageValue,
+                                    onSelectionChanged = { seekbarStyleViewModel.setSeekbarStyle(SeekbarStyle.fromStorage(it)) },
+                                    leadingIcon = { Icon(Icons.Rounded.GraphicEq, null, tint = MaterialTheme.colorScheme.secondary) },
+                                    modifier = Modifier.settingHighlight("item_playback_seekbar_style", highlightKey)
                                 )
                             }
 
