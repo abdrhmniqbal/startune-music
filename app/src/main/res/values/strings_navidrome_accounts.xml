@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="navidrome_accounts_title">Server accounts</string>
+    <string name="navidrome_accounts_subtitle">Songs from every switched on account appear in your library together.</string>
+    <string name="navidrome_accounts_add">Add account</string>
+    <string name="navidrome_accounts_selected">Selected</string>
+    <string name="navidrome_accounts_switched_off">Switched off</string>
+    <string name="navidrome_accounts_switch_on">Switch on</string>
+    <string name="navidrome_accounts_switch_off">Switch off</string>
+    <string name="navidrome_accounts_rename">Rename account</string>
+    <string name="navidrome_accounts_rename_hint">Account name</string>
+    <string name="navidrome_accounts_remove">Remove account</string>
+    <string name="navidrome_accounts_remove_title">Remove %1$s?</string>
+    <string name="navidrome_accounts_remove_body">Its songs, playlists and likes are removed from Startune. Other accounts are not affected, and downloaded songs stay on this device. Nothing is deleted on the server.</string>
+    <string name="navidrome_accounts_unreadable">Saved accounts could not be read, so please sign in again. Your cached songs are still on this device.</string>
+    <string name="navidrome_accounts_edit_hint">Signing in with a different server URL or username adds a new account instead of editing this one.</string>
+</resources>

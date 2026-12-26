@@ -265,6 +265,7 @@ fun AccountsScreen(
                             )
                         },
                         onLogout = { viewModel.logout(account.service) },
+                        showLogout = account.service != ExternalServiceAccount.NAVIDROME,
                         painter = if (account.service == ExternalServiceAccount.JELLYFIN) {
                             painterResource(R.drawable.ic_jellyfin)
                         } else null,
@@ -434,6 +435,7 @@ private fun ConnectedAccountCard(
     account: ExternalAccountUiModel,
     onManage: () -> Unit,
     onLogout: () -> Unit,
+    showLogout: Boolean = true,
     painter: androidx.compose.ui.graphics.painter.Painter? = null,
     extraRows: List<AccountCardRow> = emptyList()
 ) {
@@ -550,7 +552,7 @@ private fun ConnectedAccountCard(
                 }
             }
         )
-        add(
+        if (showLogout) add(
             AccountCardRow(
                 containerColor = surfaceContainer,
                 onClick = { if (!account.isLoggingOut) onLogout() }

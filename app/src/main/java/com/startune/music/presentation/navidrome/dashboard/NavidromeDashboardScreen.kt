@@ -70,6 +70,8 @@ fun NavidromeDashboardScreen(
     val musicFoldersLoadFailed by viewModel.musicFoldersLoadFailed.collectAsStateWithLifecycle()
     val selectedMusicFolderIds by viewModel.selectedMusicFolderIds.collectAsStateWithLifecycle()
     val librarySelectionNeedsSync by viewModel.librarySelectionNeedsSync.collectAsStateWithLifecycle()
+    val accountSummaries by viewModel.accountSummaries.collectAsStateWithLifecycle()
+    val selectedAccountId by viewModel.selectedAccountId.collectAsStateWithLifecycle()
 
     val cardShape = AbsoluteSmoothCornerShape(
         cornerRadiusTR = 20.dp, cornerRadiusTL = 20.dp,
@@ -127,10 +129,13 @@ fun NavidromeDashboardScreen(
             onSyncPlaylist = { viewModel.syncPlaylistSongs(it) },
             onDeletePlaylist = { viewModel.deletePlaylist(it) },
             onLoadPlaylistSongs = { playlist -> viewModel.loadPlaylistSongs(playlist.id, playlist.name) },
-            onLogout = {
-                viewModel.logout()
-                onBack()
-            },
+            accounts = accountSummaries,
+            selectedAccountId = selectedAccountId,
+            accountsUnreadable = viewModel.accountsUnreadable,
+            onSelectAccount = { viewModel.selectAccount(it) },
+            onSetAccountEnabled = { id, enabled -> viewModel.setAccountEnabled(id, enabled) },
+            onRenameAccount = { id, name -> viewModel.renameAccount(id, name) },
+            onRemoveAccount = { viewModel.removeAccount(it) },
             cardShape = cardShape,
             paddingValues = paddingValues
         )
@@ -157,7 +162,13 @@ private fun DashboardContent(
     onSyncPlaylist: (String) -> Unit,
     onDeletePlaylist: (String) -> Unit,
     onLoadPlaylistSongs: (NavidromePlaylistEntity) -> Unit,
-    onLogout: () -> Unit,
+    accounts: ImmutableList<com.startune.music.data.navidrome.NavidromeAccountSummary>,
+    selectedAccountId: String?,
+    accountsUnreadable: Boolean,
+    onSelectAccount: (String) -> Unit,
+    onSetAccountEnabled: (String, Boolean) -> Unit,
+    onRenameAccount: (String, String?) -> Unit,
+    onRemoveAccount: (String) -> Unit,
     cardShape: AbsoluteSmoothCornerShape,
     paddingValues: PaddingValues
 ) {
@@ -283,6 +294,17 @@ private fun DashboardContent(
             }
         }
 
+        NavidromeAccountsSection(
+            accounts = accounts,
+            selectedAccountId = selectedAccountId,
+            accountsUnreadable = accountsUnreadable,
+            onSelectAccount = onSelectAccount,
+            onSetEnabled = onSetAccountEnabled,
+            onRename = onRenameAccount,
+            onRemove = onRemoveAccount,
+            cardShape = cardShape
+        )
+
         SubsonicMenuCard(
             isSyncing = isSyncing,
             musicFolders = musicFolders,
@@ -291,7 +313,6 @@ private fun DashboardContent(
             librarySelectionNeedsSync = librarySelectionNeedsSync,
             onSelectMusicFolders = onSelectMusicFolders,
             onSyncAll = onSyncAll,
-            onLogout = onLogout,
             cardShape = cardShape
         )
 
@@ -413,7 +434,6 @@ private fun SubsonicMenuCard(
     librarySelectionNeedsSync: Boolean,
     onSelectMusicFolders: (Set<String>) -> Unit,
     onSyncAll: () -> Unit,
-    onLogout: () -> Unit,
     cardShape: AbsoluteSmoothCornerShape
 ) {
     var showLibrarySelector by remember { mutableStateOf(false) }
@@ -485,7 +505,7 @@ private fun SubsonicMenuCard(
                 FilledTonalButton(
                     onClick = onSyncAll,
                     enabled = !isSyncing,
-                    modifier = Modifier.weight(1f),
+                    modifier = Modifier.fillMaxWidth(),
                     colors = ButtonDefaults.filledTonalButtonColors(
                         containerColor = MaterialTheme.colorScheme.primaryContainer,
                         contentColor = MaterialTheme.colorScheme.onPrimaryContainer
@@ -509,22 +529,6 @@ private fun SubsonicMenuCard(
                     }
                 }
 
-                FilledTonalButton(
-                    onClick = onLogout,
-                    modifier = Modifier.weight(1f),
-                    colors = ButtonDefaults.filledTonalButtonColors(
-                        containerColor = MaterialTheme.colorScheme.errorContainer,
-                        contentColor = MaterialTheme.colorScheme.onErrorContainer
-                    )
-                ) {
-                    Icon(
-                        Icons.AutoMirrored.Rounded.Logout,
-                        contentDescription = null,
-                        modifier = Modifier.size(18.dp)
-                    )
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text(stringResource(R.string.dash_action_disconnect), fontFamily = RoundedSans)
-                }
             }
         }
     }

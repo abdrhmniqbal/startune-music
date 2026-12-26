@@ -7,6 +7,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- Navidrome and Subsonic now support multiple server accounts at once, managed from the Navidrome dashboard, with songs from every switched on account in one library.
 - Headphone correction can now apply AutoEq profiles for thousands of headphones, picked from Advanced audio.
 - Advanced audio adds a parametric EQ with up to 16 filters and a response curve, plus crossfeed for headphones, on top of the graphic equalizer.
 - Android Auto now shows your library in the car with recently played, liked songs, playlists, albums, artists, and songs, plus search and voice play requests.
