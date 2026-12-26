@@ -138,7 +138,14 @@ class LyricsRepositoryImpl @Inject constructor(
     private val lrcLibApiService: LrcLibApiService,
     private val lyricsDao: com.startune.music.data.database.LyricsDao,
     private val okHttpClient: OkHttpClient,
-    private val userPreferencesRepository: UserPreferencesRepository
+    private val userPreferencesRepository: UserPreferencesRepository,
+    /**
+     * Structured lyrics from a Navidrome song's own server. A provider, so
+     * the encrypted account store is only opened when a Navidrome song
+     * actually asks for lyrics. Null in tests that do not cover it.
+     */
+    private val navidromeLyricsSourceProvider:
+        javax.inject.Provider<NavidromeServerLyricsSource>? = null
 ) : LyricsRepository {
 
 
@@ -388,21 +395,36 @@ class LyricsRepositoryImpl @Inject constructor(
         val fetchFromApi: Pair<String, suspend () -> Lyrics?> = "API" to { fetchLyricsFromAPI(song) }
         val fetchFromEmbedded: Pair<String, suspend () -> Lyrics?> = "Embedded" to { loadEmbeddedLyricsFromMetadata(song) }
         val fetchFromLocal: Pair<String, suspend () -> Lyrics?> = "Local" to { findLocalLyricsFile(song) }
+        // Structured lyrics from the song's own Navidrome server are the
+        // streamed equivalent of its embedded tag, so they sit with the
+        // embedded source in every preference order and ahead of the
+        // external API unless the user put the API first. Local and
+        // Jellyfin songs skip this source inside the provider call.
+        val fetchFromServer: Pair<String, suspend () -> Lyrics?> = "Server" to {
+            if (song.navidromeId == null) {
+                null
+            } else {
+                navidromeLyricsSourceProvider?.get()?.serverLyrics(song)
+            }
+        }
 
         val sourceFetchers = when (sourcePreference) {
             LyricsSourcePreference.API_FIRST -> buildList {
                 if (remoteLyricsEnabled) add(fetchFromApi)
                 add(fetchFromEmbedded)
+                add(fetchFromServer)
                 add(fetchFromLocal)
             }
             LyricsSourcePreference.EMBEDDED_FIRST -> buildList {
                 add(fetchFromEmbedded)
+                add(fetchFromServer)
                 if (remoteLyricsEnabled) add(fetchFromApi)
                 add(fetchFromLocal)
             }
             LyricsSourcePreference.LOCAL_FIRST -> buildList {
                 add(fetchFromLocal)
                 add(fetchFromEmbedded)
+                add(fetchFromServer)
                 if (remoteLyricsEnabled) add(fetchFromApi)
             }
         }
@@ -415,7 +437,10 @@ class LyricsRepositoryImpl @Inject constructor(
                     
                     lyricsCache.put(cacheKey, lyrics)
                     
-                    if (sourceName == "API") {
+                    if (sourceName == "API" || sourceName == "Server") {
+                        // Cached like API lyrics, so the server is asked once
+                        // and the copy survives offline. Stored lyrics above
+                        // still win, so a user-picked copy is never replaced.
                         saveLocalLyricsJson(song, lyrics)
                     }
                     

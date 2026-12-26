@@ -768,19 +768,52 @@ class NavidromeApiService(
     }
 
     /**
-     * Get lyrics by song ID (OpenSubsonic extension, supported by Navidrome).
+     * Every structured lyrics entry for a song (OpenSubsonic `songLyrics`).
+     * Pass [enhanced] only when the server lists `songLyrics` version 2; it
+     * adds `kind`, `line.end` and cue timing.
      */
-    suspend fun getLyricsBySongId(songId: String): Result<String> {
-        return requestAndParse("getLyricsBySongId", mapOf("id" to songId)).map { response ->
-            val lyrics = response.optJSONObject("lyricsList")?.optJSONArray("structuredLyrics")
-                ?.optJSONObject(0)?.optJSONArray("line")
+    suspend fun getLyricsBySongId(
+        songId: String,
+        enhanced: Boolean = false
+    ): Result<List<SubsonicStructuredLyrics>> {
+        val params = buildList {
+            add("id" to songId)
+            if (enhanced) add("enhanced" to "true")
+        }
+        return requestAndParse("getLyricsBySongId", params)
+            .map(NavidromeResponseParser::parseLyricsList)
+    }
 
-            if (lyrics != null && lyrics.length() > 0) {
-                (0 until lyrics.length()).mapNotNull { lyrics.optJSONObject(it)?.optString("value") }
-                    .joinToString("\n")
-            } else {
-                ""
-            }
+    /**
+     * Lyrics for a song from whatever this account's server offers: the
+     * structured entries when `songLyrics` is listed (enhanced for v2),
+     * otherwise, or when that yields nothing, legacy `getLyrics` by artist
+     * and title as one unsynced entry. Pass a null [artist] or [title] to
+     * skip the legacy fallback, for example on Navidrome, whose structured
+     * endpoint already returns everything the legacy one could find.
+     * Capability probing is cached per account and fails safe to legacy.
+     */
+    suspend fun getSongLyrics(
+        songId: String,
+        artist: String?,
+        title: String?
+    ): Result<List<SubsonicStructuredLyrics>> {
+        val source = serverCapabilities().getOrNull()?.lyricsSource
+            ?: SubsonicLyricsSource.LEGACY
+        if (source != SubsonicLyricsSource.LEGACY) {
+            val structured = getLyricsBySongId(
+                songId,
+                enhanced = source == SubsonicLyricsSource.STRUCTURED_ENHANCED
+            )
+            val entries = structured.getOrNull()
+            if (!entries.isNullOrEmpty()) return structured
+            if (artist.isNullOrBlank() || title.isNullOrBlank()) return structured
+        }
+        if (artist.isNullOrBlank() || title.isNullOrBlank()) {
+            return Result.success(emptyList())
+        }
+        return getLyrics(artist, title).map { text ->
+            listOfNotNull(legacyLyricsEntry(text))
         }
     }
 
@@ -966,3 +999,13 @@ private fun md5Hex(input: String): String =
     MessageDigest.getInstance("MD5").digest(input.toByteArray(Charsets.UTF_8)).toHexString()
 
 private fun ByteArray.toHexString(): String = joinToString("") { "%02x".format(it) }
+
+/** Legacy `getLyrics` text as one unsynced entry, or null when blank. */
+internal fun legacyLyricsEntry(text: String): SubsonicStructuredLyrics? {
+    if (text.isBlank()) return null
+    return SubsonicStructuredLyrics(
+        lang = null,
+        synced = false,
+        lines = text.lines().map { SubsonicLyricLine(value = it) }
+    )
+}

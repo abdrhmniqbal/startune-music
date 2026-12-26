@@ -232,6 +232,75 @@ object NavidromeResponseParser {
         return SearchResults(artists, albums, songs)
     }
 
+    /** Every `structuredLyrics` entry of a `getLyricsBySongId` response. */
+    fun parseLyricsList(response: JSONObject): List<SubsonicStructuredLyrics> {
+        val entries = response.optJSONObject("lyricsList")
+            ?.optJSONArray("structuredLyrics") ?: return emptyList()
+        return (0 until entries.length())
+            .mapNotNull { entries.optJSONObject(it) }
+            .map(::parseStructuredLyrics)
+    }
+
+    fun parseStructuredLyrics(json: JSONObject): SubsonicStructuredLyrics {
+        val lines = json.optJSONArray("line")
+        val agents = json.optJSONArray("agents")
+        val cueLines = json.optJSONArray("cueLine")
+        return SubsonicStructuredLyrics(
+            lang = json.optString("lang").ifEmpty { null },
+            synced = json.optBoolean("synced", false),
+            lines = (0 until (lines?.length() ?: 0))
+                .mapNotNull { lines?.optJSONObject(it) }
+                .map { line ->
+                    SubsonicLyricLine(
+                        value = line.optString("value", ""),
+                        startMs = line.optLongOrNull("start"),
+                        endMs = line.optLongOrNull("end")
+                    )
+                },
+            offsetMs = json.optLong("offset", 0L),
+            kind = json.optString("kind").ifEmpty { null },
+            displayArtist = json.optString("displayArtist").ifEmpty { null },
+            displayTitle = json.optString("displayTitle").ifEmpty { null },
+            agents = (0 until (agents?.length() ?: 0))
+                .mapNotNull { agents?.optJSONObject(it) }
+                .mapNotNull { agent ->
+                    val id = agent.optString("id")
+                    if (id.isEmpty()) {
+                        null
+                    } else {
+                        SubsonicLyricAgent(
+                            id = id,
+                            role = agent.optString("role").ifEmpty { null },
+                            name = agent.optString("name").ifEmpty { null }
+                        )
+                    }
+                },
+            cueLines = (0 until (cueLines?.length() ?: 0))
+                .mapNotNull { cueLines?.optJSONObject(it) }
+                .map { cueLine ->
+                    val cues = cueLine.optJSONArray("cue")
+                    SubsonicLyricCueLine(
+                        index = cueLine.optInt("index", 0),
+                        value = cueLine.optString("value", ""),
+                        startMs = cueLine.optLongOrNull("start"),
+                        endMs = cueLine.optLongOrNull("end"),
+                        agentId = cueLine.optString("agentId").ifEmpty { null },
+                        cues = (0 until (cues?.length() ?: 0))
+                            .mapNotNull { cues?.optJSONObject(it) }
+                            .map { cue ->
+                                SubsonicLyricCue(
+                                    value = cue.optString("value", ""),
+                                    startMs = cue.optLong("start", 0L),
+                                    endMs = cue.optLongOrNull("end"),
+                                    byteStart = cue.optIntOrNull("byteStart"),
+                                    byteEnd = cue.optIntOrNull("byteEnd")
+                                )
+                            }
+                    )
+                }
+        )
+    }
+
     /**
      * Parse ISO 8601 timestamp string to epoch milliseconds.
      */
@@ -251,6 +320,12 @@ object NavidromeResponseParser {
             }
         }
     }
+
+    private fun JSONObject.optLongOrNull(name: String): Long? =
+        if (has(name) && !isNull(name)) optLong(name) else null
+
+    private fun JSONObject.optIntOrNull(name: String): Int? =
+        if (has(name) && !isNull(name)) optInt(name) else null
 }
 
 /**

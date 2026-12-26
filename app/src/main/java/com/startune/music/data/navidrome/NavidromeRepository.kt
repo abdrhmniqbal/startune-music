@@ -14,11 +14,15 @@ import com.startune.music.data.database.SongEntity
 import com.startune.music.data.database.SourceType
 import com.startune.music.data.database.toEntity
 import com.startune.music.data.database.toSong
+import com.startune.music.data.model.Lyrics
 import com.startune.music.data.model.Song
 import com.startune.music.data.navidrome.model.NavidromeMusicFolder
 import com.startune.music.data.navidrome.model.NavidromeSong
 import com.startune.music.data.network.navidrome.NavidromeApiService
 import com.startune.music.data.network.navidrome.NavidromeResponseParser
+import com.startune.music.data.network.navidrome.SubsonicLyricsSource
+import com.startune.music.data.network.navidrome.preferredLyrics
+import com.startune.music.data.repository.toAppLyrics
 import com.startune.music.data.preferences.PlaylistPreferencesRepository
 import com.startune.music.data.stream.BulkSyncResult
 import com.startune.music.data.stream.CloudMusicUtils
@@ -668,26 +672,36 @@ class NavidromeRepository(
         return api.getCoverArtUrl(coverArtId, size)
     }
 
-    /** Server lyrics for one song of this account, when the server has them. */
-    suspend fun getLyrics(songId: String): Result<String> = withContext(Dispatchers.IO) {
-        try {
-            var result = api.getLyricsBySongId(songId)
-            if (result.isSuccess && !result.getOrNull().isNullOrBlank()) {
-                return@withContext result
-            }
-            val songEntity = dao.getSongByNavidromeId(accountId, songId)
-            if (songEntity != null) {
-                result = api.getLyrics(songEntity.artist, songEntity.title)
-                if (result.isSuccess && !result.getOrNull().isNullOrBlank()) {
-                    return@withContext result
-                }
-            }
-            Result.failure(Exception("No lyrics found"))
-        } catch (e: Exception) {
-            if (e is CancellationException) throw e
-            Timber.e(e, "$TAG: Failed to get lyrics for song $songId")
-            Result.failure(e)
+    /**
+     * Structured server lyrics for one song of this account, mapped into the
+     * app's lyrics model with synced lines and word timing where the server
+     * provides them. Capability-gated: the structured endpoint is only used
+     * when this account's server advertises OpenSubsonic `songLyrics`, with
+     * legacy `getLyrics` behind it on other servers. On Navidrome the legacy
+     * fallback is skipped when structured lyrics are available, because the
+     * structured endpoint already returns everything it could find and its
+     * title matching is stricter. Success with null means the server has no
+     * lyrics for the song; callers fall back to embedded and local lyrics.
+     */
+    suspend fun getServerLyrics(
+        songId: String,
+        artist: String?,
+        title: String?
+    ): Result<Lyrics?> = withContext(Dispatchers.IO) {
+        if (!record.enabled) return@withContext Result.success(null)
+        val capabilities = api.serverCapabilities().getOrNull()
+        val structuredCoversLegacy = capabilities?.isNavidrome == true &&
+            capabilities.lyricsSource != SubsonicLyricsSource.LEGACY
+        val songEntity = if (structuredCoversLegacy) {
+            null
+        } else {
+            dao.getSongByNavidromeId(accountId, songId)
         }
+        api.getSongLyrics(
+            songId = songId,
+            artist = if (structuredCoversLegacy) null else songEntity?.artist ?: artist,
+            title = if (structuredCoversLegacy) null else songEntity?.title ?: title
+        ).map { entries -> entries.preferredLyrics()?.toAppLyrics() }
     }
 
     /**
