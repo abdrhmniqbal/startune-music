@@ -181,6 +181,7 @@ constructor(
         val LAST_SEEN_APP_VERSION = stringPreferencesKey("last_seen_app_version")
         val INCLUDE_PRERELEASES = booleanPreferencesKey("include_prereleases")
         val ALLOW_INSECURE_CONNECTIONS = booleanPreferencesKey("allow_insecure_connections")
+        val ALLOW_AUTOMATION_APPS = booleanPreferencesKey("allow_automation_apps")
         val INDEXER_NOTIFICATIONS_ENABLED = booleanPreferencesKey("indexer_notifications_enabled")
         val LAST_NOTIFIED_UPDATE_VERSION = stringPreferencesKey("last_notified_update_version")
         val DISMISSED_UPDATE_VERSION = stringPreferencesKey("dismissed_update_version")
@@ -1327,6 +1328,12 @@ constructor(
                 preferences[PreferencesKeys.KEEP_PLAYING_IN_BACKGROUND] ?: true
             }
 
+    /** Opt in for playback commands from automation apps; off until the user turns it on. */
+    val allowAutomationAppsFlow: Flow<Boolean> =
+            dataStore.data.map { preferences ->
+                preferences[PreferencesKeys.ALLOW_AUTOMATION_APPS] ?: false
+            }
+
     val restoreLastPositionFlow: Flow<Boolean> =
             dataStore.data.map { preferences ->
                 preferences[PreferencesKeys.RESTORE_LAST_POSITION] ?: true
@@ -2080,6 +2087,12 @@ constructor(
     suspend fun setKeepPlayingInBackground(enabled: Boolean) {
         dataStore.edit { preferences ->
             preferences[PreferencesKeys.KEEP_PLAYING_IN_BACKGROUND] = enabled
+        }
+    }
+
+    suspend fun setAllowAutomationApps(enabled: Boolean) {
+        dataStore.edit { preferences ->
+            preferences[PreferencesKeys.ALLOW_AUTOMATION_APPS] = enabled
         }
     }
 
