@@ -371,7 +371,7 @@ object AudioMetadataReader {
     ): Float? {
         for (key in keys) {
             val rawValue = propertyMap[key]?.firstOrNull() ?: continue
-            val parsedValue = parseReplayGainDb(rawValue)
+            val parsedValue = parseReplayGainDb(rawValue, isR128Q78Key = key.startsWith("R128_"))
             if (parsedValue != null) {
                 return parsedValue
             }
@@ -379,13 +379,20 @@ object AudioMetadataReader {
         return null
     }
 
-    private fun parseReplayGainDb(rawValue: String?): Float? {
-        val cleanedValue = rawValue
-            ?.trim()
-            ?.replace(',', '.')
-            ?.replace(Regex("(?i)[dD][bB]"), "")
-            ?.trim()
-            ?: return null
-        return cleanedValue.toFloatOrNull()
+    /**
+     * Parses a gain tag for display and editing. EBU R128 tags (`R128_TRACK_GAIN`,
+     * `R128_ALBUM_GAIN`) without an explicit "dB" unit are Q7.8 fixed point (1/256 dB),
+     * matching playback parsing in ReplayGainManager, so the edit sheet shows and saves
+     * the same value playback applies instead of the raw fixed-point number.
+     */
+    internal fun parseReplayGainDb(rawValue: String?, isR128Q78Key: Boolean = false): Float? {
+        val trimmedValue = rawValue?.trim() ?: return null
+        val hasExplicitDb = trimmedValue.contains(Regex("(?i)[dD][bB]"))
+        val cleanedValue = trimmedValue
+            .replace(',', '.')
+            .replace(Regex("(?i)[dD][bB]"), "")
+            .trim()
+        val value = cleanedValue.toFloatOrNull() ?: return null
+        return if (isR128Q78Key && !hasExplicitDb) value / 256f else value
     }
 }
