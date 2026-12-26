@@ -7,6 +7,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- Android Auto now shows your library in the car with recently played, liked songs, playlists, albums, artists, and songs, plus search and voice play requests.
 - ReplayGain can now measure the loudness of songs without ReplayGain tags in the background while your phone charges, so untagged songs are evened out too; turn it on under Playback settings, Volume Normalization.
 - Playback settings now let you pick the full player seek bar style: Wavy, Waveform bars that follow the song's loudness, or a Flat bar.
 - A new Lyrics widget shows the line playing now and the next one on the home screen, following synced lyrics as the song plays, with the artwork and a play and pause button.
