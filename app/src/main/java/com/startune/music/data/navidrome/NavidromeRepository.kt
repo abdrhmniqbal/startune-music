@@ -3,6 +3,7 @@ package com.startune.music.data.navidrome
 import android.content.Context
 import com.startune.music.R
 import com.startune.music.data.database.AlbumEntity
+import com.startune.music.data.database.FavoritesDao
 import com.startune.music.data.database.ArtistEntity
 import com.startune.music.data.database.MusicDao
 import com.startune.music.data.database.NavidromeDao
@@ -41,6 +42,7 @@ import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
 import timber.log.Timber
+import java.io.File
 import java.util.concurrent.atomic.AtomicInteger
 
 /**
@@ -55,6 +57,11 @@ class NavidromeRepository(
     private val dao: NavidromeDao,
     private val musicDao: MusicDao,
     private val playlistPreferencesRepository: PlaylistPreferencesRepository,
+    private val favoritesDao: FavoritesDao,
+    /** No-backup directory for this account's sync state files. */
+    private val syncStateDir: File,
+    /** False while the Navidrome folder is excluded, so hidden songs are left alone. */
+    private val isLibraryVisible: suspend () -> Boolean,
     private val context: Context,
     private val onRecordChanged: (NavidromeAccountRecord) -> Unit,
     private val isCurrentAccount: () -> Boolean
@@ -85,6 +92,71 @@ class NavidromeRepository(
 
     private val syncMutex = Mutex()
 
+    /**
+     * Liked songs of this account sync with its server stars. The mappings cover only
+     * this account's unified songs, and none while the Navidrome folder is excluded,
+     * so a star can never land on the wrong server or surface a hidden song.
+     */
+    internal val favoriteSync = NavidromeFavoriteSync(
+        accountId = initialRecord.id,
+        remote = SubsonicFavoriteRemote(api),
+        store = NavidromeFavoriteSyncStore(syncStateDir),
+        favoritesDao = favoritesDao,
+        loadMappings = { favoriteMappings() },
+        isCurrentAccount = { record.enabled && isCurrentAccount() }
+    )
+
+    private suspend fun favoriteMappings(): Map<String, Long> {
+        if (!isLibraryVisible()) return emptyMap()
+        val mappings = musicDao.getNavidromeSongUriMappingsWithUriPrefix(
+            NavidromeSongUri.accountPrefix(accountId)
+        )
+        val result = HashMap<String, Long>(mappings.size)
+        mappings.forEach { mapping ->
+            NavidromeSongUri.parseId(mapping.contentUriString)?.let { result[it] = mapping.id }
+        }
+        if (legacyIds) {
+            // Songs stored before the account-scoped URI rewrite belong to this account.
+            musicDao.getAllNavidromeSongUriMappings().forEach { mapping ->
+                val ref = NavidromeSongUri.parse(mapping.contentUriString) ?: return@forEach
+                if (ref.accountId == null) result.putIfAbsent(ref.songId, mapping.id)
+            }
+        }
+        return result
+    }
+
+    /** Serializes a local favourite write with favourite sync; see [NavidromeFavoriteSync]. */
+    suspend fun <T> withLocalFavoriteLock(block: suspend () -> T): T =
+        favoriteSync.withLocalLock(block)
+
+    internal fun recordLocalFavoriteMutation(
+        serverSongId: String,
+        isFavorite: Boolean
+    ): NavidromeFavoriteMutationToken? =
+        favoriteSync.recordLocalMutation(serverSongId, isFavorite)
+
+    internal fun clearLocalFavoriteMutation(
+        serverSongId: String,
+        isFavorite: Boolean,
+        token: NavidromeFavoriteMutationToken
+    ) = favoriteSync.clearLocalMutation(serverSongId, isFavorite, token)
+
+    /** Stars or unstars [serverSongId] on this account's server, queueing on failure. */
+    suspend fun pushFavoriteChange(
+        serverSongId: String,
+        isFavorite: Boolean,
+        recordedToken: NavidromeFavoriteMutationToken? = null
+    ) = favoriteSync.pushChange(serverSongId, isFavorite, recordedToken)
+
+    /** Two-way favourite sync for this account; see [NavidromeFavoriteSync.sync]. */
+    suspend fun syncFavorites(): Result<Unit> = favoriteSync.sync()
+
+    /** Drops this account's stored favourite sync state, on account removal. */
+    fun clearFavoriteSyncState() {
+        favoriteSync.beginNewSession()
+        NavidromeFavoriteSyncStore(syncStateDir).clear(accountId)
+    }
+
     init {
         api.setCredentials(record.credentials, record.authMethod)
         api.onAuthMethodChanged = { method ->
@@ -99,8 +171,12 @@ class NavidromeRepository(
         require(updated.id == accountId) { "Record update for a different account" }
         val credentialsChanged = updated.credentials != record.credentials ||
             updated.authMethod != record.authMethod
+        val wasEnabled = record.enabled
         record = updated
         _isLoggedInFlow.value = updated.enabled
+        if (wasEnabled && !updated.enabled) {
+            favoriteSync.beginNewSession()
+        }
         if (credentialsChanged) {
             api.setCredentials(updated.credentials, updated.authMethod)
         }
@@ -453,9 +529,17 @@ class NavidromeRepository(
                 if (e is CancellationException) throw e
                 Timber.e(e, "$TAG: Failed to sync unified library for account $accountId")
             }
+            // Stars sync after the unified rebuild, so pulled likes land on songs that
+            // exist. A favourite failure keeps the local likes and the queued toggles,
+            // and holds the full-sync marker so the worker retries the account.
+            var favoritesFailed = false
+            syncFavorites().onFailure { error ->
+                favoritesFailed = true
+                Timber.w(error, "$TAG: Failed to sync favourites for account $accountId")
+            }
             onProgress?.invoke(1f, context.getString(R.string.sync_complete))
 
-            if (!libraryFailed && failedPlaylistCount == 0) {
+            if (!libraryFailed && failedPlaylistCount == 0 && !favoritesFailed) {
                 lastFullSyncTime = System.currentTimeMillis()
             }
             Result.success(

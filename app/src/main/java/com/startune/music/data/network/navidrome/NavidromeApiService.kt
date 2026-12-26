@@ -103,7 +103,7 @@ class NavidromeApiService(
      */
     private fun buildApiUrl(
         endpoint: String,
-        extraParams: Map<String, String> = emptyMap(),
+        extraParams: List<Pair<String, String>> = emptyList(),
         method: NavidromeAuthMethod = authMethod
     ): String {
         val cred = credentials ?: throw IllegalStateException("No credentials configured")
@@ -122,6 +122,8 @@ class NavidromeApiService(
             .addQueryParameter("c", cred.clientId.ifBlank { DEFAULT_CLIENT_ID })
             .addQueryParameter("f", DEFAULT_FORMAT)
 
+        // Ordered pairs, not a map: several endpoints repeat a parameter, for
+        // example star with many id values or savePlayQueue with many id values.
         extraParams.forEach { (key, value) ->
             urlBuilder.addQueryParameter(key, value)
         }
@@ -138,7 +140,7 @@ class NavidromeApiService(
      */
     private suspend fun request(
         endpoint: String,
-        params: Map<String, String> = emptyMap(),
+        params: List<Pair<String, String>> = emptyList(),
         method: NavidromeAuthMethod = authMethod
     ): Result<String> {
         return withContext(Dispatchers.IO) {
@@ -206,7 +208,15 @@ class NavidromeApiService(
      * token/salt parameters instead of checking them, so a single rejection switches
      * this client to password auth for the rest of the session and retries once.
      */
-    private suspend fun requestAndParse(endpoint: String, params: Map<String, String> = emptyMap()): Result<JSONObject> {
+    private suspend fun requestAndParse(
+        endpoint: String,
+        params: Map<String, String> = emptyMap()
+    ): Result<JSONObject> = requestAndParse(endpoint, params.toList())
+
+    private suspend fun requestAndParse(
+        endpoint: String,
+        params: List<Pair<String, String>>
+    ): Result<JSONObject> {
         val method = authMethod
         val result = requestParsed(endpoint, params, method)
 
@@ -223,7 +233,7 @@ class NavidromeApiService(
 
     private suspend fun requestParsed(
         endpoint: String,
-        params: Map<String, String>,
+        params: List<Pair<String, String>>,
         method: NavidromeAuthMethod
     ): Result<JSONObject> {
         return request(endpoint, params, method).fold(
@@ -612,6 +622,45 @@ class NavidromeApiService(
 
         return requestAndParse("unstar", params).map { true }
     }
+
+    /** Stars many songs in one call, with a repeated id parameter per song. */
+    suspend fun starSongs(ids: List<String>): Result<Unit> =
+        requestAndParse("star", ids.map { "id" to it }).map { Unit }
+
+    /** Unstars many songs in one call, with a repeated id parameter per song. */
+    suspend fun unstarSongs(ids: List<String>): Result<Unit> =
+        requestAndParse("unstar", ids.map { "id" to it }).map { Unit }
+
+    /**
+     * Every starred song on the server, mapped to when it was starred in epoch
+     * milliseconds when the server reports a starred time.
+     */
+    suspend fun getStarred2(): Result<Map<String, Long?>> =
+        requestAndParse("getStarred2").map { response -> parseStarredSongs(response) }
+}
+
+/**
+ * Starred songs of a getStarred2 response: server song id to starred time in epoch
+ * milliseconds, or null when the server does not report one. Albums and artists in
+ * the same response are not songs and are ignored.
+ */
+internal fun parseStarredSongs(response: JSONObject): Map<String, Long?> {
+    val songs = response.optJSONObject("starred2")?.optJSONArray("song") ?: return emptyMap()
+    val result = LinkedHashMap<String, Long?>()
+    for (index in 0 until songs.length()) {
+        val song = songs.optJSONObject(index) ?: continue
+        val id = song.optString("id").takeIf { it.isNotBlank() } ?: continue
+        result[id] = parseSubsonicTimestampMs(song.optString("starred"))
+    }
+    return result
+}
+
+/** An ISO 8601 server timestamp in epoch milliseconds, or null when absent or unreadable. */
+internal fun parseSubsonicTimestampMs(value: String?): Long? {
+    if (value.isNullOrBlank()) return null
+    return runCatching { java.time.OffsetDateTime.parse(value).toInstant().toEpochMilli() }
+        .getOrNull()
+        ?.takeIf { it > 0L }
 }
 
 /**

@@ -7,6 +7,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- Liked Navidrome and Subsonic songs now star on their server account and server stars sync back as likes, with offline changes queued for the next sync.
 - Navidrome and Subsonic account credentials are now stored per account, so one corrupted account entry no longer loses the others and can be removed or healed by signing in again from the dashboard.
 - Android Auto now has a Daily Mix folder with today's mix, and asking for the Daily Mix by voice or search finds it too.
 - The equalizer and advanced audio screens now say when bit-perfect or DAC mode is bypassing every effect, and the note clears as soon as the bypass lifts.

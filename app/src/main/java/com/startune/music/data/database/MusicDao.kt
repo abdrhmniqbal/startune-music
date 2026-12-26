@@ -388,6 +388,19 @@ interface MusicDao {
     @Query("SELECT content_uri_string FROM songs WHERE id = :songId AND source_type = 6 LIMIT 1")
     suspend fun getJellyfinContentUriBySongId(songId: Long): String?
 
+    @Query("SELECT content_uri_string FROM songs WHERE id = :songId AND source_type = 5 LIMIT 1")
+    suspend fun getNavidromeContentUriBySongId(songId: Long): String?
+
+    /**
+     * Id and URI of every unified song of one Navidrome account, by its song URI prefix.
+     * Filtered to Navidrome rows so another provider can never be matched.
+     */
+    @Query(
+        "SELECT id, content_uri_string AS contentUriString FROM songs WHERE source_type = 5 " +
+            "AND content_uri_string LIKE :uriPrefix || '%'"
+    )
+    suspend fun getNavidromeSongUriMappingsWithUriPrefix(uriPrefix: String): List<SongIdUriMapping>
+
     @Query("SELECT COUNT(*) FROM songs WHERE source_type = 6")
     suspend fun getJellyfinSongCount(): Int
 

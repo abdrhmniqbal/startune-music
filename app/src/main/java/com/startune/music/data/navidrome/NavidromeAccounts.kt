@@ -2,6 +2,7 @@ package com.startune.music.data.navidrome
 
 import android.content.Context
 import androidx.work.WorkManager
+import com.startune.music.data.database.FavoritesDao
 import com.startune.music.data.database.MusicDao
 import com.startune.music.data.database.NavidromeDao
 import com.startune.music.data.database.OfflineTrackDao
@@ -12,6 +13,7 @@ import com.startune.music.data.preferences.PlaylistPreferencesRepository
 import com.startune.music.data.preferences.UserPreferencesRepository
 import com.startune.music.data.worker.NavidromeSyncWorker
 import com.startune.music.di.AppScope
+import com.startune.music.utils.DirectoryRuleResolver
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -43,6 +45,7 @@ class NavidromeAccounts @Inject constructor(
     private val store: NavidromeAccountStore,
     private val dao: NavidromeDao,
     private val musicDao: MusicDao,
+    private val favoritesDao: FavoritesDao,
     private val offlineTrackDao: OfflineTrackDao,
     private val playlistPreferencesRepository: PlaylistPreferencesRepository,
     private val userPreferencesRepository: UserPreferencesRepository,
@@ -54,6 +57,8 @@ class NavidromeAccounts @Inject constructor(
 ) {
     companion object {
         private const val TAG = "NavidromeAccounts"
+        private const val SYNC_STATE_DIR = "navidrome-sync"
+        private const val NAVIDROME_PARENT_DIRECTORY = "/Cloud/Navidrome"
     }
 
     private val repositoriesLock = Any()
@@ -124,6 +129,9 @@ class NavidromeAccounts @Inject constructor(
                         dao = dao,
                         musicDao = musicDao,
                         playlistPreferencesRepository = playlistPreferencesRepository,
+                        favoritesDao = favoritesDao,
+                        syncStateDir = syncStateDir(),
+                        isLibraryVisible = { isNavidromeLibraryVisible() },
                         context = context,
                         onRecordChanged = { updated ->
                             store.update(updated.id) { updated }
@@ -138,6 +146,20 @@ class NavidromeAccounts @Inject constructor(
             }
             _repositories.value = records.mapNotNull { repositoriesById[it.id] }
         }
+    }
+
+    /** Per-account sync state (favourites, playlist ops, queue) in the no-backup directory. */
+    internal fun syncStateDir(): File = File(context.noBackupFilesDir, SYNC_STATE_DIR)
+
+    /**
+     * False while the shared Navidrome folder is excluded by the folder rules, so sync
+     * passes leave hidden songs and their likes alone.
+     */
+    private suspend fun isNavidromeLibraryVisible(): Boolean {
+        val allowed = userPreferencesRepository.allowedDirectoriesFlow.first()
+        val blocked = userPreferencesRepository.blockedDirectoriesFlow.first()
+        if (allowed.isEmpty() && blocked.isEmpty()) return true
+        return !DirectoryRuleResolver(allowed, blocked).isBlocked(NAVIDROME_PARENT_DIRECTORY)
     }
 
     fun repository(accountId: String): NavidromeRepository? =
@@ -267,6 +289,11 @@ class NavidromeAccounts @Inject constructor(
             deleteCorruptAccountData(accountId, corrupt.legacyIds)
         }
         deleteCoverPartition(accountId)
+        if (repository != null) {
+            repository.clearFavoriteSyncState()
+        } else {
+            NavidromeFavoriteSyncStore(syncStateDir()).clear(accountId)
+        }
         store.remove(accountId)
         reconcileRepositories(store.accounts.value)
         Timber.d("$TAG: Removed account $accountId")

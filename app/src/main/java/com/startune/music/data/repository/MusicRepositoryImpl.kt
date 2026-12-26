@@ -86,6 +86,9 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.CoroutineScope
 import com.startune.music.data.jellyfin.JellyfinRepository
+import com.startune.music.data.navidrome.NavidromeAccounts
+import com.startune.music.data.navidrome.NavidromeSongUri
+import javax.inject.Provider
 import timber.log.Timber
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -102,7 +105,9 @@ class MusicRepositoryImpl @Inject constructor(
     private val favoritesDao: FavoritesDao,
     private val artistImageRepository: ArtistImageRepository,
     private val folderTreeBuilder: FolderTreeBuilder,
-    private val jellyfinRepository: JellyfinRepository? = null
+    private val jellyfinRepository: JellyfinRepository? = null,
+    // Lazy: only a Navidrome favourite toggle needs the accounts manager.
+    private val navidromeAccountsProvider: Provider<NavidromeAccounts>? = null
 ) : MusicRepository {
 
     companion object {
@@ -983,6 +988,19 @@ class MusicRepositoryImpl @Inject constructor(
         } else {
             null
         }
+        // A Navidrome song belongs to exactly one account, named by its URI; the star
+        // goes to that account only. Legacy URIs resolve to the migrated account.
+        val navidromeTarget = if (id < 0L && jellyfinId == null) {
+            val ref = NavidromeSongUri.parse(musicDao.getNavidromeContentUriBySongId(id))
+            val accounts = navidromeAccountsProvider?.get()
+            if (ref != null && accounts != null) {
+                accounts.forSong(ref)?.takeIf { it.record.enabled }?.let { it to ref.songId }
+            } else {
+                null
+            }
+        } else {
+            null
+        }
 
         val writeLocalFavorite: suspend () -> Unit = {
             if (isFavorite) {
@@ -1015,6 +1033,28 @@ class MusicRepositoryImpl @Inject constructor(
                 } finally {
                     if (token != null && !pushLaunched) {
                         repo.clearLocalFavoriteMutation(jellyfinId, isFavorite, token)
+                    }
+                }
+            }
+        } else if (navidromeTarget != null) {
+            // Same shape as the Jellyfin path: record the account-bound mutation, update
+            // Room, and launch the push atomically under the account's local lock. A
+            // failed push queues for the next sync and never loses the local favourite.
+            val (navidromeRepo, serverSongId) = navidromeTarget
+            navidromeRepo.withLocalFavoriteLock {
+                val token = navidromeRepo.recordLocalFavoriteMutation(serverSongId, isFavorite)
+                var pushLaunched = false
+                try {
+                    writeLocalFavorite()
+                    if (token != null) {
+                        repositoryScope.launch {
+                            navidromeRepo.pushFavoriteChange(serverSongId, isFavorite, token)
+                        }
+                        pushLaunched = true
+                    }
+                } finally {
+                    if (token != null && !pushLaunched) {
+                        navidromeRepo.clearLocalFavoriteMutation(serverSongId, isFavorite, token)
                     }
                 }
             }

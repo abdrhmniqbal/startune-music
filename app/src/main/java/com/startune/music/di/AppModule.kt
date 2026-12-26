@@ -352,7 +352,8 @@ object AppModule {
         favoritesDao: FavoritesDao,
         artistImageRepository: ArtistImageRepository,
         folderTreeBuilder: FolderTreeBuilder,
-        jellyfinRepository: com.startune.music.data.jellyfin.JellyfinRepository
+        jellyfinRepository: com.startune.music.data.jellyfin.JellyfinRepository,
+        navidromeAccountsProvider: javax.inject.Provider<com.startune.music.data.navidrome.NavidromeAccounts>
     ): MusicRepository {
         return MusicRepositoryImpl(
             context = context,
@@ -366,7 +367,8 @@ object AppModule {
             favoritesDao = favoritesDao,
             artistImageRepository = artistImageRepository,
             folderTreeBuilder = folderTreeBuilder,
-            jellyfinRepository = jellyfinRepository
+            jellyfinRepository = jellyfinRepository,
+            navidromeAccountsProvider = navidromeAccountsProvider
         )
 
     }

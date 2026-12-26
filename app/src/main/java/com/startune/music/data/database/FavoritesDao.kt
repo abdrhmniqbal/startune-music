@@ -36,6 +36,13 @@ interface FavoritesDao {
     @Query("DELETE FROM favorites")
     suspend fun clearAll()
 
+    /** Applies pulled favourite adds and removes in one transaction. */
+    @Transaction
+    suspend fun applyFavoriteChanges(adds: List<FavoritesEntity>, removeSongIds: List<Long>) {
+        if (adds.isNotEmpty()) insertAll(adds)
+        removeSongIds.forEach { removeFavorite(it) }
+    }
+
     @Transaction
     suspend fun replaceAll(favorites: List<FavoritesEntity>) {
         clearAll()
