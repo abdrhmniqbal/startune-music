@@ -217,6 +217,8 @@ class MainActivity : ComponentActivity() {
     lateinit var themePreferencesRepository: ThemePreferencesRepository
     @Inject
     lateinit var syncManager: SyncManager
+    @Inject
+    lateinit var appIconSwitcher: com.startune.music.presentation.settings.icons.AppIconSwitcher
     private val _pendingPlaylistNavigation = kotlinx.coroutines.flow.MutableStateFlow<String?>(null)
     private val _pendingShuffleAll = kotlinx.coroutines.flow.MutableStateFlow(false)
     private val systemSplashGone = mutableStateOf(false)
@@ -247,6 +249,9 @@ class MainActivity : ComponentActivity() {
             window.isNavigationBarContrastEnforced = false
         }
         super.onCreate(savedInstanceState)
+
+        // Recents shows this task with MainActivity's (default) icon; match the chosen one.
+        lifecycleScope.launch { appIconSwitcher.current().showInRecents(this@MainActivity) }
 
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {

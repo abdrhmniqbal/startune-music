@@ -400,6 +400,18 @@ object SettingsRegistry {
                 }
             ),
             SettingSpec(
+                id = "appearance_app_icon",
+                itemKey = "item_appearance_app_icon",
+                titleRes = R.string.app_icon_title,
+                subtitleRes = R.string.app_icon_subtitle,
+                category = SettingsCategory.APPEARANCE,
+                subscreenRoute = Screen.SettingsCategory.createRoute("appearance"),
+                type = SettingType.NAVIGABLE_CARD,
+                keywordsStatic = listOf(
+                    "icon", "launcher", "home screen", "app icon", "logo", "monochrome", "amoled", "retro", "vinyl"
+                )
+            ),
+            SettingSpec(
                 id = "appearance_global_now_playing_theme",
                 itemKey = "item_appearance_global_now_playing_theme",
                 titleRes = R.string.setcat_global_now_playing_theme_title,

@@ -7,6 +7,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- Appearance settings now let you pick an alternate app icon, with Monochrome, Midnight, AMOLED, Retro, and Vinyl variants of the Startune mark.
 - Updated dependencies to Gradle 9.9.4, Kotlin 2.5.0, Material 3 1.5 stable, and Navigation 2.10.2, following upstream.
 - Back swipe animations now finish after a long swipe instead of the screen vanishing while the finger is still down.
 - The player's quality pill changes smoothly between songs instead of disappearing on every skip.

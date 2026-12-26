@@ -4,6 +4,7 @@ package com.startune.music.presentation.screens
 
 import androidx.compose.material.icons.rounded.Storage
 import com.startune.music.presentation.navigation.navigateSafely
+import com.startune.music.presentation.settings.icons.AppIconSelectorItem
 import com.startune.music.presentation.components.BackupModuleSelectionDialog
 import com.startune.music.presentation.components.PlaybackSpeedControls
 import com.startune.music.utils.AppFolders
@@ -930,6 +931,12 @@ fun SettingsCategoryScreen(
                                     onCheckedChange = settingsViewModel::setUseArtworkColorForDetails,
                                     leadingIcon = { Icon(Icons.Outlined.Image, null, tint = MaterialTheme.colorScheme.secondary) },
                                     modifier = Modifier.settingHighlight("item_appearance_artwork_color_details", highlightKey)
+                                )
+                            }
+
+                            SettingsSubsection(title = stringResource(R.string.app_icon_section)) {
+                                AppIconSelectorItem(
+                                    modifier = Modifier.settingHighlight("item_appearance_app_icon", highlightKey)
                                 )
                             }
 
