@@ -205,6 +205,7 @@ constructor(
                 booleanPreferencesKey("keep_screen_awake_while_playing")
         val IS_CROSSFADE_ENABLED = booleanPreferencesKey("is_crossfade_enabled")
         val AUDIO_VISUALIZER_ENABLED = booleanPreferencesKey("audio_visualizer_enabled")
+        val SEEKBAR_STYLE = stringPreferencesKey("seekbar_style")
         val AUDIO_OUTPUT_MODE = stringPreferencesKey("audio_output_mode_v1")
         val DISABLE_EFFECTS_ON_DAC = booleanPreferencesKey("disable_effects_on_dac")
         val SMART_CROSSFADE_ENABLED = booleanPreferencesKey("smart_crossfade_enabled")
@@ -1459,6 +1460,11 @@ constructor(
                 preferences[PreferencesKeys.AUDIO_VISUALIZER_ENABLED] ?: false
             }
 
+    val seekbarStyleFlow: Flow<SeekbarStyle> =
+            dataStore.data.map { preferences ->
+                SeekbarStyle.fromStorage(preferences[PreferencesKeys.SEEKBAR_STYLE])
+            }.distinctUntilChanged()
+
     val keepScreenAwakeWhilePlayingFlow: Flow<Boolean> =
             dataStore.data.map { preferences ->
                 preferences[PreferencesKeys.KEEP_SCREEN_AWAKE_WHILE_PLAYING] ?: false
@@ -2275,6 +2281,12 @@ constructor(
     suspend fun setAudioVisualizerEnabled(enabled: Boolean) {
         dataStore.edit { preferences ->
             preferences[PreferencesKeys.AUDIO_VISUALIZER_ENABLED] = enabled
+        }
+    }
+
+    suspend fun setSeekbarStyle(style: SeekbarStyle) {
+        dataStore.edit { preferences ->
+            preferences[PreferencesKeys.SEEKBAR_STYLE] = style.storageValue
         }
     }
 
