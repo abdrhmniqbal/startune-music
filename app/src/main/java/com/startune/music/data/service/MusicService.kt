@@ -252,6 +252,7 @@ class MusicService : MediaLibraryService() {
     private var favoriteSongIds = emptySet<String>()
     private var mediaSession: MediaLibrarySession? = null
     private val autoSearchCache = AutoSearchCache<MediaItem>()
+    private var playbackRestoreJob: Job? = null
     private val grantedArtworkUrisByPackage = HashMap<String, LinkedHashSet<Uri>>()
     private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
     private var keepPlayingInBackground = true
@@ -908,6 +909,32 @@ class MusicService : MediaLibraryService() {
                 }
             }
 
+            override fun onPlaybackResumption(
+                mediaSession: MediaSession,
+                controller: MediaSession.ControllerInfo,
+                isForPlayback: Boolean
+            ): ListenableFuture<MediaSession.MediaItemsWithStartPosition> {
+                if (!canBrowseLibrary(controller)) {
+                    Timber.tag(TAG).w(
+                        "Rejected playback resumption from unauthorized package=%s uid=%d",
+                        controller.packageName,
+                        controller.uid
+                    )
+                    return Futures.immediateFailedFuture(
+                        SecurityException("Playback resumption denied for ${controller.packageName}")
+                    )
+                }
+                val restoreJob = playbackRestoreJob
+                return serviceScope.future {
+                    // The restore started in onCreate also brings back repeat and shuffle.
+                    restoreJob?.join()
+                    val resumption = buildLivePlaybackResumption() ?: buildPlaybackResumption()
+                        ?: throw UnsupportedOperationException("No saved queue to resume")
+                    grantArtworkUriPermissions(controller.packageName, resumption.mediaItems)
+                    resumption
+                }
+            }
+
             override fun onAddMediaItems(
                 mediaSession: MediaSession,
                 controller: MediaSession.ControllerInfo,
@@ -1002,7 +1029,7 @@ class MusicService : MediaLibraryService() {
                 }
             }
         }
-        serviceScope.launch {
+        playbackRestoreJob = serviceScope.launch {
             restorePlaybackQueueSnapshotIfNeeded()
             mediaSession?.let { refreshMediaSessionUi(it) }
             requestWidgetFullUpdate(force = true)
@@ -1926,6 +1953,53 @@ class MusicService : MediaLibraryService() {
             shouldRestorePlaying
         )
         schedulePlaybackSnapshotPersist(immediate = true)
+    }
+
+    /** Returns the already restored live player queue if [playbackRestoreJob] populated it. */
+    private suspend fun buildLivePlaybackResumption(): MediaSession.MediaItemsWithStartPosition? =
+        withContext(Dispatchers.Main.immediate) {
+            val player = engine.masterPlayer
+            val count = player.mediaItemCount
+            if (count <= 0) return@withContext null
+            val items = ArrayList<MediaItem>(count)
+            for (index in 0 until count) {
+                items.add(player.getMediaItemAt(index))
+            }
+            val startIndex = player.currentMediaItemIndex.coerceIn(0, count - 1)
+            MediaSession.MediaItemsWithStartPosition(
+                items,
+                startIndex,
+                player.currentPosition.coerceAtLeast(0L)
+            )
+        }
+
+    /** The saved queue, for system media resumption and Play on a stopped session. */
+    private suspend fun buildPlaybackResumption(): MediaSession.MediaItemsWithStartPosition? {
+        val snapshot = runCatching {
+            userPreferencesRepository.getPlaybackQueueSnapshotOnce()
+        }.getOrNull() ?: return null
+        val restoredItems = snapshot.items.mapNotNull(::buildMediaItemFromSnapshot)
+        if (restoredItems.isEmpty()) return null
+        val startIndex = when {
+            snapshot.currentIndex in restoredItems.indices -> snapshot.currentIndex
+            !snapshot.currentMediaId.isNullOrBlank() -> {
+                restoredItems.indexOfFirst { it.mediaId == snapshot.currentMediaId }
+                    .takeIf { it >= 0 } ?: 0
+            }
+            else -> 0
+        }
+        val preparedItems = restoredItems.toMutableList()
+        preparedItems.getOrNull(startIndex)?.let { currentItem ->
+            val resolvedCurrentItem = runCatching { engine.resolveMediaItem(currentItem) }.getOrNull()
+            if (resolvedCurrentItem != null && resolvedCurrentItem != currentItem) {
+                preparedItems[startIndex] = resolvedCurrentItem
+            }
+        }
+        return MediaSession.MediaItemsWithStartPosition(
+            preparedItems,
+            startIndex,
+            snapshot.currentPositionMs.coerceAtLeast(0L)
+        )
     }
 
     private fun buildMediaItemFromSnapshot(snapshotItem: PlaybackQueueItemSnapshot): MediaItem? {
