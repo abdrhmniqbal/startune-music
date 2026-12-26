@@ -91,7 +91,9 @@ import androidx.compose.material3.dynamicLightColorScheme
 import com.startune.music.data.preferences.ThemePreference
 import com.startune.music.presentation.viewmodel.ColorSchemePair
 import com.startune.music.utils.ArtworkTransportSanitizer
+import com.startune.music.data.media.MediaControllerFactory
 import com.startune.music.utils.MediaItemBuilder
+import com.startune.music.utils.shouldUseNativeShuffle
 import com.startune.music.di.AppScope
 import com.startune.music.presentation.viewmodel.ListeningStatsTracker
 import kotlin.math.abs
@@ -328,6 +330,10 @@ class MusicService : MediaSessionService() {
 
     private val transitionFinishedListener: () -> Unit = {
         replayGainProcessor.onTransitionFinished()
+        // Queue edits during the crossfade went to the incoming player, but anything captured
+        // meanwhile was read from the outgoing one.
+        playbackSnapshotItemCache.invalidate()
+        schedulePlaybackSnapshotPersist()
     }
 
     private fun Player.unwrapMappingPlayer(): Player {
@@ -2262,6 +2268,10 @@ class MusicService : MediaSessionService() {
         }
     }
 
+    /**
+     * [broadcast] is false when the app reports a shuffle state it has already applied to the
+     * queue, and true for a toggle from outside it (notification, widget, other controllers).
+     */
     private fun updateManualShuffleState(
         session: MediaSession,
         enabled: Boolean,
@@ -2269,8 +2279,18 @@ class MusicService : MediaSessionService() {
     ) {
         val changed = isManualShuffleEnabled != enabled
         isManualShuffleEnabled = enabled
-        session.player.shuffleModeEnabled = enabled
-        
+        val nativeShuffle = shouldUseNativeShuffle(
+            shuffleEnabled = enabled,
+            appliedByApp = !broadcast,
+            appControllerConnected = session.connectedControllers.any {
+                it.packageName == packageName &&
+                    MediaControllerFactory.reordersQueueForShuffle(it.connectionHints)
+            }
+        )
+        if (session.player.shuffleModeEnabled != nativeShuffle) {
+            session.player.shuffleModeEnabled = nativeShuffle
+        }
+
         if (persistentShuffleEnabled) {
             serviceScope.launch {
                 userPreferencesRepository.setShuffleOn(enabled)

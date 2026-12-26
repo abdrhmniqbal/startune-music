@@ -1,6 +1,10 @@
 package com.startune.music.data.service.player
 
+import androidx.media3.common.MediaItem
+import androidx.media3.common.Player
 import com.google.common.truth.Truth.assertThat
+import io.mockk.every
+import io.mockk.mockk
 import org.junit.jupiter.api.Test
 
 class QueueWindowPolicyTest {
@@ -38,5 +42,50 @@ class QueueWindowPolicyTest {
     fun restorePlan_returnsNullWhenWindowExceedsQueueSize() {
         val plan = QueueWindowPolicy.restorePlan(windowStart = 150, windowLength = 200, queueSize = 300)
         assertThat(plan).isNull()
+    }
+
+    private fun item(id: String) = MediaItem.Builder().setMediaId(id).build()
+
+    private fun player(queue: MutableList<MediaItem>): Player = mockk<Player>(relaxed = true) {
+        every { mediaItemCount } answers { queue.size }
+        every { getMediaItemAt(any()) } answers { queue[firstArg()] }
+        every { addMediaItems(any<Int>(), any<List<MediaItem>>()) } answers {
+            queue.addAll(firstArg(), secondArg<List<MediaItem>>())
+        }
+    }
+
+    @Test
+    fun spliceFullQueue_completesWindowToWholeQueue() {
+        val fullQueue = (0 until 600).map { item("song-$it") }
+        val window = fullQueue.subList(150, 350).toMutableList()
+
+        val spliced = QueueWindowPolicy.spliceFullQueue(player(window), 150, fullQueue)
+
+        assertThat(spliced).isTrue()
+        assertThat(window.map { it.mediaId })
+            .containsExactlyElementsIn(fullQueue.map { it.mediaId }).inOrder()
+    }
+
+    @Test
+    fun spliceFullQueue_refusesWhenWindowIsNotSliceOfQueue() {
+        val fullQueue = (0 until 600).map { item("song-$it") }
+        val edited = fullQueue.subList(150, 350).toMutableList()
+        edited[0] = item("edited")
+
+        val spliced = QueueWindowPolicy.spliceFullQueue(player(edited), 150, fullQueue)
+
+        assertThat(spliced).isFalse()
+        assertThat(edited.size).isEqualTo(200)
+    }
+
+    @Test
+    fun spliceFullQueue_wholeQueueAlreadyIsNoOp() {
+        val fullQueue = (0 until 50).map { item("song-$it") }
+        val window = fullQueue.toMutableList()
+
+        val spliced = QueueWindowPolicy.spliceFullQueue(player(window), 0, fullQueue)
+
+        assertThat(spliced).isTrue()
+        assertThat(window.size).isEqualTo(50)
     }
 }

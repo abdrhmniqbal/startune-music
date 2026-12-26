@@ -14,8 +14,6 @@ class TransitionTargetPolicyTest {
             queueSize = 10,
             repeatMode = Player.REPEAT_MODE_OFF,
             playerNextIndex = 7,
-            activeWindowStartIndex = 0,
-            activePlayerUsesWindowedQueue = false,
         )
 
         assertThat(next).isEqualTo(7)
@@ -28,8 +26,6 @@ class TransitionTargetPolicyTest {
             queueSize = 10,
             repeatMode = Player.REPEAT_MODE_ALL,
             playerNextIndex = C.INDEX_UNSET,
-            activeWindowStartIndex = 0,
-            activePlayerUsesWindowedQueue = false,
         )
 
         assertThat(next).isEqualTo(0)
@@ -42,25 +38,9 @@ class TransitionTargetPolicyTest {
             queueSize = 10,
             repeatMode = Player.REPEAT_MODE_ONE,
             playerNextIndex = 5,
-            activeWindowStartIndex = 0,
-            activePlayerUsesWindowedQueue = false,
         )
 
         assertThat(next).isEqualTo(4)
-    }
-
-    @Test
-    fun resolveNextTransitionIndex_mapsWindowedPlayerNextIndexToAbsoluteIndex() {
-        val next = resolveNextTransitionIndex(
-            currentAbsoluteIndex = 150,
-            queueSize = 500,
-            repeatMode = Player.REPEAT_MODE_OFF,
-            playerNextIndex = 51,
-            activeWindowStartIndex = 100,
-            activePlayerUsesWindowedQueue = true,
-        )
-
-        assertThat(next).isEqualTo(151)
     }
 
     @Test
@@ -70,11 +50,46 @@ class TransitionTargetPolicyTest {
             queueSize = 10,
             repeatMode = Player.REPEAT_MODE_OFF,
             playerNextIndex = C.INDEX_UNSET,
-            activeWindowStartIndex = 0,
-            activePlayerUsesWindowedQueue = false,
         )
 
         assertThat(next).isEqualTo(C.INDEX_UNSET)
+    }
+
+    @Test
+    fun hasTimeToRescheduleTransition_needsTwoSecondsOfSongLeft() {
+        assertThat(hasTimeToRescheduleTransition(180_000L, 170_000L, 1f)).isTrue()
+        assertThat(hasTimeToRescheduleTransition(180_000L, 179_000L, 1f)).isFalse()
+        assertThat(hasTimeToRescheduleTransition(180_000L, 176_000L, 2f)).isTrue()
+        assertThat(hasTimeToRescheduleTransition(180_000L, 177_000L, 2f)).isFalse()
+        assertThat(hasTimeToRescheduleTransition(C.TIME_UNSET, 0L, 1f)).isTrue()
+    }
+
+    @Test
+    fun crossfadeEndHold_resumesOnlyThePauseTheCrossfadeCaused() {
+        val hold = CrossfadeEndHold()
+        hold.onPlayWhenReadyChanged(
+            playWhenReady = false,
+            reason = Player.PLAY_WHEN_READY_CHANGE_REASON_END_OF_MEDIA_ITEM,
+            sleepTimerPausesAtEnd = false
+        )
+        assertThat(hold.isHeld).isTrue()
+        assertThat(hold.release(sleepTimerPausesAtEnd = false)).isTrue()
+        assertThat(hold.isHeld).isFalse()
+
+        hold.onPlayWhenReadyChanged(
+            playWhenReady = false,
+            reason = Player.PLAY_WHEN_READY_CHANGE_REASON_USER_REQUEST,
+            sleepTimerPausesAtEnd = false
+        )
+        assertThat(hold.isHeld).isFalse()
+
+        hold.onPlayWhenReadyChanged(
+            playWhenReady = false,
+            reason = Player.PLAY_WHEN_READY_CHANGE_REASON_END_OF_MEDIA_ITEM,
+            sleepTimerPausesAtEnd = true
+        )
+        assertThat(hold.isHeld).isFalse()
+        assertThat(hold.release(sleepTimerPausesAtEnd = true)).isFalse()
     }
 
     @Test

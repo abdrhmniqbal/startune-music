@@ -141,6 +141,8 @@ import androidx.paging.cachedIn
 import coil.memory.MemoryCache
 
 private const val ENABLE_FOLDERS_SOURCE_SWITCHING = true
+/** How long a shuffle toggle waits for the controller to see a queue that was just attached. */
+private const val QUEUE_ATTACH_SYNC_TIMEOUT_MS = 1_000L
 private const val MAX_ALBUM_BATCH_SELECTION = 6
 private const val SONG_ID_QUERY_CHUNK_SIZE = 900
 private const val HOME_MIX_PREVIEW_LIMIT = 48
@@ -2740,19 +2742,13 @@ class PlayerViewModel @Inject constructor(
         lastQueueUpdateJob = viewModelScope.launch {
             delay(100)
 
-            val isWindowed = dualPlayerEngine.isUsingWindowedQueue()
-            val mediaItems = if (isWindowed) {
-                dualPlayerEngine.getFullQueue()
-            } else {
-                val timeline = currentMediaController.currentTimeline
-                val windowCount = timeline.windowCount
-                val list = ArrayList<MediaItem>(windowCount)
-                val window = Timeline.Window()
-                for (i in 0 until windowCount) {
-                    list.add(timeline.getWindow(i, window).mediaItem)
-                    if (i % 500 == 0) yield()
-                }
-                list
+            val timeline = currentMediaController.currentTimeline
+            val windowCount = timeline.windowCount
+            val mediaItems = ArrayList<MediaItem>(windowCount)
+            val window = Timeline.Window()
+            for (i in 0 until windowCount) {
+                mediaItems.add(timeline.getWindow(i, window).mediaItem)
+                if (i % 500 == 0) yield()
             }
 
             val count = mediaItems.size
@@ -2976,11 +2972,7 @@ class PlayerViewModel @Inject constructor(
         val mediaItem = player.currentMediaItem ?: return
         val currentSongId = playbackStateHolder.stablePlayerState.value.currentSong?.id
         val currentIndex = playbackStateHolder.stablePlayerState.value.currentMediaItemIndex
-        val expectedIndex = if (dualPlayerEngine.isUsingWindowedQueue()) {
-            dualPlayerEngine.getCurrentAbsoluteIndex()
-        } else {
-            player.currentMediaItemIndex
-        }
+        val expectedIndex = player.currentMediaItemIndex
         if (currentSongId == mediaItem.mediaId && currentIndex == expectedIndex) return
 
         playbackStateHolder.onPlaybackOccurrenceTransition(mediaItem.mediaId)
@@ -3170,11 +3162,7 @@ class PlayerViewModel @Inject constructor(
                         playbackStateHolder.updateStablePlayerState {
                             it.copy(
                                 currentSong = song,
-                                currentMediaItemIndex = if (dualPlayerEngine.isUsingWindowedQueue()) {
-                                    dualPlayerEngine.getCurrentAbsoluteIndex()
-                                } else {
-                                    playerCtrl.currentMediaItemIndex
-                                },
+                                currentMediaItemIndex = playerCtrl.currentMediaItemIndex,
                                 totalDuration = resolvedDuration,
                                 lyrics = null,
                                 isLoadingLyrics = song != null,
@@ -3285,7 +3273,14 @@ class PlayerViewModel @Inject constructor(
             }
             override fun onTimelineChanged(timeline: Timeline, reason: Int) {
                 syncDisplayedMediaItemIfChanged(playerCtrl)
-                if (dualPlayerEngine.isTransitionRunning()) return
+                if (dualPlayerEngine.isTransitionRunning()) {
+                    // Nothing changes the timeline again once the crossfade is over, so an edit
+                    // made during it has to reach the queue now.
+                    if (reason == Player.TIMELINE_CHANGE_REASON_PLAYLIST_CHANGED) {
+                        updateCurrentPlaybackQueueFromPlayer(mediaController)
+                    }
+                    return
+                }
 
                 transitionSchedulerJob?.cancel()
                 
@@ -3677,6 +3672,24 @@ class PlayerViewModel @Inject constructor(
 
     fun toggleShuffle(currentSongOverride: Song? = null) {
         cancelPendingFullQueuePlayback()
+        val pendingSegments = pendingQueueSegmentsJob?.takeIf { it.isActive }
+        if (pendingSegments == null) {
+            toggleShuffleOfAttachedQueue(currentSongOverride)
+            return
+        }
+        // Until the rest of a new queue is attached, the player looks as if it had been removed.
+        viewModelScope.launch {
+            pendingSegments.join()
+            withTimeoutOrNull(QUEUE_ATTACH_SYNC_TIMEOUT_MS) {
+                while (mediaController?.mediaItemCount != dualPlayerEngine.masterPlayer.mediaItemCount) {
+                    delay(16)
+                }
+            }
+            toggleShuffleOfAttachedQueue(currentSongOverride)
+        }
+    }
+
+    private fun toggleShuffleOfAttachedQueue(currentSongOverride: Song?) {
         val currentQueue = _playerUiState.value.currentPlaybackQueue.toList()
         val currentSong = currentSongOverride
             ?: playbackStateHolder.stablePlayerState.value.currentSong
@@ -3686,6 +3699,11 @@ class PlayerViewModel @Inject constructor(
         playbackStateHolder.toggleShuffle(
             currentSongs = currentQueue,
             currentSong = currentSong,
+            resolveSong = { mediaItem -> resolveSongFromMediaItem(mediaItem) },
+            // A notification or widget toggle has already changed the state the session shows.
+            onShuffleUnchanged = {
+                syncShuffleStateWithSession(playbackStateHolder.stablePlayerState.value.isShuffleEnabled)
+            },
             updateQueueCallback = { newQueue ->
                 _playerUiState.update { it.copy(currentPlaybackQueue = newQueue.toPlaybackQueue()) }
             }
