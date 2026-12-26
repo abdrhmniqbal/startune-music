@@ -42,7 +42,7 @@
     <string name="lib_empty_liked_all_title">Aucun titre aimé pour le moment</string>
     <string name="lib_empty_liked_all_subtitle">Appuyez sur l\'icône en forme de cœur pendant la lecture d\'un titre pour l\'enregistrer ici.</string>
     <string name="lib_empty_liked_offline_title">Aucun titre local aimé</string>
-    <string name="lib_empty_liked_offline_subtitle">Changez le filtre de source ou aimez des titres depuis votre appareil.</string>
+    <string name="lib_empty_liked_offline_subtitle">Changez de source (filtre) ou écoutez des morceaux similaires depuis votre appareil.</string>
     <string name="lib_empty_liked_online_title">Aucun titre cloud aimé</string>
     <string name="lib_empty_liked_online_subtitle">Aimez des titres cloud pour les voir dans cette vue.</string>
     <string name="lib_empty_folders_title">Aucun dossier trouvé</string>
@@ -53,6 +53,6 @@
     <string name="lib_empty_genres_subtitle">Les genres de votre bibliothèque apparaîtront ici.</string>
     <string name="library_tab_albums">Albums</string>
     <string name="library_tab_album_artists">Artistes de l\'album</string>
-    <string name="library_tab_liked">Aimés</string>
+    <string name="library_tab_liked">Favoris</string>
     <string name="library_tab_mixes">Mix</string>
 </resources>
