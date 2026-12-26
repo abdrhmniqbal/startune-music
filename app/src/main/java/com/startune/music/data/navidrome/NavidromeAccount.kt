@@ -145,6 +145,32 @@ data class NavidromeAccountRecord(
     }
 }
 
+/**
+ * A saved account whose stored credentials could not be read, for example because its
+ * encrypted entry was corrupted or its key was invalidated. Only the non-secret hints from
+ * the account index survive, which is enough to name the account in the UI and to preserve
+ * its identity flags if the user signs in again. Other accounts are unaffected.
+ */
+data class NavidromeCorruptAccount(
+    val id: String,
+    val serverUrl: String? = null,
+    val username: String? = null,
+    val customName: String? = null,
+    val enabled: Boolean = true,
+    val legacyIds: Boolean = false
+) {
+    val serverHost: String?
+        get() = serverUrl?.let {
+            NavidromeCredentials(it, "", "").normalizedHttpUrlOrNull?.host
+        }
+
+    /** Best available label; null when even the index hints are gone. */
+    val displayName: String?
+        get() = customName?.takeIf { it.isNotBlank() }
+            ?: username?.takeIf { it.isNotBlank() }
+            ?: serverHost
+}
+
 /** JSON form of the saved accounts. Entries that no longer restore are dropped. */
 internal object NavidromeAccountCodec {
     private const val KEY_SERVER_URL = "serverUrl"
@@ -160,24 +186,27 @@ internal object NavidromeAccountCodec {
     private const val KEY_CATALOG_COMPLETE = "catalogComplete"
 
     fun encode(accounts: List<NavidromeAccountRecord>): String = JSONArray().apply {
-        accounts.forEach { account ->
-            put(
-                JSONObject().apply {
-                    put(KEY_SERVER_URL, account.credentials.normalizedServerUrl)
-                    put(KEY_USERNAME, account.credentials.username)
-                    put(KEY_SECRET, account.credentials.password)
-                    put(KEY_AUTH_METHOD, account.authMethod.name)
-                    account.customName?.let { put(KEY_NAME, it) }
-                    put(KEY_ENABLED, account.enabled)
-                    put(KEY_LEGACY_IDS, account.legacyIds)
-                    put(KEY_LAST_FULL_SYNC, account.lastFullSyncTime)
-                    put(KEY_MUSIC_FOLDERS, JSONArray(account.musicFolderIds.sorted()))
-                    put(KEY_ADDED_AT, account.addedAt)
-                    put(KEY_CATALOG_COMPLETE, account.catalogComplete)
-                }
-            )
-        }
+        accounts.forEach { account -> put(encodeObject(account)) }
     }.toString()
+
+    /** JSON form of one account, the unit stored in its own encrypted entry. */
+    fun encodeOne(account: NavidromeAccountRecord): String =
+        encodeObject(account).toString()
+
+    private fun encodeObject(account: NavidromeAccountRecord): JSONObject =
+        JSONObject().apply {
+            put(KEY_SERVER_URL, account.credentials.normalizedServerUrl)
+            put(KEY_USERNAME, account.credentials.username)
+            put(KEY_SECRET, account.credentials.password)
+            put(KEY_AUTH_METHOD, account.authMethod.name)
+            account.customName?.let { put(KEY_NAME, it) }
+            put(KEY_ENABLED, account.enabled)
+            put(KEY_LEGACY_IDS, account.legacyIds)
+            put(KEY_LAST_FULL_SYNC, account.lastFullSyncTime)
+            put(KEY_MUSIC_FOLDERS, JSONArray(account.musicFolderIds.sorted()))
+            put(KEY_ADDED_AT, account.addedAt)
+            put(KEY_CATALOG_COMPLETE, account.catalogComplete)
+        }
 
     fun decode(json: String?): List<NavidromeAccountRecord> {
         if (json.isNullOrBlank()) return emptyList()
@@ -185,26 +214,37 @@ internal object NavidromeAccountCodec {
         val seen = HashSet<String>()
         return (0 until array.length()).mapNotNull { index ->
             val obj = array.optJSONObject(index) ?: return@mapNotNull null
-            val restored = NavidromeAccountRecord.restore(
-                serverUrl = obj.optString(KEY_SERVER_URL),
-                username = obj.optString(KEY_USERNAME),
-                secret = obj.optString(KEY_SECRET),
-                authMethodKey = obj.optString(KEY_AUTH_METHOD)
-            ) ?: return@mapNotNull null
-            val folders = obj.optJSONArray(KEY_MUSIC_FOLDERS)
-            restored.copy(
-                customName = obj.optString(KEY_NAME).ifBlank { null },
-                enabled = obj.optBoolean(KEY_ENABLED, true),
-                legacyIds = obj.optBoolean(KEY_LEGACY_IDS, false),
-                lastFullSyncTime = obj.optLong(KEY_LAST_FULL_SYNC, 0L),
-                musicFolderIds = folders?.let { list ->
-                    (0 until list.length()).mapNotNullTo(LinkedHashSet()) {
-                        list.optString(it).ifBlank { null }
-                    }
-                }.orEmpty(),
-                addedAt = obj.optLong(KEY_ADDED_AT, 0L),
-                catalogComplete = obj.optBoolean(KEY_CATALOG_COMPLETE, false)
-            ).takeIf { seen.add(it.id) }
+            decodeObject(obj)?.takeIf { seen.add(it.id) }
         }
+    }
+
+    /** One account from its own entry; null when the entry no longer restores. */
+    fun decodeOne(json: String?): NavidromeAccountRecord? {
+        if (json.isNullOrBlank()) return null
+        val obj = runCatching { JSONObject(json) }.getOrNull() ?: return null
+        return decodeObject(obj)
+    }
+
+    private fun decodeObject(obj: JSONObject): NavidromeAccountRecord? {
+        val restored = NavidromeAccountRecord.restore(
+            serverUrl = obj.optString(KEY_SERVER_URL),
+            username = obj.optString(KEY_USERNAME),
+            secret = obj.optString(KEY_SECRET),
+            authMethodKey = obj.optString(KEY_AUTH_METHOD)
+        ) ?: return null
+        val folders = obj.optJSONArray(KEY_MUSIC_FOLDERS)
+        return restored.copy(
+            customName = obj.optString(KEY_NAME).ifBlank { null },
+            enabled = obj.optBoolean(KEY_ENABLED, true),
+            legacyIds = obj.optBoolean(KEY_LEGACY_IDS, false),
+            lastFullSyncTime = obj.optLong(KEY_LAST_FULL_SYNC, 0L),
+            musicFolderIds = folders?.let { list ->
+                (0 until list.length()).mapNotNullTo(LinkedHashSet()) {
+                    list.optString(it).ifBlank { null }
+                }
+            }.orEmpty(),
+            addedAt = obj.optLong(KEY_ADDED_AT, 0L),
+            catalogComplete = obj.optBoolean(KEY_CATALOG_COMPLETE, false)
+        )
     }
 }

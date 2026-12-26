@@ -7,6 +7,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- Navidrome and Subsonic account credentials are now stored per account, so one corrupted account entry no longer loses the others and can be removed or healed by signing in again from the dashboard.
 - Android Auto now has a Daily Mix folder with today's mix, and asking for the Daily Mix by voice or search finds it too.
 - The equalizer and advanced audio screens now say when bit-perfect or DAC mode is bypassing every effect, and the note clears as soon as the bypass lifts.
 - Loudness analysis for untagged songs now sits under ReplayGain: while ReplayGain is off its toggle is disabled with an explanation and the background analysis pauses, resuming when ReplayGain is back on.

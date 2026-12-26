@@ -83,8 +83,15 @@ class NavidromeAccounts @Inject constructor(
     val hasAnyAccountFlow: Flow<Boolean> =
         store.accounts.map { records -> records.isNotEmpty() }
 
-    /** True when saved accounts could not be read and the user must sign in again. */
-    val accountsUnreadable: Boolean get() = store.storeWasRecreated
+    /** True when accounts saved by an older version could not be read or migrated. */
+    val accountsUnreadable: Boolean get() = store.legacyStoreUnreadable
+
+    /**
+     * Accounts whose stored credentials could not be read. They have no repository and
+     * their songs do not play, but every other account keeps working. Signing in again
+     * to the same server and user heals the entry; removing it deletes its data.
+     */
+    val corruptAccounts: StateFlow<List<NavidromeCorruptAccount>> = store.corruptAccounts
 
     val legacyAccountId: String? get() = store.legacyAccountId
 
@@ -170,10 +177,14 @@ class NavidromeAccounts @Inject constructor(
                         IllegalArgumentException("Enter a server URL, username and password.")
                     )
                 }
-                val existing = store.account(
-                    NavidromeAccountKey.of(credentials.normalizedServerUrl, credentials.username)
-                        .accountId
-                )
+                val accountId = NavidromeAccountKey.of(
+                    credentials.normalizedServerUrl,
+                    credentials.username
+                ).accountId
+                val existing = store.account(accountId)
+                // Signing in again heals a corrupt entry. Its index hints preserve the
+                // name, enabled state and legacy identity the entry itself cannot.
+                val corrupt = if (existing == null) store.corruptAccount(accountId) else null
                 val api = NavidromeApiService(okHttpClient)
                 api.setCredentials(
                     credentials.copy(serverUrl = credentials.normalizedServerUrl),
@@ -190,9 +201,9 @@ class NavidromeAccounts @Inject constructor(
                         serverUrl = credentials.normalizedServerUrl
                     ),
                     authMethod = api.activeAuthMethod,
-                    customName = existing?.customName,
-                    enabled = existing?.enabled ?: true,
-                    legacyIds = existing?.legacyIds ?: false,
+                    customName = existing?.customName ?: corrupt?.customName,
+                    enabled = existing?.enabled ?: corrupt?.enabled ?: true,
+                    legacyIds = existing?.legacyIds ?: corrupt?.legacyIds ?: false,
                     lastFullSyncTime = existing?.lastFullSyncTime ?: 0L,
                     musicFolderIds = existing?.musicFolderIds ?: emptySet(),
                     addedAt = existing?.addedAt?.takeIf { it > 0 }
@@ -239,17 +250,49 @@ class NavidromeAccounts @Inject constructor(
         }
     }
 
-    /** Removes an account and only its data. Other accounts are untouched. */
+    /**
+     * Removes an account and only its data. Other accounts are untouched. A corrupt
+     * account has no repository, so its cached rows, unified songs and mirrored
+     * playlists are deleted by account id directly.
+     */
     suspend fun remove(accountId: String) {
         val repository = repository(accountId)
+        val corrupt = store.corruptAccount(accountId)
         streamProxyProvider.get().invalidateAccount(accountId)
         workManager.cancelUniqueWork(NavidromeSyncWorker.workNameAll(accountId))
         workManager.cancelAllWorkByTag(NavidromeSyncWorker.tagForAccount(accountId))
-        repository?.removeAccountData()
+        if (repository != null) {
+            repository.removeAccountData()
+        } else if (corrupt != null) {
+            deleteCorruptAccountData(accountId, corrupt.legacyIds)
+        }
         deleteCoverPartition(accountId)
         store.remove(accountId)
         reconcileRepositories(store.accounts.value)
         Timber.d("$TAG: Removed account $accountId")
+    }
+
+    private suspend fun deleteCorruptAccountData(accountId: String, legacyIds: Boolean) {
+        dao.getAllPlaylistsList(accountId).forEach { playlist ->
+            // Both id forms: which one the mirror used depends on the legacy flag,
+            // and deleting an id that does not exist is a no-op.
+            playlistPreferencesRepository.deletePlaylist(
+                NavidromeAppPlaylistIds.forServerPlaylist(accountId, false, playlist.id)
+            )
+            playlistPreferencesRepository.deletePlaylist(
+                NavidromeAppPlaylistIds.forServerPlaylist(accountId, true, playlist.id)
+            )
+        }
+        val ids = musicDao.getNavidromeSongIdsWithUriPrefix(
+            NavidromeSongUri.accountPrefix(accountId)
+        )
+        musicDao.deleteSongsAndRelatedData(ids)
+        dao.clearAccount(accountId)
+        if (legacyIds) {
+            // The migrated account may also still own unclaimed sentinel rows and
+            // legacy-form URIs if it went corrupt before the first reconcile.
+            deleteLegacyOrphanData()
+        }
     }
 
     private fun deleteCoverPartition(accountId: String) {
@@ -377,8 +420,13 @@ class NavidromeAccounts @Inject constructor(
      */
     private suspend fun deleteOrphanedLegacyRowsIfNeeded() {
         if (store.accounts.value.any { it.legacyIds }) return
+        if (store.corruptAccounts.value.any { it.legacyIds }) return
         if (dao.countUnclaimedLegacyRows() == 0) return
         Timber.w("$TAG: Deleting orphaned legacy Navidrome rows with no migrated account")
+        deleteLegacyOrphanData()
+    }
+
+    private suspend fun deleteLegacyOrphanData() {
         dao.clearUnclaimedLegacyRows()
         val orphanSongIds = musicDao.getAllNavidromeSongUriMappings()
             .filter { NavidromeSongUri.parse(it.contentUriString)?.accountId == null }
