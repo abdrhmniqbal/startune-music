@@ -28,6 +28,12 @@ import kotlin.math.abs
  *
  * All public methods are main-thread affine (the IO tag read is dispatched
  * internally), matching the original in-service behaviour.
+ *
+ * While processing is bypassed (bit-perfect USB output, or effects disabled on a USB
+ * DAC; see DualPlayerEngine.isProcessingBypassed), ReplayGain counts as processing
+ * too: the volume stays at the level the user chose, for tag gains and measured
+ * gains alike. The service reapplies on every bypass flip, so engaging the bypass
+ * mid-song restores the user volume and lifting it brings the gain back.
  */
 class ReplayGainProcessor(
     private val engine: DualPlayerEngine,
@@ -36,6 +42,7 @@ class ReplayGainProcessor(
     private val currentSessionMediaItem: () -> MediaItem?,
     private val currentSessionPlayer: () -> Player = { engine.masterPlayer },
     private val isInternalVolumeChange: () -> Boolean = { false },
+    private val isProcessingBypassed: () -> Boolean = { engine.isProcessingBypassed },
 ) {
     private companion object {
         private const val TAG = "MusicService_Startune"
@@ -104,6 +111,10 @@ class ReplayGainProcessor(
      */
     fun reapplyLastAppliedVolume(player: Player) {
         if (engine.isTransitionRunning()) return
+        if (isProcessingBypassed()) {
+            setPlayerVolume(player, userSelectedVolume)
+            return
+        }
         lastAppliedVolume?.let { setPlayerVolume(player, it) }
     }
 
@@ -132,9 +143,14 @@ class ReplayGainProcessor(
             return
         }
 
-        if (!enabled) {
+        if (!enabled || isProcessingBypassed()) {
             pendingVolume = null
-            if (!engine.isTransitionRunning()) {
+            if (engine.isTransitionRunning()) {
+                // The fade must land on the user volume, not on a gain computed before
+                // the bypass engaged or on the engine's full-volume default.
+                engine.incomingTrackReplayGainVolume = userSelectedVolume
+            } else {
+                engine.incomingTrackReplayGainVolume = null
                 setPlayerVolume(currentSessionPlayer(), userSelectedVolume)
             }
             return
@@ -208,7 +224,7 @@ class ReplayGainProcessor(
      * Does NOT trigger an IO read — only reads from the in-memory cache.
      */
     private fun cachedVolumeFor(mediaItem: MediaItem?): Float? {
-        if (!enabled || mediaItem == null) return null
+        if (!enabled || isProcessingBypassed() || mediaItem == null) return null
         val filePath = mediaItem.mediaMetadata.extras
             ?.getString(MediaItemBuilder.EXTERNAL_EXTRA_FILE_PATH) ?: return null
         if (filePath.isBlank()) return null
@@ -240,9 +256,9 @@ class ReplayGainProcessor(
         val pending = pendingVolume
         pendingVolume = null
 
-        if (!enabled) {
+        if (!enabled || isProcessingBypassed()) {
             setPlayerVolume(player, userSelectedVolume)
-            Timber.tag(TAG).d("ReplayGain: Transition finished, RG disabled — restored userSelectedVolume=%.2f", userSelectedVolume)
+            Timber.tag(TAG).d("ReplayGain: Transition finished, RG off or bypassed, restored userSelectedVolume=%.2f", userSelectedVolume)
             return
         }
 

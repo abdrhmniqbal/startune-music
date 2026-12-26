@@ -3,6 +3,7 @@ package com.startune.music.data.service.player
 import androidx.media3.common.C
 import androidx.media3.common.Player
 import com.google.common.truth.Truth.assertThat
+import com.startune.music.data.model.AudioOutputMode
 import org.junit.jupiter.api.Test
 
 class TransitionTargetPolicyTest {
@@ -114,5 +115,39 @@ class TransitionTargetPolicyTest {
         assertThat(shouldBypassEffectsForDac(disableEffectsOnDac = true, usbDacConnected = true)).isTrue()
         assertThat(shouldBypassEffectsForDac(disableEffectsOnDac = true, usbDacConnected = false)).isFalse()
         assertThat(shouldBypassEffectsForDac(disableEffectsOnDac = false, usbDacConnected = true)).isFalse()
+    }
+
+    @Test
+    fun processingBypassPolicy_bitPerfectUsbBypassesWithoutDacOrToggle() {
+        // Bit-perfect output means no processing, whether or not a DAC is connected
+        // yet and whether or not the DAC effects toggle is on.
+        assertThat(
+            shouldBypassProcessing(
+                disableEffectsOnDac = false,
+                usbDacConnected = false,
+                audioOutputMode = AudioOutputMode.BIT_PERFECT_USB,
+            )
+        ).isTrue()
+        assertThat(
+            shouldBypassProcessing(
+                disableEffectsOnDac = true,
+                usbDacConnected = true,
+                audioOutputMode = AudioOutputMode.SYSTEM_DEFAULT,
+            )
+        ).isTrue()
+        assertThat(
+            shouldBypassProcessing(
+                disableEffectsOnDac = true,
+                usbDacConnected = false,
+                audioOutputMode = AudioOutputMode.PCM_FLOAT,
+            )
+        ).isFalse()
+        assertThat(
+            shouldBypassProcessing(
+                disableEffectsOnDac = false,
+                usbDacConnected = true,
+                audioOutputMode = AudioOutputMode.SYSTEM_DEFAULT,
+            )
+        ).isFalse()
     }
 }

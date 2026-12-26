@@ -547,6 +547,15 @@ class MusicService : MediaLibraryService() {
             }
         }
 
+        // Bit-perfect output and the DAC effects bypass also bypass ReplayGain, so a
+        // flip either way reapplies: engaging restores the user volume, lifting
+        // brings the gain back.
+        serviceScope.launch {
+            engine.processingBypassed.collect {
+                replayGainProcessor.apply(mediaSession?.player?.currentMediaItem)
+            }
+        }
+
         serviceScope.launch {
             userPreferencesRepository.audioVisualizerEnabledFlow.collect { enabled ->
                 engine.setAudioVisualizerEnabled(enabled)

@@ -271,6 +271,22 @@ internal fun shouldBypassEffectsForDac(
     usbDacConnected: Boolean,
 ): Boolean = disableEffectsOnDac && usbDacConnected
 
+/**
+ * Bit-perfect means no processing: while this is true, the whole software effect chain
+ * (graphic and parametric EQ, headphone correction, crossfeed, and the rest) forwards
+ * PCM untouched and ReplayGain leaves the volume at the level the user chose. It holds
+ * in bit-perfect USB output mode, where processing would defeat the mode, and under
+ * "disable effects on DAC" while a USB DAC is the output. The mode alone decides for
+ * bit-perfect USB, DAC or not: the user asked for unprocessed output, and an
+ * unsupported device never reaches that mode (see setAudioOutputMode).
+ */
+internal fun shouldBypassProcessing(
+    disableEffectsOnDac: Boolean,
+    usbDacConnected: Boolean,
+    audioOutputMode: AudioOutputMode,
+): Boolean = audioOutputMode == AudioOutputMode.BIT_PERFECT_USB ||
+    shouldBypassEffectsForDac(disableEffectsOnDac, usbDacConnected)
+
 internal fun resolveNextTransitionIndex(
     currentAbsoluteIndex: Int,
     queueSize: Int,
@@ -330,6 +346,7 @@ class DualPlayerEngine @Inject constructor(
     )
 
     private var scope = CoroutineScope(Dispatchers.Main + SupervisorJob())
+    @Volatile
     var audioOutputMode: AudioOutputMode = AudioOutputMode.SYSTEM_DEFAULT
         private set
     private val offloadHealthPrefs by lazy {
@@ -346,13 +363,27 @@ class DualPlayerEngine @Inject constructor(
     private var disableEffectsOnDac = false
     private var bluetoothOffloadDeviceCallback: android.media.AudioDeviceCallback? = null
     private var bluetoothRouteCheckJob: Job? = null
-    private val effectsBypassedForDac: Boolean
-        get() = shouldBypassEffectsForDac(disableEffectsOnDac, usbDacOutputActive)
+    /**
+     * True while no processing may touch the signal (see [shouldBypassProcessing]).
+     * Read per buffer by the effect sink on the playback thread, hence the volatile
+     * inputs; [processingBypassed] mirrors it for main-thread consumers such as
+     * ReplayGain, which has to restore or reapply its volume when the state flips.
+     */
+    val isProcessingBypassed: Boolean
+        get() = shouldBypassProcessing(disableEffectsOnDac, usbDacOutputActive, audioOutputMode)
+
+    private val _processingBypassed = MutableStateFlow(false)
+    val processingBypassed: StateFlow<Boolean> = _processingBypassed.asStateFlow()
+
+    private fun refreshProcessingBypassed() {
+        _processingBypassed.value = isProcessingBypassed
+    }
+
     private val audioOffloadEnabledForCurrentMode: Boolean
         get() = shouldEnableAudioOffloadForMode(
             audioOffloadEnabled,
             audioOutputMode,
-            audioVisualizerEnabled || (equalizerManager.settings.value.anyEnabled && !effectsBypassedForDac),
+            audioVisualizerEnabled || (equalizerManager.settings.value.anyEnabled && !isProcessingBypassed),
             bluetoothAudioOutputActive
         )
     private var audioEffectsOffloadJob: Job? = null
@@ -1446,7 +1477,7 @@ class DualPlayerEngine @Inject constructor(
                     return EqualizerAudioSink(
                         usbBuilder.build(),
                         equalizerManager.settings,
-                        bypassAllEffects = { effectsBypassedForDac },
+                        bypassAllEffects = { isProcessingBypassed },
                     )
                 }
                 if (audioVisualizerEnabled) {
@@ -1470,7 +1501,7 @@ class DualPlayerEngine @Inject constructor(
                     return EqualizerAudioSink(
                         teeSink,
                         equalizerManager.settings,
-                        bypassAllEffects = { effectsBypassedForDac },
+                        bypassAllEffects = { isProcessingBypassed },
                     )
                 }
                 val sink = if (outputMode.usesUnmodifiedMedia3AudioSink) {
@@ -1500,7 +1531,7 @@ class DualPlayerEngine @Inject constructor(
                 return EqualizerAudioSink(
                     sink,
                     equalizerManager.settings,
-                    bypassAllEffects = { effectsBypassedForDac },
+                    bypassAllEffects = { isProcessingBypassed },
                 )
             }
 
@@ -1697,6 +1728,7 @@ class DualPlayerEngine @Inject constructor(
 
     fun setDisableEffectsOnDac(enabled: Boolean) {
         disableEffectsOnDac = enabled
+        refreshProcessingBypassed()
     }
 
     private fun refreshBluetoothAudioOutputState() {
@@ -1715,6 +1747,7 @@ class DualPlayerEngine @Inject constructor(
                 }
             }
             usbDacOutputActive = isUsbDacActive
+            refreshProcessingBypassed()
             if (bluetoothAudioOutputActive != isBluetoothActive) {
                 bluetoothAudioOutputActive = isBluetoothActive
                 Timber.tag("DualPlayerEngine").d(
@@ -1843,6 +1876,7 @@ class DualPlayerEngine @Inject constructor(
         }
         if (audioOutputMode == resolvedMode) return
         audioOutputMode = resolvedMode
+        refreshProcessingBypassed()
         rebuildPlayersPreservingMasterState("Audio output mode set to ${resolvedMode.storageKey}")
     }
 

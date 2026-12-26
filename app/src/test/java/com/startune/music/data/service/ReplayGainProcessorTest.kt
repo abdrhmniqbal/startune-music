@@ -63,4 +63,41 @@ class ReplayGainProcessorTest {
         processor.apply(MediaItem.Builder().setMediaId("track-2").build())
         assertThat(playerVolume).isWithin(0.001f).of(0.75f)
     }
+
+    @Test
+    fun processingBypass_restoresUserVolumeAndSkipsReplayGain() = runTest(testDispatcher) {
+        var playerVolume = 0.3f
+        val sessionPlayer = mockk<Player>(relaxed = true) {
+            every { volume } answers { playerVolume }
+            every { volume = any() } answers { playerVolume = firstArg() }
+        }
+        val engine = mockk<DualPlayerEngine>(relaxed = true) {
+            every { isTransitionRunning() } returns false
+            every { masterPlayer } returns sessionPlayer
+        }
+        var bypassed = true
+        val processor = ReplayGainProcessor(
+            engine = engine,
+            replayGainManager = ReplayGainManager(LoudnessStore(FakeLoudnessDao())),
+            scope = CoroutineScope(testDispatcher + SupervisorJob()),
+            currentSessionMediaItem = { null },
+            currentSessionPlayer = { sessionPlayer },
+            isProcessingBypassed = { bypassed },
+        )
+        processor.captureUserVolume(0.8f)
+        processor.setEnabled(true)
+
+        // Bypassed (bit-perfect USB or DAC effects off): even with ReplayGain on, the
+        // volume goes back to the user level instead of a computed gain.
+        processor.apply(MediaItem.Builder().setMediaId("track-1").build())
+        assertThat(playerVolume).isWithin(0.001f).of(0.8f)
+
+        // The same holds at the end of a crossfade and on a resume reapply.
+        playerVolume = 0.3f
+        processor.onTransitionFinished()
+        assertThat(playerVolume).isWithin(0.001f).of(0.8f)
+        playerVolume = 0.3f
+        processor.reapplyLastAppliedVolume(sessionPlayer)
+        assertThat(playerVolume).isWithin(0.001f).of(0.8f)
+    }
 }

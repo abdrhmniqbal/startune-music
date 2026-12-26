@@ -102,6 +102,53 @@ class EqualizerAudioSinkTest {
     }
 
     @Test
+    fun bypassedEffects_forwardBitIdenticalBytesForEveryEncoding() {
+        acceptEveryBuffer()
+        // Every layer on at once: graphic EQ, bass, virtualizer, loudness, parametric
+        // EQ, headphone correction and crossfeed. Bypassed, none of them may touch a
+        // sample, in any PCM encoding.
+        settings.value = AudioEffectsSettings(
+            equalizerEnabled = true,
+            bandLevelsDb = List(10) { -15 },
+            bassBoostEnabled = true,
+            bassBoostStrength = 1000,
+            virtualizerEnabled = true,
+            virtualizerStrength = 1000,
+            loudnessEnabled = true,
+            loudnessGainMb = 1000,
+            parametricEq = ParametricEq(enabled = true, filters = listOf(ParametricFilter(gainDb = 6.0))),
+            headphoneCorrection = HeadphoneCorrection(
+                enabled = true,
+                profile = HeadphoneProfile("Test", "oratory1990", "over-ear", -6.0, listOf(ParametricFilter(gainDb = 5.0))),
+            ),
+            crossfeedEnabled = true,
+        )
+        val bypassableSink = EqualizerAudioSink(delegate, settings) { true }
+        val encodings = listOf(
+            C.ENCODING_PCM_8BIT,
+            C.ENCODING_PCM_16BIT,
+            C.ENCODING_PCM_16BIT_BIG_ENDIAN,
+            C.ENCODING_PCM_24BIT,
+            C.ENCODING_PCM_24BIT_BIG_ENDIAN,
+            C.ENCODING_PCM_32BIT,
+            C.ENCODING_PCM_32BIT_BIG_ENDIAN,
+            C.ENCODING_PCM_FLOAT,
+            C.ENCODING_PCM_DOUBLE,
+        )
+        for (encoding in encodings) {
+            forwarded.clear()
+            bypassableSink.configure(pcmFormat(encoding), 0, null)
+            val bytes = monoStereoFrames(encoding)
+            val input = ByteBuffer.wrap(bytes.copyOf()).order(ByteOrder.nativeOrder())
+
+            assertThat(bypassableSink.handleBuffer(input, 0, 1)).isTrue()
+
+            assertThat(forwarded.single()).isSameInstanceAs(input)
+            assertThat(bytesOf(forwarded.single())).isEqualTo(bytes)
+        }
+    }
+
+    @Test
     fun encodedInput_isNeverTouched() {
         acceptEveryBuffer()
         settings.value = AudioEffectsSettings(loudnessEnabled = true, loudnessGainMb = 1000)
