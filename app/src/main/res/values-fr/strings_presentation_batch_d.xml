@@ -23,7 +23,7 @@
     <string name="presentation_batch_d_mashup_load_song_cd">Charger un titre</string>
     <string name="presentation_batch_d_mashup_no_song_loaded">Aucun titre chargé</string>
     <string name="presentation_batch_d_mashup_artist_placeholder">…</string>
-    <string name="presentation_batch_d_mashup_stem_separation_unavailable">La séparation des pistes n\'est pas encore disponible.</string>
+    <string name="presentation_batch_d_mashup_stem_separation_unavailable">La séparation des tiges n\'est pas encore disponible.</string>
     <string name="presentation_batch_d_mashup_crossfader">Fondu enchaîné</string>
     <string name="presentation_batch_d_mashup_deck_1">Platine 1</string>
     <string name="presentation_batch_d_mashup_deck_2">Platine 2</string>
@@ -57,7 +57,7 @@
     <string name="presentation_batch_d_transition_active_status">État actif</string>
     <string name="presentation_batch_d_transition_status_global_default">Défaut global</string>
     <string name="presentation_batch_d_transition_status_following_global">Suivant les paramètres globaux</string>
-    <string name="presentation_batch_d_transition_status_playlist_default">Défaut de la playlist</string>
+    <string name="presentation_batch_d_transition_status_playlist_default">Playlist par défaut</string>
     <string name="presentation_batch_d_transition_custom_override_title">Remplacement personnalisé</string>
     <string name="presentation_batch_d_transition_custom_override_body">Activez cette option pour définir des règles propres à cette playlist.</string>
     <string name="presentation_batch_d_transition_style_title">Style de transition</string>
@@ -68,7 +68,7 @@
     <string name="presentation_batch_d_transition_visualizer_next">Titre suivant</string>
     <string name="presentation_batch_d_transition_overlap_explanation_format">Les titres se chevaucheront pendant %1$ds</string>
     <string name="presentation_batch_d_transition_curves_title">Courbes de volume</string>
-    <string name="presentation_batch_d_transition_curves_subtitle">Ajuster finement la pente audio</string>
+    <string name="presentation_batch_d_transition_curves_subtitle">Réglez avec précision la pente audio</string>
     <string name="presentation_batch_d_transition_fade_out">Fondu de fermeture</string>
     <string name="presentation_batch_d_transition_fade_in">Fondu d\'ouverture</string>
     <string name="presentation_batch_d_change_photo">Changer la photo</string>
