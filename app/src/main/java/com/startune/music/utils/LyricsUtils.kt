@@ -4,10 +4,12 @@ import android.os.Build
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.size
 
 import androidx.compose.material3.MaterialTheme
@@ -16,17 +18,16 @@ import androidx.compose.ui.text.LinkAnnotation
 import androidx.compose.ui.text.TextLinkStyles
 import androidx.compose.ui.text.withLink
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Matrix
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.vector.PathNode
@@ -1382,6 +1383,18 @@ fun BubblesLine(
 ) {
     val position by positionFlow.collectAsStateWithLifecycle(initialValue = 0L)
     val isCurrent = position in time until nextTime
+    // The line keeps its height while it is not current, so the lyrics around it do not jump
+    // when the break starts or ends.
+    val visibility = animateFloatAsState(
+        targetValue = if (isCurrent) 1f else 0f,
+        animationSpec = tween(durationMillis = 300),
+        label = "bubbles_visibility"
+    )
+    val isShown by remember { derivedStateOf { visibility.value > 0f } }
+    if (!isCurrent && !isShown) {
+        Spacer(modifier = modifier.size(64.dp, 48.dp))
+        return
+    }
     val transition = rememberInfiniteTransition(label = "bubbles_transition")
 
     val animatedValue by transition.animateFloat(
@@ -1393,57 +1406,50 @@ fun BubblesLine(
         ), label = "bubble_animation_progress"
     )
 
-    var show by remember { mutableStateOf(false) }
-    LaunchedEffect(isCurrent) {
-        show = isCurrent
+    val density = LocalDensity.current
+    val bubbleRadius = remember(density) { with(density) { 4.dp.toPx() } }
+
+    val (morphableCircle, morphableNote) = remember(bubbleRadius) {
+        val circleNodes = createCirclePathNodes(radius = bubbleRadius)
+        val noteNodes = createVectorNotePathNodes(targetSize = bubbleRadius * 2.5f)
+
+        makePathsCompatible(circleNodes, noteNodes)
+        circleNodes to noteNodes
     }
 
-    if (show) {
-        val density = LocalDensity.current
-        val bubbleRadius = remember(density) { with(density) { 4.dp.toPx() } }
+    Canvas(modifier = modifier.size(64.dp, 48.dp).graphicsLayer { alpha = visibility.value }) {
+        val bubbleCount = 3
+        val bubbleColor = color.copy(alpha = 0.7f)
 
-        val (morphableCircle, morphableNote) = remember(bubbleRadius) {
-            val circleNodes = createCirclePathNodes(radius = bubbleRadius)
-            val noteNodes = createVectorNotePathNodes(targetSize = bubbleRadius * 2.5f)
+        for (i in 0 until bubbleCount) {
+            val progress = (animatedValue + i * (1f / bubbleCount)) % 1f
+            val yOffset = sin(progress * 2 * PI).toFloat() * 8.dp.toPx()
 
-            makePathsCompatible(circleNodes, noteNodes)
-            circleNodes to noteNodes
-        }
+            val morphProgress = when {
+                progress in 0f..0.25f -> progress / 0.25f
+                progress in 0.25f..0.5f -> 1.0f - (progress - 0.25f) / 0.25f
+                else -> 0f
+            }.coerceIn(0f, 1f)
 
-        Canvas(modifier = modifier.size(64.dp, 48.dp)) {
-            val bubbleCount = 3
-            val bubbleColor = color.copy(alpha = 0.7f)
+            val scale = lerpFloat(1.0f, 1.4f, morphProgress)
 
-            for (i in 0 until bubbleCount) {
-                val progress = (animatedValue + i * (1f / bubbleCount)) % 1f
-                val yOffset = sin(progress * 2 * PI).toFloat() * 8.dp.toPx()
+            val xOffsetCorrection = lerpFloat(0f, bubbleRadius * 1.8f, morphProgress)
 
-                val morphProgress = when {
-                    progress in 0f..0.25f -> progress / 0.25f
-                    progress in 0.25f..0.5f -> 1.0f - (progress - 0.25f) / 0.25f
-                    else -> 0f
-                }.coerceIn(0f, 1f)
+            val morphedPath = lerpPath(
+                start = morphableCircle,
+                stop = morphableNote,
+                fraction = morphProgress
+            ).toPath()
 
-                val scale = lerpFloat(1.0f, 1.4f, morphProgress)
+            translate(left = (size.width / (bubbleCount + 1)) * (i + 1)) {
+                val drawOffset = Offset(x = xOffsetCorrection, y = size.height / 2 + yOffset)
 
-                val xOffsetCorrection = lerpFloat(0f, bubbleRadius * 1.8f, morphProgress)
-
-                val morphedPath = lerpPath(
-                    start = morphableCircle,
-                    stop = morphableNote,
-                    fraction = morphProgress
-                ).toPath()
-
-                translate(left = (size.width / (bubbleCount + 1)) * (i + 1)) {
-                    val drawOffset = Offset(x = xOffsetCorrection, y = size.height / 2 + yOffset)
-
-                    translate(left = drawOffset.x, top = drawOffset.y) {
-                        scale(scale = scale, pivot = Offset.Zero) {
-                            drawPath(
-                                path = morphedPath,
-                                color = bubbleColor
-                            )
-                        }
+                translate(left = drawOffset.x, top = drawOffset.y) {
+                    scale(scale = scale, pivot = Offset.Zero) {
+                        drawPath(
+                            path = morphedPath,
+                            color = bubbleColor
+                        )
                     }
                 }
             }

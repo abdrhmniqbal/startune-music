@@ -13,6 +13,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Added an optional blurred cover background for the full player, off by default and switchable in Appearance settings.
 - The player's secondary buttons are now yours to pick and reorder under Appearance settings, Player buttons. Shuffle, repeat, favorite, lyrics, and queue show by default, with the sleep timer and equalizer in the menu.
 - Pressing play on a headset now starts the saved queue even when the app was closed.
+- Animated lyrics now move smoothly: the highlight eases along instead of jumping with position reports, lines scroll at a steady pace with the ones below trailing, words lift as they are sung and held words glow, and finished lines fade out.
 
 - Fixed the queue sheet sometimes not opening from the player after a configuration change.
 - Daily Mix and Your Mix now leave out songs in excluded folders as soon as you exclude them.
