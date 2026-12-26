@@ -19,8 +19,6 @@ import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.app.ServiceCompat
 import androidx.core.graphics.drawable.toBitmap
-import androidx.glance.appwidget.GlanceAppWidgetManager
-import androidx.glance.appwidget.state.updateAppWidgetState
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
@@ -55,10 +53,8 @@ import com.startune.music.data.service.player.DualPlayerEngine
 import com.startune.music.data.preferences.PreviousButtonBehavior
 import com.startune.music.data.service.player.TransitionController
 import com.startune.music.data.service.player.selectCanonicalCloudPlaybackUri
-import com.startune.music.ui.glancewidget.ControlWidget4x2
-import com.startune.music.ui.glancewidget.StartuneGlanceWidget
 import com.startune.music.ui.glancewidget.PlayerActions
-import com.startune.music.ui.glancewidget.PlayerInfoStateDefinition
+import com.startune.music.ui.glancewidget.PlayerInfoWidgets
 import com.startune.music.utils.AlbumArtUtils
 import com.startune.music.data.navidrome.NavidromeSongUri
 import com.startune.music.data.model.Song
@@ -88,8 +84,6 @@ import com.startune.music.data.preferences.AlbumArtColorAccuracy
 import com.startune.music.data.preferences.AlbumArtPaletteStyle
 import com.startune.music.presentation.viewmodel.ColorSchemeProcessor
 import androidx.compose.ui.graphics.toArgb
-import com.startune.music.ui.glancewidget.BarWidget4x1
-import com.startune.music.ui.glancewidget.GridWidget2x2
 import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
 import com.startune.music.data.preferences.ThemePreference
@@ -1778,13 +1772,16 @@ class MusicService : MediaSessionService() {
     }
 
     private suspend fun processWidgetUpdateInternal() {
+        // No placed player widgets: skip building PlayerInfo, artwork included.
+        val activeWidgets = PlayerInfoWidgets.activeWidgets(applicationContext)
+        if (activeWidgets.isEmpty) return
         val playerInfo = buildPlayerInfo()
         val oldInfo = lastWidgetPlayerInfo
 
         val shouldUpdateWidgets = oldInfo == null || shouldUpdateWidget(oldInfo, playerInfo)
         if (shouldUpdateWidgets) {
             lastWidgetPlayerInfo = playerInfo
-            updateGlanceWidgets(playerInfo)
+            updateGlanceWidgets(playerInfo, activeWidgets)
         }
     }
 
@@ -2200,38 +2197,18 @@ class MusicService : MediaSessionService() {
         return output.toByteArray().takeIf { it.isNotEmpty() }
     }
 
-    private suspend fun updateGlanceWidgets(playerInfo: PlayerInfo) = withContext(Dispatchers.IO) {
+    private suspend fun updateGlanceWidgets(
+        playerInfo: PlayerInfo,
+        activeWidgets: PlayerInfoWidgets.ActiveWidgets,
+    ) = withContext(Dispatchers.IO) {
         try {
-            val glanceManager = GlanceAppWidgetManager(applicationContext)
-            val widgetPlayerInfo = playerInfo.toWidgetTransportState()
-
-            val glanceIds = glanceManager.getGlanceIds(StartuneGlanceWidget::class.java)
-            glanceIds.forEach { id ->
-                updateAppWidgetState(applicationContext, PlayerInfoStateDefinition, id) { widgetPlayerInfo }
-                StartuneGlanceWidget().update(applicationContext, id)
-            }
-
-            val barGlanceIds = glanceManager.getGlanceIds(BarWidget4x1::class.java)
-            barGlanceIds.forEach { id ->
-                updateAppWidgetState(applicationContext, PlayerInfoStateDefinition, id) { widgetPlayerInfo }
-                BarWidget4x1().update(applicationContext, id)
-            }
-
-            val controlGlanceIds = glanceManager.getGlanceIds(ControlWidget4x2::class.java)
-            controlGlanceIds.forEach { id ->
-                updateAppWidgetState(applicationContext, PlayerInfoStateDefinition, id) { widgetPlayerInfo }
-                ControlWidget4x2().update(applicationContext, id)
-            }
-
-            val gridGlanceIds = glanceManager.getGlanceIds(GridWidget2x2::class.java)
-            gridGlanceIds.forEach { id ->
-                updateAppWidgetState(applicationContext, PlayerInfoStateDefinition, id) { widgetPlayerInfo }
-                GridWidget2x2().update(applicationContext, id)
-            }
-            
-            if (glanceIds.isNotEmpty() || barGlanceIds.isNotEmpty() || controlGlanceIds.isNotEmpty() || gridGlanceIds.isNotEmpty()) {
-                Timber.tag(TAG)
-                    .d("Widgets updated: ${playerInfo.songTitle} (Original: ${glanceIds.size}, Bar: ${barGlanceIds.size}, Control: ${controlGlanceIds.size})")
+            val updated = PlayerInfoWidgets.updateAll(
+                applicationContext,
+                playerInfo.toWidgetTransportState(),
+                activeWidgets,
+            )
+            if (updated > 0) {
+                Timber.tag(TAG).d("Widgets updated: ${playerInfo.songTitle} ($updated placed)")
             } else {
                 Timber.tag(TAG).w("No widgets found to update")
             }
