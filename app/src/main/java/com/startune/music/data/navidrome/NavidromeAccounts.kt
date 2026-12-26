@@ -274,16 +274,16 @@ class NavidromeAccounts @Inject constructor(
             if (reconciled) return
             try {
                 withContext(Dispatchers.IO) {
-                val legacy = store.accounts.value.firstOrNull { it.legacyIds }
-                if (legacy != null) {
-                    val claimed = dao.claimLegacyRows(legacy.id)
-                    if (claimed > 0) {
-                        Timber.d("$TAG: Claimed $claimed legacy cache rows for ${legacy.id}")
+                    val legacy = store.accounts.value.firstOrNull { it.legacyIds }
+                    if (legacy != null) {
+                        val claimed = dao.claimLegacyRows(legacy.id)
+                        if (claimed > 0) {
+                            Timber.d("$TAG: Claimed $claimed legacy cache rows for ${legacy.id}")
+                        }
+                        migrateMusicFolderSelection(legacy)
+                        rewriteStoredUris(legacy.id)
+                        renameLegacyCoverFiles(legacy.id)
                     }
-                    migrateMusicFolderSelection(legacy)
-                    rewriteStoredUris(legacy.id)
-                    renameLegacyCoverFiles(legacy.id)
-                }
                 }
             } catch (e: Exception) {
                 if (e is CancellationException) throw e
