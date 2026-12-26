@@ -46,6 +46,7 @@ import com.startune.music.data.navidrome.NavidromeRepository
 import com.startune.music.data.navidrome.model.NavidromeMusicFolder
 import com.startune.music.data.navidrome.selectedNavidromeMusicFolderIds
 import com.startune.music.presentation.components.SmartImage
+import com.startune.music.presentation.navidrome.playqueue.NavidromePlayQueueCard
 import com.startune.music.ui.theme.RoundedSans
 import com.startune.music.utils.formatTimeAgo
 import racra.compose.smooth_corner_rect_library.AbsoluteSmoothCornerShape
@@ -357,6 +358,8 @@ private fun DashboardContent(
             onSyncAll = onSyncAll,
             cardShape = cardShape
         )
+
+        NavidromePlayQueueCard(shape = cardShape)
 
         Spacer(modifier = Modifier.height(8.dp))
 

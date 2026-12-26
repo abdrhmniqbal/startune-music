@@ -3379,6 +3379,55 @@ class PlayerViewModel @Inject constructor(
         }
     }
 
+    /**
+     * Continues from a queue saved on a Navidrome server. Startune queues start at
+     * the current song with earlier songs wrapped to the end, the same shape
+     * [playSongs] builds, and playback resumes at the saved position.
+     */
+    fun playServerQueue(
+        songs: List<Song>,
+        startIndex: Int,
+        positionMs: Long,
+        queueName: String
+    ) {
+        if (songs.isEmpty()) return
+        cancelPendingFullQueuePlayback()
+        val requestToken = beginDirectPlaybackRequest()
+        directPlaybackJob = viewModelScope.launch {
+            transitionSchedulerJob?.cancel()
+            val validSongs = hydrateSongsIfNeeded(songs)
+            throwIfDirectPlaybackRequestIsStale(requestToken)
+            if (validSongs.isEmpty()) {
+                _toastEvents.emit(context.getString(R.string.no_valid_songs))
+                return@launch
+            }
+            val requestedStartId = songs[startIndex.coerceIn(0, songs.lastIndex)].id
+            val safeIndex = validSongs.indexOfFirst { it.id == requestedStartId }
+                .takeIf { it >= 0 }
+                ?: startIndex.coerceIn(0, validSongs.lastIndex)
+            val startSong = validSongs[safeIndex]
+            val rotated = if (safeIndex == 0) {
+                validSongs
+            } else {
+                validSongs.drop(safeIndex) + validSongs.take(safeIndex)
+            }
+            queueStateHolder.setOriginalQueueOrder(rotated, List(rotated.size) { null })
+            playbackStateHolder.updateStablePlayerState {
+                it.copy(isShuffleEnabled = false)
+            }
+            throwIfDirectPlaybackRequestIsStale(requestToken)
+            internalPlaySongs(
+                songsToPlay = rotated,
+                startSong = startSong,
+                queueName = queueName,
+                startPositionMs = positionMs
+            )
+            if (requestToken == directPlaybackToken) {
+                directPlaybackJob = null
+            }
+        }
+    }
+
     fun playExternalUri(uri: Uri) {
         viewModelScope.launch {
             val externalResult = externalMediaStateHolder.buildExternalSongFromUri(uri)
@@ -3543,7 +3592,7 @@ class PlayerViewModel @Inject constructor(
 
 
 
-    private suspend fun internalPlaySongs(songsToPlay: List<Song>, startSong: Song, queueName: String = "None", playlistId: String? = null, playbackSource: PlaybackSource? = null) {
+    private suspend fun internalPlaySongs(songsToPlay: List<Song>, startSong: Song, queueName: String = "None", playlistId: String? = null, playbackSource: PlaybackSource? = null, startPositionMs: Long = 0L) {
         if (songsToPlay.isEmpty()) {
             clearPreparingSongIfMatching()
             return
@@ -3586,7 +3635,7 @@ class PlayerViewModel @Inject constructor(
             dualPlayerEngine.cancelNext()
             val enginePlayer = dualPlayerEngine.masterPlayer
 
-            enginePlayer.setMediaItem(startMediaItem, 0L)
+            enginePlayer.setMediaItem(startMediaItem, startPositionMs.coerceAtLeast(0L))
             enginePlayer.prepare()
             enginePlayer.play()
             _playerUiState.update { it.copy(isLoadingInitialSongs = false) }

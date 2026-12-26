@@ -155,6 +155,7 @@ import com.startune.music.presentation.components.player.AnimatedPlaybackControl
 import com.startune.music.presentation.components.player.PlaybackSpeedBottomSheet
 import com.startune.music.presentation.viewmodel.PlayerUiState
 import com.startune.music.presentation.viewmodel.PlayerViewModel
+import com.startune.music.presentation.navidrome.playqueue.ContinueFromServerMenuButton
 import com.startune.music.presentation.viewmodel.PlaylistViewModel
 import com.startune.music.presentation.viewmodel.SettingsViewModel
 import com.startune.music.presentation.viewmodel.sharedPlayerViewModel
@@ -1053,6 +1054,9 @@ fun QueueBottomSheet(
                                     }
                                 )
                             }
+                            ContinueFromServerMenuButton(
+                                onClick = { isFabExpanded = false }
+                            )
                             QueueToolbarMenuButton(
                                 text = stringResource(R.string.presentation_batch_e_action_clear_queue),
                                 icon = Icons.Filled.ClearAll,
@@ -1209,7 +1213,7 @@ fun QueueBottomSheet(
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun QueueToolbarMenuButton(
+internal fun QueueToolbarMenuButton(
     text: String,
     icon: ImageVector,
     containerColor: Color,

@@ -21,4 +21,10 @@
     <string name="navidrome_playlist_name_hint">Playlist name</string>
     <string name="navidrome_playlist_create">Create</string>
     <string name="navidrome_playlist_read_only">Read-only on the server</string>
+    <string name="navidrome_play_queue_sync_title">Save play queue to server</string>
+    <string name="navidrome_play_queue_sync_subtitle">Queues made only of songs from one server account are saved there, so you can continue on another device. Mixed queues with local songs are left alone.</string>
+    <string name="navidrome_play_queue_continue">Continue from server</string>
+    <string name="navidrome_play_queue_source">Server queue</string>
+    <string name="navidrome_play_queue_empty">No queue is saved on the server yet.</string>
+    <string name="navidrome_play_queue_load_failed">Could not load the queue from the server.</string>
 </resources>

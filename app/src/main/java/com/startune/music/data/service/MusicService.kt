@@ -226,6 +226,14 @@ class MusicService : MediaLibraryService() {
     @Inject
     lateinit var dailyMixStateHolder: DailyMixStateHolder
     @Inject
+    lateinit var navidromePlayQueueSyncProvider:
+        javax.inject.Provider<com.startune.music.data.navidrome.NavidromePlayQueueSync>
+
+    /** Resolved only once queue saving is turned on, so startup stays untouched. */
+    @Volatile
+    private var navidromePlayQueueSync:
+        com.startune.music.data.navidrome.NavidromePlayQueueSync? = null
+    @Inject
     @AppScope
     lateinit var appScope: CoroutineScope
 
@@ -525,6 +533,17 @@ class MusicService : MediaLibraryService() {
         registerHeadsetReconnectMonitor()
 
         serviceScope.launch { equalizerManager.restoreFromPreferences() }
+
+        // Server play queue saving follows the player only while it is turned on.
+        serviceScope.launch {
+            userPreferencesRepository.navidromeSyncPlayQueueFlow.collect { enabled ->
+                if (enabled && navidromePlayQueueSync == null) {
+                    navidromePlayQueueSync = navidromePlayQueueSyncProvider.get().also { sync ->
+                        sync.attach(serviceScope) { capturePlaybackSnapshotFromPlayer() }
+                    }
+                }
+            }
+        }
 
         serviceScope.launch {
             engine.activeAudioSessionId.collect { sessionId ->
@@ -1503,6 +1522,7 @@ class MusicService : MediaLibraryService() {
                 listeningStatsTracker.finalizeCurrentSession(forceSynchronousPersistence = true)
             }
             runDestroyStep("flush playback snapshot") { flushPendingPlaybackSnapshotOnDestroy() }
+            runDestroyStep("save server play queue") { navidromePlayQueueSync?.detach() }
             playbackSnapshotPersistJob?.cancel()
             mediaSessionButtonRefreshJob?.cancel()
             followUpMediaSessionUiRefreshJob?.cancel()
@@ -1564,6 +1584,7 @@ class MusicService : MediaLibraryService() {
             lyricsWidgetUpdater.onPlaybackChanged()
             requestWidgetFullUpdate(force = true)
             mediaSession?.let { refreshMediaSessionUi(it) }
+            navidromePlayQueueSync?.onIsPlayingChanged(isPlaying)
             schedulePlaybackSnapshotPersist()
         }
 
@@ -1778,6 +1799,7 @@ class MusicService : MediaLibraryService() {
         if (isPlaybackUnloadInProgress) {
             return
         }
+        navidromePlayQueueSync?.onQueueChanged()
         playbackSnapshotPersistJob?.cancel()
         playbackSnapshotPersistJob = serviceScope.launch {
             if (!immediate) {

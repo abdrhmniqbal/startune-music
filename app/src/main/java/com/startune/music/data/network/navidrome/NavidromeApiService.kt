@@ -2,6 +2,7 @@ package com.startune.music.data.network.navidrome
 
 import com.startune.music.data.navidrome.model.NavidromeAuthMethod
 import com.startune.music.data.navidrome.model.NavidromeCredentials
+import com.startune.music.data.navidrome.model.NavidromePlayQueue
 import com.startune.music.data.navidrome.model.NavidromePlaylist
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -485,6 +486,27 @@ class NavidromeApiService(
     }
 
     /**
+     * Saves the play queue on the server with repeated id parameters. The current
+     * song is named by id, the standard Subsonic form every server accepts.
+     */
+    suspend fun savePlayQueue(
+        songIds: List<String>,
+        currentId: String? = null,
+        positionMs: Long? = null
+    ): Result<Unit> {
+        val params = buildList {
+            songIds.forEach { add("id" to it) }
+            currentId?.let { add("current" to it) }
+            positionMs?.let { add("position" to it.coerceAtLeast(0L).toString()) }
+        }
+        return requestAndParse("savePlayQueue", params).map { Unit }
+    }
+
+    /** The play queue saved on the server, or null when the server has none. */
+    suspend fun getPlayQueue(): Result<NavidromePlayQueue?> =
+        requestAndParse("getPlayQueue").map { response -> parsePlayQueue(response) }
+
+    /**
      * Build a streaming URL for a song.
      * This returns a URL that can be passed directly to ExoPlayer.
      *
@@ -707,6 +729,27 @@ internal fun parseSubsonicTimestampMs(value: String?): Long? {
     return runCatching { java.time.OffsetDateTime.parse(value).toInstant().toEpochMilli() }
         .getOrNull()
         ?.takeIf { it > 0L }
+}
+
+/**
+ * The play queue of a getPlayQueue response, or null when the server saved none.
+ * Entries without an id are skipped.
+ */
+internal fun parsePlayQueue(response: JSONObject): NavidromePlayQueue? {
+    val queue = response.optJSONObject("playQueue") ?: return null
+    val entries = queue.optJSONArray("entry") ?: return null
+    val songs = (0 until entries.length())
+        .mapNotNull { entries.optJSONObject(it) }
+        .map { NavidromeResponseParser.parseSong(it) }
+        .filter { it.id.isNotBlank() }
+    if (songs.isEmpty()) return null
+    return NavidromePlayQueue(
+        songs = songs,
+        currentId = queue.optString("current").takeIf { it.isNotBlank() },
+        currentIndex = if (queue.has("currentIndex")) queue.optInt("currentIndex") else null,
+        positionMs = queue.optLong("position", 0L).coerceAtLeast(0L),
+        changed = parseSubsonicTimestampMs(queue.optString("changed")) ?: 0L
+    )
 }
 
 /**

@@ -157,7 +157,7 @@ class NavidromeAccounts @Inject constructor(
      * False while the shared Navidrome folder is excluded by the folder rules, so sync
      * passes leave hidden songs and their likes alone.
      */
-    private suspend fun isNavidromeLibraryVisible(): Boolean {
+    internal suspend fun isNavidromeLibraryVisible(): Boolean {
         val allowed = userPreferencesRepository.allowedDirectoriesFlow.first()
         val blocked = userPreferencesRepository.blockedDirectoriesFlow.first()
         if (allowed.isEmpty() && blocked.isEmpty()) return true
