@@ -2,8 +2,29 @@
 <resources>
     <!-- Entry row on the equalizer screen -->
     <string name="advanced_audio_title">Advanced audio</string>
-    <string name="advanced_audio_entry_subtitle">Parametric EQ and crossfeed</string>
+    <string name="advanced_audio_entry_subtitle">Parametric EQ, headphone correction and crossfeed</string>
     <string name="advanced_audio_entry_on">On</string>
+
+    <!-- Headphone correction -->
+    <string name="headphone_correction_title">Headphone correction</string>
+    <string name="headphone_correction_subtitle">Tune your headphones toward a neutral reference with AutoEq profiles</string>
+    <string name="headphone_correction_none">No headphones picked</string>
+    <string name="headphone_correction_pick_hint">Search for your headphones below and tap them to apply their correction.</string>
+    <string name="headphone_correction_profile_source">%1$s · %2$s</string>
+    <plurals name="headphone_correction_profile_details">
+        <item quantity="one">Preamp %1$s · %2$d filter</item>
+        <item quantity="other">Preamp %1$s · %2$d filters</item>
+    </plurals>
+    <string name="headphone_correction_toggle_cd">Use headphone correction</string>
+    <string name="headphone_correction_on">Correction on</string>
+    <string name="headphone_correction_off">Correction off</string>
+    <string name="headphone_correction_search_hint">Search headphones</string>
+    <string name="headphone_correction_clear_search_cd">Clear search</string>
+    <string name="headphone_correction_recommended">Recommended</string>
+    <string name="headphone_correction_selected_cd">Selected</string>
+    <string name="headphone_correction_no_results">No headphones match “%1$s”</string>
+    <string name="headphone_correction_load_failed">Couldn’t load the headphone list</string>
+    <string name="headphone_correction_attribution">Correction profiles from AutoEq by Jaakko Pasanen (MIT License), measured by oratory1990, crinacle, Rtings and others. github.com/jaakkopasanen/AutoEq</string>
 
     <!-- Parametric EQ -->
     <string name="parametric_eq_title">Parametric EQ</string>

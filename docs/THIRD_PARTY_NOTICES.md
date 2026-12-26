@@ -52,6 +52,17 @@ SOFTWARE.
 
 ---
 
+## 🎧 Bundled Data Assets & Adapted Audio DSP
+
+| Asset / Algorithm | Source | License |
+| --- | --- | --- |
+| Headphone correction profiles (`app/src/main/assets/autoeq/autoeq_profiles.tsv.gzip`) | AutoEq parametric EQ results, Copyright (c) 2018-2022 Jaakko Pasanen · `https://github.com/jaakkopasanen/AutoEq`; built reproducibly by `tools/autoeq/build_autoeq_asset.py` | MIT License |
+| libbs2b (crossfeed algorithm and presets, adapted in `Crossfeed.kt`) | Boris Mikhaylov · `http://bs2b.sourceforge.net` | MIT License |
+
+All bundled data assets are read only on the device. The app makes no network request to use them.
+
+---
+
 ## ⚙️ Native / Binary Runtime Artifacts
 
 | Coordinate | APK Native Library | Source / Upstream | License Evidence |

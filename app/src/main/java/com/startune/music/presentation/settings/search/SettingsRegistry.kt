@@ -1254,6 +1254,16 @@ object SettingsRegistry {
                 keywordsStatic = listOf("parametric", "peq", "filters", "advanced audio", "preamp")
             ),
             SettingSpec(
+                id = "advanced_audio_headphone_correction",
+                itemKey = "item_advanced_audio_headphone_correction",
+                titleRes = R.string.headphone_correction_title,
+                subtitleRes = R.string.headphone_correction_subtitle,
+                category = SettingsCategory.EQUALIZER,
+                subscreenRoute = Screen.AdvancedAudio.createRoute(),
+                type = SettingType.NAVIGABLE_CARD,
+                keywordsStatic = listOf("headphone correction", "autoeq", "headphones", "oratory1990", "advanced audio")
+            ),
+            SettingSpec(
                 id = "advanced_audio_crossfeed",
                 itemKey = "item_advanced_audio_crossfeed",
                 titleRes = R.string.crossfeed_title,

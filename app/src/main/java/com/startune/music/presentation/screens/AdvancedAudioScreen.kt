@@ -1,5 +1,8 @@
 package com.startune.music.presentation.screens
 
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
+import androidx.compose.material.icons.rounded.Headphones
+import androidx.compose.material3.Switch
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -53,10 +56,12 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.startune.music.R
+import com.startune.music.data.equalizer.HeadphoneCorrection
 import com.startune.music.data.equalizer.CrossfeedLevel
 import com.startune.music.data.equalizer.ParametricEq
 import com.startune.music.data.equalizer.ParametricFilter
@@ -87,12 +92,14 @@ private val SegmentedRowGap = 2.dp
 /** Settings search keys of the rows on the advanced audio and headphone correction screens. */
 object AdvancedAudioSettingKeys {
     const val PARAMETRIC_EQ = "item_advanced_audio_parametric_eq"
+    const val HEADPHONE_CORRECTION = "item_advanced_audio_headphone_correction"
     const val CROSSFEED = "item_advanced_audio_crossfeed"
 }
 
 @Composable
 fun AdvancedAudioScreen(
     onBack: () -> Unit,
+    onOpenHeadphoneCorrection: () -> Unit,
     highlightKey: String? = null,
     viewModel: AdvancedAudioViewModel = hiltViewModel(),
 ) {
@@ -114,6 +121,21 @@ fun AdvancedAudioScreen(
                 bottom = MiniPlayerHeight + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() + 16.dp,
             ),
         ) {
+            item(key = "headphone_correction") {
+                SettingsSection(title = stringResource(R.string.headphone_correction_title), icon = {}) {
+                    ExpressiveSettingsGroup {
+                        HeadphoneCorrectionRow(
+                            correction = state.headphoneCorrection,
+                            onClick = onOpenHeadphoneCorrection,
+                            onEnabledChange = viewModel::setHeadphoneCorrectionEnabled,
+                            modifier = Modifier.settingHighlight(
+                                itemKey = AdvancedAudioSettingKeys.HEADPHONE_CORRECTION,
+                                highlightKey = highlightKey,
+                            ),
+                        )
+                    }
+                }
+            }
             item(key = "parametric_eq") {
                 ParametricEqSection(
                     eq = state.parametricEq,
@@ -178,6 +200,62 @@ fun AdvancedAudioScreen(
                 viewModel.commitParametric()
             },
         )
+    }
+}
+
+@Composable
+private fun HeadphoneCorrectionRow(
+    correction: HeadphoneCorrection,
+    onClick: () -> Unit,
+    onEnabledChange: (Boolean) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val profile = correction.profile
+    Surface(
+        onClick = onClick,
+        color = MaterialTheme.colorScheme.surfaceContainer,
+        shape = RectangleShape,
+        modifier = modifier.fillMaxWidth(),
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier.padding(16.dp),
+        ) {
+            Icon(Icons.Rounded.Headphones, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+            Spacer(Modifier.width(16.dp))
+            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(
+                    text = profile?.name ?: stringResource(R.string.headphone_correction_none),
+                    style = MaterialTheme.typography.titleMedium,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Text(
+                    text = if (profile != null) {
+                        stringResource(R.string.headphone_correction_profile_source, profile.source, profile.rig)
+                    } else {
+                        stringResource(R.string.headphone_correction_subtitle)
+                    },
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            Spacer(Modifier.width(12.dp))
+            if (profile != null) {
+                val description = stringResource(R.string.headphone_correction_toggle_cd)
+                Switch(
+                    checked = correction.enabled,
+                    onCheckedChange = onEnabledChange,
+                    modifier = Modifier.semantics { contentDescription = description },
+                )
+            } else {
+                Icon(
+                    Icons.AutoMirrored.Rounded.KeyboardArrowRight,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
     }
 }
 

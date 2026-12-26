@@ -94,6 +94,10 @@ sealed class Screen(val route: String) {
         fun createRoute(highlightKey: String? = null) =
             if (highlightKey != null) "advanced_audio?highlightKey=$highlightKey" else "advanced_audio"
     }
+    object HeadphoneCorrection : Screen("headphone_correction?highlightKey={highlightKey}") {
+        fun createRoute(highlightKey: String? = null) =
+            if (highlightKey != null) "headphone_correction?highlightKey=$highlightKey" else "headphone_correction"
+    }
     object DeviceCapabilities : Screen("device_capabilities?highlightKey={highlightKey}") {
         fun createRoute(highlightKey: String? = null) =
             if (highlightKey != null) "device_capabilities?highlightKey=$highlightKey" else "device_capabilities"

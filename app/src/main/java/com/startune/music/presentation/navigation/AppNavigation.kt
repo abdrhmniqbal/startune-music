@@ -74,6 +74,7 @@ import com.startune.music.presentation.screens.SettingsScreen
 import com.startune.music.presentation.screens.SettingsCategoryScreen
 import com.startune.music.presentation.screens.EqualizerScreen
 import com.startune.music.presentation.screens.AdvancedAudioScreen
+import com.startune.music.presentation.screens.HeadphoneCorrectionScreen
 import com.startune.music.presentation.viewmodel.MixIds
 import com.startune.music.presentation.viewmodel.PlayerViewModel
 import com.startune.music.presentation.viewmodel.PlaylistViewModel
@@ -773,6 +774,27 @@ fun AppNavigation(
                     val highlightKey = backStackEntry.arguments?.getString("highlightKey")
                     ProvideSettingsHighlight(highlightKey) {
                         AdvancedAudioScreen(
+                            onBack = { navController.popBackStack() },
+                            onOpenHeadphoneCorrection = {
+                                navController.navigateSafely(Screen.HeadphoneCorrection.createRoute())
+                            },
+                            highlightKey = highlightKey,
+                        )
+                    }
+                }
+            }
+            composable(
+                route = Screen.HeadphoneCorrection.route,
+                arguments = listOf(navArgument("highlightKey") { type = NavType.StringType; nullable = true; defaultValue = null }),
+                enterTransition = { enterTransition() },
+                exitTransition = { exitTransition() },
+                popEnterTransition = { popEnterTransition() },
+                popExitTransition = { popExitTransition() },
+            ) { backStackEntry ->
+                ScreenWrapper(navController = navController, playerViewModel = playerViewModel) {
+                    val highlightKey = backStackEntry.arguments?.getString("highlightKey")
+                    ProvideSettingsHighlight(highlightKey) {
+                        HeadphoneCorrectionScreen(
                             onBack = { navController.popBackStack() },
                             highlightKey = highlightKey,
                         )
