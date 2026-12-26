@@ -46,6 +46,32 @@ class ReplayGainManagerTest {
     }
 
     @Test
+    fun extractGainValue_offsetsR128GainToReplayGainReference() {
+        // -1800 in Q7.8 = -7.03125 dB against the R128 reference of -23 LUFS; playback
+        // targets -18 LUFS, so the effective gain is 5 dB higher.
+        val r128 = mapOf("R128_TRACK_GAIN" to arrayOf("-1800"))
+        assertThat(manager.extractGainValue(r128, listOf("REPLAYGAIN_TRACK_GAIN", "R128_TRACK_GAIN"))!!)
+            .isWithin(0.001f).of(-2.03125f)
+
+        // The key decides the reference, so an explicit "dB" R128 value is offset too.
+        val r128Db = mapOf("R128_ALBUM_GAIN" to arrayOf("-6.5 dB"))
+        assertThat(manager.extractGainValue(r128Db, listOf("REPLAYGAIN_ALBUM_GAIN", "R128_ALBUM_GAIN"))!!)
+            .isWithin(0.001f).of(-1.5f)
+    }
+
+    @Test
+    fun extractGainValue_replayGainTagWinsAndIsNotOffset() {
+        // A song carrying both tag families uses the ReplayGain value as tagged.
+        val both = mapOf(
+            "REPLAYGAIN_TRACK_GAIN" to arrayOf("-6.54 dB"),
+            "R128_TRACK_GAIN" to arrayOf("-1800"),
+        )
+        assertThat(manager.extractGainValue(both, listOf("REPLAYGAIN_TRACK_GAIN", "R128_TRACK_GAIN"))!!)
+            .isWithin(0.001f).of(-6.54f)
+        assertThat(manager.extractGainValue(emptyMap(), listOf("R128_TRACK_GAIN"))).isNull()
+    }
+
+    @Test
     fun measuredFallback_offByDefaultLeavesTagsUntouched() {
         assertThat(manager.withMeasuredFallback(path, null)).isNull()
         val albumOnly = ReplayGainManager.ReplayGainValues(albumGainDb = -8f)

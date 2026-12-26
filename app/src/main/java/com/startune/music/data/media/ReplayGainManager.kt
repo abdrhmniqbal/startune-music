@@ -15,6 +15,13 @@ import kotlin.math.pow
  * Supports standard tags:
  * - REPLAYGAIN_TRACK_GAIN (e.g. "-6.54 dB")
  * - REPLAYGAIN_ALBUM_GAIN (e.g. "-8.20 dB")
+ * - R128_TRACK_GAIN / R128_ALBUM_GAIN (EBU R128, Q7.8 fixed point)
+ *
+ * Every gain this class returns targets the ReplayGain reference of -18 LUFS, so tag
+ * gains and measured gains can be mixed song by song. EBU R128 tags target -23 LUFS
+ * instead, so their parsed value gets a +5 dB offset on the way in (see
+ * [R128_REFERENCE_OFFSET_DB]). The offset lives only here, at the playback layer: the
+ * song info and metadata editor keep showing the value as tagged.
  *
  * The gain is converted to a linear volume multiplier: 10^(gainDb / 20)
  * and clamped to [0.0, 1.0] to avoid clipping.
@@ -51,6 +58,14 @@ class ReplayGainManager @Inject constructor(
         )
 
         const val DEFAULT_PRE_AMP_DB = 0.0f
+
+        /**
+         * Offset that retargets an EBU R128 tag gain from its -23 LUFS reference to the
+         * -18 LUFS reference ReplayGain tags and measured loudness use:
+         * -18 - (-23) = +5 dB. Without it, R128-tagged songs would play 5 dB quieter
+         * than ReplayGain-tagged or measured songs of the same loudness.
+         */
+        internal const val R128_REFERENCE_OFFSET_DB = 5.0f
     }
 
     data class ReplayGainValues(
@@ -171,10 +186,19 @@ class ReplayGainManager @Inject constructor(
         }
     }
 
-    private fun extractGainValue(propertyMap: Map<String, Array<String>>, keys: List<String>): Float? {
+    /**
+     * The effective playback gain for the first of [keys] present in [propertyMap], or
+     * null when none is. Parsing stays truthful to the tag; an R128 value then gets
+     * [R128_REFERENCE_OFFSET_DB] so it targets -18 LUFS like every other gain source.
+     * The key decides the reference, the value format only decides the parsing, so an
+     * R128 tag written with an explicit "dB" unit is offset too.
+     */
+    internal fun extractGainValue(propertyMap: Map<String, Array<String>>, keys: List<String>): Float? {
         for (key in keys) {
             val rawValue = propertyMap[key]?.firstOrNull() ?: continue
-            return parseGainString(rawValue, isR128Q78Key = key.startsWith("R128_"))
+            val parsed = parseGainString(rawValue, isR128Q78Key = key.startsWith("R128_"))
+                ?: return null
+            return if (key.startsWith("R128_")) parsed + R128_REFERENCE_OFFSET_DB else parsed
         }
         return null
     }

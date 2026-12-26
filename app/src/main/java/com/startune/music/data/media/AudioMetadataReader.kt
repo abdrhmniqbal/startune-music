@@ -382,8 +382,11 @@ object AudioMetadataReader {
     /**
      * Parses a gain tag for display and editing. EBU R128 tags (`R128_TRACK_GAIN`,
      * `R128_ALBUM_GAIN`) without an explicit "dB" unit are Q7.8 fixed point (1/256 dB),
-     * matching playback parsing in ReplayGainManager, so the edit sheet shows and saves
-     * the same value playback applies instead of the raw fixed-point number.
+     * so the edit sheet shows and saves the tagged value in dB instead of the raw
+     * fixed-point number. Playback adds a +5 dB offset to R128 gains in
+     * ReplayGainManager to retarget them from -23 LUFS to the ReplayGain reference of
+     * -18 LUFS; that offset is deliberately not applied here, so what is shown and
+     * saved stays the value as tagged.
      */
     internal fun parseReplayGainDb(rawValue: String?, isR128Q78Key: Boolean = false): Float? {
         val trimmedValue = rawValue?.trim() ?: return null
