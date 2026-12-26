@@ -54,6 +54,7 @@ import com.startune.music.utils.lyricsContainPhrase
 import com.startune.music.utils.normalizeLyricSearchQuery
 import com.startune.music.utils.toHexString
 import kotlinx.collections.immutable.toImmutableList
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
@@ -72,6 +73,7 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import java.io.File
 import androidx.paging.Pager
 import androidx.paging.PagingConfig
@@ -109,6 +111,7 @@ class MusicRepositoryImpl @Inject constructor(
         private const val LYRIC_SEARCH_BATCH_SIZE = 32
         /** Songs per by-id query, under SQLite's 999 bound-variable limit. */
         private const val SONGS_BY_ID_BATCH_SIZE = 900
+        private const val DIR_FILTER_READY_TIMEOUT_MS = 5_000L
         private const val UNKNOWN_GENRE_NAME = "Unknown"
         private const val UNKNOWN_GENRE_ID = "unknown"
     }
@@ -129,6 +132,9 @@ class MusicRepositoryImpl @Inject constructor(
 
     /** Cached directory filter — recomputed when allowed/blocked dirs preferences change or when the set of song folders changes. */
     data class CachedDirFilter(val allowedParentDirs: List<String> = emptyList(), val applyFilter: Boolean = false)
+
+    /** Completed by the first real [cachedDirFilter] value, so cold one-shot reads can wait for it. */
+    private val dirFilterReady = CompletableDeferred<Unit>()
 
     @OptIn(ExperimentalCoroutinesApi::class)
     private val cachedDirFilter: StateFlow<CachedDirFilter> = combine(
@@ -160,7 +166,20 @@ class MusicRepositoryImpl @Inject constructor(
                     }
             }
         }
+        .onEach { dirFilterReady.complete(Unit) }
         .stateIn(repositoryScope, SharingStarted.Eagerly, CachedDirFilter())
+
+    /**
+     * The directory filter for a one-shot read. The cached value starts as "no filter" and only
+     * becomes real once the allowed/blocked preferences (and, when a filter is configured, the
+     * parent directories query) have emitted, so a cold read, such as Android Auto binding a
+     * dead process, would list excluded folder items. Waiting for the first real value costs
+     * nothing once warm. The timeout only guards against a preferences flow that never emits.
+     */
+    private suspend fun warmDirFilter(): CachedDirFilter {
+        withTimeoutOrNull(DIR_FILTER_READY_TIMEOUT_MS) { dirFilterReady.await() }
+        return cachedDirFilter.value
+    }
 
     private suspend fun Artist.withFolderArtwork(): Artist {
         if (!customImageUri.isNullOrBlank()) return this
@@ -312,7 +331,7 @@ class MusicRepositoryImpl @Inject constructor(
         sortOption: SortOption,
         storageFilter: StorageFilter
     ): List<Song> = withContext(Dispatchers.IO) {
-        val filter = cachedDirFilter.value
+        val filter = warmDirFilter()
         musicDao.getFavoriteSongsPage(
             allowedParentDirs = filter.allowedParentDirs,
             applyDirectoryFilter = filter.applyFilter,
@@ -336,7 +355,7 @@ class MusicRepositoryImpl @Inject constructor(
     }
 
     override suspend fun getRandomSongs(limit: Int): List<Song> = withContext(Dispatchers.IO) {
-        val filter = cachedDirFilter.value
+        val filter = warmDirFilter()
         musicDao.getRandomSongs(limit, filter.allowedParentDirs, filter.applyFilter).map { it.toSong() }
     }
 
@@ -346,7 +365,7 @@ class MusicRepositoryImpl @Inject constructor(
         sortOption: SortOption,
         storageFilter: StorageFilter
     ): List<Song> = withContext(Dispatchers.IO) {
-        val filter = cachedDirFilter.value
+        val filter = warmDirFilter()
         musicDao.getSongsPage(
             allowedParentDirs = filter.allowedParentDirs,
             applyDirectoryFilter = filter.applyFilter,
@@ -367,7 +386,7 @@ class MusicRepositoryImpl @Inject constructor(
         storageFilter: StorageFilter,
         minTracks: Int
     ): List<Album> = withContext(Dispatchers.IO) {
-        val filter = cachedDirFilter.value
+        val filter = warmDirFilter()
         musicDao.getAlbumsPage(
             allowedParentDirs = filter.allowedParentDirs,
             applyDirectoryFilter = filter.applyFilter,
@@ -385,7 +404,7 @@ class MusicRepositoryImpl @Inject constructor(
         sortOption: SortOption,
         storageFilter: StorageFilter
     ): List<Artist> = withContext(Dispatchers.IO) {
-        val filter = cachedDirFilter.value
+        val filter = warmDirFilter()
         val minTracks = userPreferencesRepository.minTracksPerArtistFlow.first()
         musicDao.getArtistsPage(
             allowedParentDirs = filter.allowedParentDirs,
@@ -404,7 +423,7 @@ class MusicRepositoryImpl @Inject constructor(
         sortOption: SortOption,
         storageFilter: StorageFilter
     ): List<Artist> = withContext(Dispatchers.IO) {
-        val filter = cachedDirFilter.value
+        val filter = warmDirFilter()
         val minTracks = userPreferencesRepository.minTracksPerArtistFlow.first()
         musicDao.getArtistsPageByAlbumArtist(
             allowedParentDirs = filter.allowedParentDirs,
@@ -700,14 +719,34 @@ class MusicRepositoryImpl @Inject constructor(
 
     override fun searchAlbums(query: String, minTracks: Int): Flow<List<Album>> {
         if (query.isBlank()) return flowOf(emptyList())
-        return musicDao.searchAlbums(query, emptyList(), false, minTracks).map { entities ->
+        // Same directory filter as searchSongs, so an album that only exists in an
+        // excluded folder does not surface in search, on the phone or in the car.
+        return combine(
+            userPreferencesRepository.allowedDirectoriesFlow,
+            userPreferencesRepository.blockedDirectoriesFlow
+        ) { allowedDirs, blockedDirs ->
+            allowedDirs to blockedDirs
+        }.distinctUntilChanged().flatMapLatest { (allowedDirs, blockedDirs) ->
+            reactiveAllowedDirsFlow(allowedDirs, blockedDirs).flatMapLatest { (allowedParentDirs, applyDirectoryFilter) ->
+                musicDao.searchAlbums(query, allowedParentDirs, applyDirectoryFilter, minTracks)
+            }
+        }.map { entities ->
             entities.map { it.toAlbum() }
         }.flowOn(Dispatchers.IO)
     }
 
     override fun searchArtists(query: String): Flow<List<Artist>> {
         if (query.isBlank()) return flowOf(emptyList())
-        return musicDao.searchArtists(query, emptyList(), false).map { entities ->
+        return combine(
+            userPreferencesRepository.allowedDirectoriesFlow,
+            userPreferencesRepository.blockedDirectoriesFlow
+        ) { allowedDirs, blockedDirs ->
+            allowedDirs to blockedDirs
+        }.distinctUntilChanged().flatMapLatest { (allowedDirs, blockedDirs) ->
+            reactiveAllowedDirsFlow(allowedDirs, blockedDirs).flatMapLatest { (allowedParentDirs, applyDirectoryFilter) ->
+                musicDao.searchArtists(query, allowedParentDirs, applyDirectoryFilter)
+            }
+        }.map { entities ->
             entities.map { it.toArtist() }
         }.withFolderArtwork().flowOn(Dispatchers.IO)
     }
@@ -913,7 +952,7 @@ class MusicRepositoryImpl @Inject constructor(
     }
 
     override suspend fun getAllAlbumsOnce(storageFilter: StorageFilter, minTracks: Int): List<Album> = withContext(Dispatchers.IO) {
-        val filter = cachedDirFilter.value
+        val filter = warmDirFilter()
         musicDao.getAlbumsPage(
             allowedParentDirs = filter.allowedParentDirs,
             applyDirectoryFilter = filter.applyFilter,
@@ -926,7 +965,7 @@ class MusicRepositoryImpl @Inject constructor(
     }
 
     override suspend fun getAllArtistsOnce(): List<Artist> = withContext(Dispatchers.IO) {
-        val filter = cachedDirFilter.value
+        val filter = warmDirFilter()
         musicDao.getArtistsWithSongCountsFiltered(
             allowedParentDirs = filter.allowedParentDirs,
             applyDirectoryFilter = filter.applyFilter,
@@ -1215,7 +1254,7 @@ class MusicRepositoryImpl @Inject constructor(
         sortOption: SortOption,
         storageFilter: com.startune.music.data.model.StorageFilter
     ): List<Long> = withContext(Dispatchers.IO) {
-        val filter = cachedDirFilter.value
+        val filter = warmDirFilter()
         musicDao.getSongIdsSorted(
             allowedParentDirs = filter.allowedParentDirs,
             applyDirectoryFilter = filter.applyFilter,
@@ -1231,7 +1270,7 @@ class MusicRepositoryImpl @Inject constructor(
         sortOption: SortOption,
         storageFilter: com.startune.music.data.model.StorageFilter
     ): List<Long> = withContext(Dispatchers.IO) {
-        val filter = cachedDirFilter.value
+        val filter = warmDirFilter()
         musicDao.getFavoriteSongIdsSorted(
             allowedParentDirs = filter.allowedParentDirs,
             applyDirectoryFilter = filter.applyFilter,

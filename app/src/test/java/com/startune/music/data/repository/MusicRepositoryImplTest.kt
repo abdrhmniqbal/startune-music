@@ -11,7 +11,13 @@ import com.startune.music.data.preferences.PlaylistPreferencesRepository
 import com.startune.music.data.preferences.UserPreferencesRepository
 import com.startune.music.data.database.FavoritesDao
 import io.mockk.*
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -337,5 +343,47 @@ class MusicRepositoryImplTest {
             year = 2023,
             trackNumber = 1
         )
+    }
+
+    @Test
+    fun `cold page read waits for the directory filter instead of listing excluded songs`() = runBlocking {
+        // The blocked folders preference has not emitted yet, as when Android Auto
+        // binds a dead process and asks for the first page right away.
+        val gate = CompletableDeferred<Unit>()
+        val prefs = mockk<UserPreferencesRepository>()
+        every { prefs.allowedDirectoriesFlow } returns flowOf(emptySet())
+        every { prefs.blockedDirectoriesFlow } returns flow {
+            gate.await()
+            emit(setOf("/excluded"))
+        }
+        every { prefs.songsSecondarySortOptionFlow } returns flowOf(null)
+        val dao = mockk<MusicDao>()
+        every { dao.getDistinctParentDirectoriesFlow() } returns flowOf(listOf("/music", "/excluded"))
+        val applyFilterArgs = mutableListOf<Boolean>()
+        coEvery { dao.getSongsPage(any(), any(), any(), any(), any(), any(), any()) } answers {
+            applyFilterArgs += secondArg<Boolean>()
+            emptyList()
+        }
+        val repository = MusicRepositoryImpl(
+            context = mockContext,
+            userPreferencesRepository = prefs,
+            playlistPreferencesRepository = mockPlaylistPreferencesRepository,
+            searchHistoryDao = mockSearchHistoryDao,
+            musicDao = dao,
+            database = mockk(relaxed = true),
+            lyricsRepository = mockLyricsRepository,
+            songRepository = mockSongRepository,
+            favoritesDao = mockFavoritesDao,
+            artistImageRepository = mockArtistImageRepository,
+            folderTreeBuilder = mockk(relaxed = true)
+        )
+
+        val page = async { repository.getSongsPage(limit = 10, offset = 0) }
+        delay(150)
+        assertTrue(applyFilterArgs.isEmpty(), "page query ran before the filter was warm")
+
+        gate.complete(Unit)
+        withTimeout(5_000) { page.await() }
+        assertEquals(listOf(true), applyFilterArgs)
     }
 }
