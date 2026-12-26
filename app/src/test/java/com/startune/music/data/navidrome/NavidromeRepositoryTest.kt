@@ -26,6 +26,7 @@ class NavidromeRepositoryTest {
     @Test
     fun `library fallback does not hide real playlists`() {
         val remotePlaylist = NavidromePlaylistEntity(
+            accountId = "0123456789abcdef",
             id = "playlist-1",
             name = "Favorites",
             comment = null,

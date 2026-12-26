@@ -8,6 +8,7 @@ class NavidromeSongEntityTest {
     @Test
     fun `toSong keeps server id separate from playlist scoped row id`() {
         val entity = NavidromeSongEntity(
+            accountId = "0123456789abcdef",
             id = "__library___song-1",
             navidromeId = "song-1",
             playlistId = "__library__",
@@ -31,8 +32,10 @@ class NavidromeSongEntityTest {
 
         val song = entity.toSong()
 
-        assertThat(song.id).isEqualTo("navidrome___library___song-1")
+        assertThat(song.id).isEqualTo("navidrome_0123456789abcdef:__library___song-1")
         assertThat(song.navidromeId).isEqualTo("song-1")
-        assertThat(song.contentUriString).isEqualTo("navidrome://song-1")
+        assertThat(song.contentUriString).isEqualTo("navidrome://0123456789abcdef/song-1")
+        assertThat(song.albumArtUriString)
+            .isEqualTo("navidrome_cover://0123456789abcdef/cover-1")
     }
 }

@@ -6,6 +6,8 @@ import coil.fetch.SourceResult
 import coil.size.Dimension
 import coil.size.Size
 import com.google.common.truth.Truth.assertThat
+import com.startune.music.data.navidrome.NavidromeAccounts
+import com.startune.music.data.navidrome.NavidromeCoverRef
 import com.startune.music.data.navidrome.NavidromeRepository
 import io.mockk.every
 import io.mockk.mockk
@@ -24,13 +26,18 @@ class NavidromeCoilFetcherTest {
     @TempDir
     lateinit var cacheDir: File
 
-    private val coverUri = mockk<Uri>(relaxed = true) {
-        every { host } returns "al-12"
-        every { getQueryParameter("size") } returns null
+    private val accountId = "0123456789abcdef"
+    private val coverUri = mockk<Uri>(relaxed = true).also { uri ->
+        every { uri.toString() } returns "navidrome_cover://0123456789abcdef/al-12"
+        every { uri.getQueryParameter("size") } returns null
     }
     private val repository = mockk<NavidromeRepository> {
         every { isLoggedIn } returns true
         every { getCoverArtUrl("al-12", 500) } returns "https://gonic.example/rest/getCoverArt.view?id=al-12&size=500"
+    }
+    private val accounts = mockk<NavidromeAccounts> {
+        every { legacyAccountId } returns accountId
+        every { forCover(NavidromeCoverRef(accountId, "al-12")) } returns repository
     }
 
     @Test
@@ -40,7 +47,7 @@ class NavidromeCoilFetcherTest {
 
         // Coil runs fetchers on the ImageLoader's Default dispatcher.
         val fetch = launch(Dispatchers.Default) {
-            NavidromeCoilFetcher(coverUri, repository, server.client, cacheDir).fetch()
+            NavidromeCoilFetcher(coverUri, accounts, server.client, cacheDir).fetch()
             completedNormally = true
         }
         assertThat(server.firstRequestStarted.await(5, TimeUnit.SECONDS)).isTrue()
@@ -55,20 +62,20 @@ class NavidromeCoilFetcherTest {
 
     @Test
     fun `cached cover is served from disk without contacting the server`() = runTest {
-        File(cacheDir, "navidrome_cover_al-12_500.jpg")
+        File(cacheDir, "navidrome_cover_0123456789abcdef_al-12_500.jpg")
             .writeBytes(byteArrayOf(0x89.toByte(), 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A))
         val unreachable = OkHttpClient.Builder()
             .addInterceptor { throw IOException("The server must not be contacted") }
             .build()
 
-        val result = NavidromeCoilFetcher(coverUri, repository, unreachable, cacheDir).fetch()
+        val result = NavidromeCoilFetcher(coverUri, accounts, unreachable, cacheDir).fetch()
 
         assertThat((result as SourceResult).dataSource).isEqualTo(DataSource.DISK)
     }
 
     @Test
     fun `now playing uses separate cached variants for requested sizes`() = runTest {
-        val rawUri = "navidrome_cover://al-12"
+        val rawUri = "navidrome_cover://0123456789abcdef/al-12"
         val originalUri = rawUri.withNavidromeCoverSize(0)
         val highUri = rawUri.withNavidromeCoverSize(800)
         val highCache = RemoteArtworkCache.cacheFileFor(cacheDir, highUri)!!
@@ -77,15 +84,15 @@ class NavidromeCoilFetcherTest {
         assertThat(highCache).isNotEqualTo(RemoteArtworkCache.cacheFileFor(cacheDir, rawUri))
 
         highCache.writeBytes(byteArrayOf(0x89.toByte(), 0x50, 0x4E, 0x47))
-        val sizedCoverUri = mockk<Uri> {
-            every { host } returns "al-12"
-            every { getQueryParameter("size") } returns "800"
+        val sizedCoverUri = mockk<Uri>(relaxed = true).also { uri ->
+            every { uri.toString() } returns "navidrome_cover://0123456789abcdef/al-12?size=800"
+            every { uri.getQueryParameter("size") } returns "800"
         }
         val unavailable = OkHttpClient.Builder()
             .addInterceptor { throw IOException("The server must not be contacted") }
             .build()
 
-        val result = NavidromeCoilFetcher(sizedCoverUri, repository, unavailable, cacheDir).fetch()
+        val result = NavidromeCoilFetcher(sizedCoverUri, accounts, unavailable, cacheDir).fetch()
         assertThat((result as SourceResult).dataSource).isEqualTo(DataSource.DISK)
     }
 
@@ -124,9 +131,23 @@ class NavidromeCoilFetcherTest {
             .addInterceptor { throw IOException("Connection refused") }
             .build()
 
-        val result = NavidromeCoilFetcher(coverUri, repository, failing, cacheDir).fetch()
+        val result = NavidromeCoilFetcher(coverUri, accounts, failing, cacheDir).fetch()
 
         assertThat(result).isNull()
         assertThat(cacheDir.listFiles()).isEmpty()
+    }
+
+    @Test
+    fun `cover cache files are partitioned by account and jellyfin names do not change`() {
+        val accountA = RemoteArtworkCache.cacheFileFor(
+            cacheDir, "navidrome_cover://0123456789abcdef/al-12"
+        )!!
+        val accountB = RemoteArtworkCache.cacheFileFor(
+            cacheDir, "navidrome_cover://fedcba9876543210/al-12"
+        )!!
+        assertThat(accountA.name).isEqualTo("navidrome_cover_0123456789abcdef_al-12_500.jpg")
+        assertThat(accountB.name).isEqualTo("navidrome_cover_fedcba9876543210_al-12_500.jpg")
+        val jellyfin = RemoteArtworkCache.cacheFileFor(cacheDir, "jellyfin_cover://al-12")!!
+        assertThat(jellyfin.name).isEqualTo("jellyfin_cover_al-12_500.jpg")
     }
 }
