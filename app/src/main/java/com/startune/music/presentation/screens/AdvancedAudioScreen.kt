@@ -121,6 +121,11 @@ fun AdvancedAudioScreen(
                 bottom = MiniPlayerHeight + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() + 16.dp,
             ),
         ) {
+            if (state.processingBypassed) {
+                item(key = "eq_bypassed") {
+                    EqualizerBypassedBanner()
+                }
+            }
             item(key = "headphone_correction") {
                 SettingsSection(title = stringResource(R.string.headphone_correction_title), icon = {}) {
                     ExpressiveSettingsGroup {

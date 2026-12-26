@@ -7,6 +7,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- The equalizer and advanced audio screens now say when bit-perfect or DAC mode is bypassing every effect, and the note clears as soon as the bypass lifts.
 - Loudness analysis for untagged songs now sits under ReplayGain: while ReplayGain is off its toggle is disabled with an explanation and the background analysis pauses, resuming when ReplayGain is back on.
 - Bit-perfect USB output and the DAC effects bypass now also bypass ReplayGain and every equalizer layer, so the signal reaches the DAC unprocessed.
 - Songs with EBU R128 gain tags now play at the same reference level as ReplayGain-tagged and measured songs instead of 5 dB quieter.

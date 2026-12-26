@@ -5,6 +5,10 @@
     <string name="advanced_audio_entry_subtitle">Parametric EQ, headphone correction and crossfeed</string>
     <string name="advanced_audio_entry_on">On</string>
 
+    <!-- Shown on the equalizer and advanced audio screens while bit-perfect or DAC mode bypasses every effect -->
+    <string name="equalizer_bypassed_title">Equalizer bypassed</string>
+    <string name="equalizer_bypassed_body">Bit-perfect or DAC mode is on, so the equalizer and audio effects are not changing the sound right now. Your settings apply again when that mode is off.</string>
+
     <!-- Headphone correction -->
     <string name="headphone_correction_title">Headphone correction</string>
     <string name="headphone_correction_subtitle">Tune your headphones toward a neutral reference with AutoEq profiles</string>

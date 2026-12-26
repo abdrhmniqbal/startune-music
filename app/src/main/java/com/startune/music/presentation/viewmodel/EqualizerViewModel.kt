@@ -6,6 +6,7 @@ import com.startune.music.data.equalizer.EqualizerManager
 import com.startune.music.data.equalizer.EqualizerPreset
 import com.startune.music.data.preferences.EqualizerPreferencesRepository
 import com.startune.music.data.preferences.UserPreferencesRepository
+import com.startune.music.data.service.player.DualPlayerEngine
 import com.startune.music.di.AppScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -46,6 +47,7 @@ data class EqualizerUiState(
     val isVirtualizerDismissed: Boolean = false,
     val isLoudnessDismissed: Boolean = false,
     val advancedAudioActive: Boolean = false,
+    val processingBypassed: Boolean = false,
     val customPresets: ImmutableList<EqualizerPreset> = persistentListOf(),
     val pinnedPresetsNames: ImmutableList<String> = persistentListOf(),
 ) {
@@ -65,6 +67,7 @@ data class EqualizerUiState(
 class EqualizerViewModel @Inject constructor(
     private val equalizerManager: EqualizerManager,
     private val equalizerPreferencesRepository: EqualizerPreferencesRepository,
+    private val engine: DualPlayerEngine,
     @param:AppScope private val appScope: CoroutineScope,
     @param:dagger.hilt.android.qualifiers.ApplicationContext private val context: android.content.Context
 ) : ViewModel() {
@@ -94,6 +97,7 @@ class EqualizerViewModel @Inject constructor(
         initializeEqualizer()
         observeEqualizerState()
         observeAdvancedAudioState()
+        observeProcessingBypassed()
         loadSystemVolume()
     }
     
@@ -187,6 +191,7 @@ class EqualizerViewModel @Inject constructor(
                     customPresets = customPresets.toImmutableList(),
                     pinnedPresetsNames = pinnedPresets.toImmutableList(),
                     advancedAudioActive = _uiState.value.advancedAudioActive,
+                    processingBypassed = _uiState.value.processingBypassed,
                     isBassBoostSupported = _uiState.value.isBassBoostSupported,
                     isVirtualizerSupported = _uiState.value.isVirtualizerSupported,
                     isLoudnessEnhancerSupported = _uiState.value.isLoudnessEnhancerSupported
@@ -206,6 +211,19 @@ class EqualizerViewModel @Inject constructor(
                     settings.headphoneCorrection.isActive ||
                     settings.crossfeedEnabled
                 _uiState.update { it.copy(advancedAudioActive = active) }
+            }
+        }
+    }
+
+    /**
+     * Bit-perfect USB output and the DAC effects bypass silence every effect layer, so
+     * the screen says so while either holds. The engine flow flips live when the mode,
+     * the DAC route or the bypass toggle changes, and the banner follows it.
+     */
+    private fun observeProcessingBypassed() {
+        viewModelScope.launch {
+            engine.processingBypassed.collect { bypassed ->
+                _uiState.update { it.copy(processingBypassed = bypassed) }
             }
         }
     }

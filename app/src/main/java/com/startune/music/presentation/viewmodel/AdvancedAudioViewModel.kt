@@ -9,11 +9,12 @@ import com.startune.music.data.equalizer.CrossfeedLevel
 import com.startune.music.data.equalizer.HeadphoneCorrection
 import com.startune.music.data.equalizer.ParametricEq
 import com.startune.music.data.equalizer.ParametricFilter
+import com.startune.music.data.service.player.DualPlayerEngine
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import javax.inject.Inject
@@ -24,24 +25,35 @@ data class AdvancedAudioUiState(
     val headphoneCorrection: HeadphoneCorrection = HeadphoneCorrection(),
     val crossfeedEnabled: Boolean = false,
     val crossfeedLevel: CrossfeedLevel = CrossfeedLevel.DEFAULT,
+    val processingBypassed: Boolean = false,
 )
 
-private fun AudioEffectsSettings.toUiState() = AdvancedAudioUiState(
+private fun AudioEffectsSettings.toUiState(processingBypassed: Boolean) = AdvancedAudioUiState(
     parametricEq = parametricEq,
     headphoneCorrection = headphoneCorrection,
     crossfeedEnabled = crossfeedEnabled,
     crossfeedLevel = crossfeedLevel,
+    processingBypassed = processingBypassed,
 )
 
 @HiltViewModel
 class AdvancedAudioViewModel @Inject constructor(
     private val controller: AdvancedEffectsController,
+    private val engine: DualPlayerEngine,
 ) : ViewModel() {
 
-    val uiState: StateFlow<AdvancedAudioUiState> = controller.settings
-        .map { it.toUiState() }
+    // Bit-perfect USB output and the DAC effects bypass silence every layer on this
+    // screen too, so the bypass state rides along and the banner follows it live.
+    val uiState: StateFlow<AdvancedAudioUiState> = combine(
+        controller.settings,
+        engine.processingBypassed,
+    ) { settings, bypassed -> settings.toUiState(bypassed) }
         .distinctUntilChanged()
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), controller.settings.value.toUiState())
+        .stateIn(
+            viewModelScope,
+            SharingStarted.WhileSubscribed(5_000),
+            controller.settings.value.toUiState(engine.processingBypassed.value),
+        )
 
     init {
         // The service normally restored already; this covers opening the screen before playback.
