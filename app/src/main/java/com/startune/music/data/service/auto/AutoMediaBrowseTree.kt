@@ -18,7 +18,9 @@ import com.startune.music.data.model.Song
 import com.startune.music.data.model.SortOption
 import com.startune.music.data.model.StorageFilter
 import com.startune.music.data.preferences.PlaylistPreferencesRepository
+import com.startune.music.data.preferences.UserPreferencesRepository
 import com.startune.music.data.repository.MusicRepository
+import com.startune.music.presentation.viewmodel.DailyMixStateHolder
 import com.startune.music.utils.MediaItemBuilder
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.first
@@ -108,7 +110,7 @@ internal data class AutoVoiceRequest(
 
 /**
  * The media library browsed from Android Auto and other media browsers: Recently played,
- * Liked songs, Playlists, Albums, Artists and Songs. Local and Navidrome/Jellyfin songs are
+ * Liked songs, Daily Mix, Playlists, Albums, Artists and Songs. Local and Navidrome/Jellyfin songs are
  * listed alike; cloud songs play through the engine's usual stream resolution. Songs in
  * excluded folders never list or queue: album and artist song lists are re-resolved through
  * [MusicRepository.getSongsByIdsOnce], the call that applies the directory filter.
@@ -120,6 +122,8 @@ class AutoMediaBrowseTree @Inject constructor(
     private val musicRepository: MusicRepository,
     private val playlistPreferencesRepository: PlaylistPreferencesRepository,
     private val engagementDao: EngagementDao,
+    private val dailyMixStateHolder: DailyMixStateHolder,
+    private val userPreferencesRepository: UserPreferencesRepository,
 ) {
 
     internal fun rootItem(childLimit: Int?): MediaItem = folderItem(
@@ -179,12 +183,15 @@ class AutoMediaBrowseTree @Inject constructor(
         val albumsTitle = label(AutoCategory.ALBUMS)
         val artistsTitle = label(AutoCategory.ARTISTS)
         val playlistsTitle = label(AutoCategory.PLAYLISTS)
-        return buildList(songs.size + albums.size + artists.size + playlists.size) {
+        return buildList(songs.size + albums.size + artists.size + playlists.size + 1) {
             // A song found by search plays on with the rest of its album.
             songs.forEach { add(songItem(it, AutoNode.Album(it.albumId), groupTitle = songsTitle)) }
             albums.forEach { add(albumItem(it, groupTitle = albumsTitle)) }
             artists.forEach { add(artistItem(it, groupTitle = artistsTitle)) }
             playlists.forEach { add(playlistItem(it, groupTitle = playlistsTitle)) }
+            if (isDailyMixSearch(trimmed)) {
+                add(categoryItem(AutoCategory.DAILY_MIX, groupTitle = playlistsTitle))
+            }
         }
     }
 
@@ -212,6 +219,7 @@ class AutoMediaBrowseTree @Inject constructor(
             AutoVoiceRequest.Focus.ARTIST -> artistQueue(request.artist ?: query, exact = false)
             AutoVoiceRequest.Focus.ALBUM -> albumQueue(request.album ?: query, exact = false)
             AutoVoiceRequest.Focus.PLAYLIST -> playlistQueue(request.playlist ?: query, exact = false)
+                ?: dailyMixQueue(request.playlist ?: query)
             AutoVoiceRequest.Focus.SONG -> songQueue(request.title ?: query, request.artist)
             AutoVoiceRequest.Focus.ANY -> if (query.isEmpty()) {
                 queueOf(recentSongs(), startIndex = 0)
@@ -220,6 +228,7 @@ class AutoMediaBrowseTree @Inject constructor(
                 artistQueue(query, exact = true)
                     ?: albumQueue(query, exact = true)
                     ?: playlistQueue(query, exact = true)
+                    ?: dailyMixQueue(query)
                     ?: songQueue(query, artist = null)
                     ?: artistQueue(query, exact = false)
                     ?: albumQueue(query, exact = false)
@@ -244,6 +253,7 @@ class AutoMediaBrowseTree @Inject constructor(
             AutoCategory.FAVORITES -> musicRepository
                 .getFavoriteSongsPage(limit = page.limit, offset = page.offset)
                 .map { songItem(it, parent = node) }
+            AutoCategory.DAILY_MIX -> page.slice(dailyMixSongs()).map { songItem(it, parent = node) }
             AutoCategory.PLAYLISTS -> page.slice(playlistPreferencesRepository.getPlaylistsOnce())
                 .map(::playlistItem)
             AutoCategory.ALBUMS -> musicRepository
@@ -266,6 +276,7 @@ class AutoMediaBrowseTree @Inject constructor(
         is AutoNode.Playlist -> findPlaylist(folder.playlistId)?.let { songsByIds(it.songIds) }.orEmpty()
         is AutoNode.Category -> when (folder.category) {
             AutoCategory.RECENT -> recentSongs()
+            AutoCategory.DAILY_MIX -> dailyMixSongs()
             else -> emptyList()
         }
         else -> emptyList()
@@ -277,6 +288,19 @@ class AutoMediaBrowseTree @Inject constructor(
 
     private suspend fun recentSongs(): List<Song> {
         val ids = engagementDao.getRecentlyPlayedSongs(MAX_RECENT_SONGS).map { it.songId }
+        return songsByIds(ids)
+    }
+
+    /**
+     * Today's Daily Mix in mix order. The shown mix wins while the app has one, so songs
+     * removed from it or a replacement applied for today hold in the car too; before the
+     * app has loaded it (a cold start from Android Auto) the saved mix ids stand in.
+     * Either way the ids are re-resolved through [songsByIds], so songs in excluded
+     * folders never list or queue, exactly like the rest of the tree.
+     */
+    private suspend fun dailyMixSongs(): List<Song> {
+        val shownIds = dailyMixStateHolder.dailyMixSongs.value.map { it.id }
+        val ids = shownIds.ifEmpty { userPreferencesRepository.dailyMixSongIdsFlow.first() }
         return songsByIds(ids)
     }
 
@@ -293,13 +317,14 @@ class AutoMediaBrowseTree @Inject constructor(
     // --- Queues ---
 
     private suspend fun folderQueue(folder: AutoNode, songId: String?): AutoQueue? {
-        if (folder is AutoNode.Category && folder.category != AutoCategory.RECENT) {
+        if (folder is AutoNode.Category &&
+            (folder.category == AutoCategory.SONGS || folder.category == AutoCategory.FAVORITES)
+        ) {
             val sortedIds = when (folder.category) {
                 AutoCategory.SONGS ->
                     musicRepository.getSongIdsSorted(SortOption.SongDefaultOrder, StorageFilter.ALL)
-                AutoCategory.FAVORITES ->
+                else ->
                     musicRepository.getFavoriteSongIdsSorted(SortOption.LikedSongTitleAZ, StorageFilter.ALL)
-                else -> return null
             }
             return sortedIdsQueue(sortedIds.map(Long::toString), songId) ?: songId?.let { singleSongQueue(it) }
         }
@@ -334,6 +359,23 @@ class AutoMediaBrowseTree @Inject constructor(
             playlistId = playlistId,
         )
     }
+
+    /** Queue for a voice request naming the Daily Mix, in the app language or English. */
+    private suspend fun dailyMixQueue(name: String): AutoQueue? {
+        if (!isDailyMixName(name)) return null
+        return queueOf(dailyMixSongs(), startIndex = 0)
+    }
+
+    private fun isDailyMixName(name: String): Boolean {
+        val trimmed = name.trim()
+        return trimmed.equals(label(AutoCategory.DAILY_MIX), ignoreCase = true) ||
+            trimmed.equals(DAILY_MIX_ENGLISH_NAME, ignoreCase = true) ||
+            trimmed.equals("my $DAILY_MIX_ENGLISH_NAME", ignoreCase = true)
+    }
+
+    private fun isDailyMixSearch(query: String): Boolean =
+        label(AutoCategory.DAILY_MIX).contains(query, ignoreCase = true) ||
+            DAILY_MIX_ENGLISH_NAME.contains(query, ignoreCase = true)
 
     private suspend fun artistQueue(name: String, exact: Boolean): AutoQueue? {
         val artist = pickByName(musicRepository.searchArtists(name.trim()).first(), name, exact) { it.name }
@@ -382,15 +424,16 @@ class AutoMediaBrowseTree @Inject constructor(
     private fun labelRes(category: AutoCategory): Int = when (category) {
         AutoCategory.RECENT -> R.string.presentation_batch_g_recently_played_title
         AutoCategory.FAVORITES -> R.string.queue_name_liked_songs
+        AutoCategory.DAILY_MIX -> R.string.presentation_batch_b_daily_mix_title
         AutoCategory.PLAYLISTS -> R.string.library_tab_playlists
         AutoCategory.ALBUMS -> R.string.library_tab_albums
         AutoCategory.ARTISTS -> R.string.library_tab_artists
         AutoCategory.SONGS -> R.string.library_tab_songs
     }
 
-    private fun categoryItem(category: AutoCategory): MediaItem {
+    private fun categoryItem(category: AutoCategory, groupTitle: String? = null): MediaItem {
         val mediaType = when (category) {
-            AutoCategory.PLAYLISTS -> MediaMetadata.MEDIA_TYPE_FOLDER_PLAYLISTS
+            AutoCategory.PLAYLISTS, AutoCategory.DAILY_MIX -> MediaMetadata.MEDIA_TYPE_FOLDER_PLAYLISTS
             AutoCategory.ALBUMS -> MediaMetadata.MEDIA_TYPE_FOLDER_ALBUMS
             AutoCategory.ARTISTS -> MediaMetadata.MEDIA_TYPE_FOLDER_ARTISTS
             AutoCategory.RECENT, AutoCategory.FAVORITES, AutoCategory.SONGS ->
@@ -406,6 +449,7 @@ class AutoMediaBrowseTree @Inject constructor(
             title = label(category),
             mediaType = mediaType,
             browsableChildStyle = childStyle,
+            groupTitle = groupTitle,
         )
     }
 
@@ -499,5 +543,6 @@ class AutoMediaBrowseTree @Inject constructor(
         private const val MAX_RECENT_SONGS = 50
         private const val MAX_SEARCH_SONGS = 50
         private const val MAX_SEARCH_GROUP = 20
+        private const val DAILY_MIX_ENGLISH_NAME = "Daily Mix"
     }
 }

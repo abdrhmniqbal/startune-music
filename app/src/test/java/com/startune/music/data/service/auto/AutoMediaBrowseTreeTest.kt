@@ -12,11 +12,15 @@ import com.startune.music.data.model.SortOption
 import com.startune.music.data.model.Song
 import com.startune.music.data.model.StorageFilter
 import com.startune.music.data.preferences.PlaylistPreferencesRepository
+import com.startune.music.data.preferences.UserPreferencesRepository
 import com.startune.music.data.repository.MusicRepository
+import com.startune.music.presentation.viewmodel.DailyMixStateHolder
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
+import kotlinx.collections.immutable.persistentListOf
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Test
@@ -27,6 +31,7 @@ class AutoMediaBrowseTreeTest {
         R.string.app_name to "Startune Music",
         R.string.presentation_batch_g_recently_played_title to "Escuchado recientemente",
         R.string.queue_name_liked_songs to "Canciones que te gustan",
+        R.string.presentation_batch_b_daily_mix_title to "Mezcla diaria",
         R.string.library_tab_playlists to "Listas",
         R.string.library_tab_albums to "Álbumes",
         R.string.library_tab_artists to "Artistas",
@@ -39,7 +44,20 @@ class AutoMediaBrowseTreeTest {
     private val musicRepository = mockk<MusicRepository>()
     private val playlistRepository = mockk<PlaylistPreferencesRepository>()
     private val engagementDao = mockk<EngagementDao>()
-    private val tree = AutoMediaBrowseTree(context, musicRepository, playlistRepository, engagementDao)
+    private val dailyMixStateHolder = mockk<DailyMixStateHolder> {
+        every { dailyMixSongs } returns MutableStateFlow(persistentListOf())
+    }
+    private val userPreferencesRepository = mockk<UserPreferencesRepository> {
+        every { dailyMixSongIdsFlow } returns flowOf(emptyList())
+    }
+    private val tree = AutoMediaBrowseTree(
+        context,
+        musicRepository,
+        playlistRepository,
+        engagementDao,
+        dailyMixStateHolder,
+        userPreferencesRepository,
+    )
 
     /** Resolving ids returns every song, as when no folder is excluded. */
     private fun resolveAllIds() {
@@ -49,14 +67,16 @@ class AutoMediaBrowseTreeTest {
     }
 
     @Test
-    fun `root lists the six folders with localized titles`() = runTest {
+    fun `root lists the seven folders with localized titles`() = runTest {
         val children = tree.children(AutoMediaIds.idOf(AutoNode.Root(null)), AutoPage.of(0, Int.MAX_VALUE))!!
 
         assertThat(children.map { it.mediaId }).containsExactly(
-            "auto/recent", "auto/favorites", "auto/playlists", "auto/albums", "auto/artists", "auto/songs"
+            "auto/recent", "auto/favorites", "auto/daily-mix", "auto/playlists",
+            "auto/albums", "auto/artists", "auto/songs"
         ).inOrder()
         assertThat(children.map { it.mediaMetadata.title.toString() }).containsExactly(
-            "Escuchado recientemente", "Canciones que te gustan", "Listas", "Álbumes", "Artistas", "Canciones"
+            "Escuchado recientemente", "Canciones que te gustan", "Mezcla diaria", "Listas",
+            "Álbumes", "Artistas", "Canciones"
         ).inOrder()
         assertThat(children.all { it.mediaMetadata.isBrowsable == true && it.mediaMetadata.isPlayable == false })
             .isTrue()
@@ -69,11 +89,12 @@ class AutoMediaBrowseTreeTest {
         val children = tree.children(rootId, AutoPage.of(0, Int.MAX_VALUE))!!
 
         assertThat(children.map { it.mediaId })
-            .containsExactly("auto/recent", "auto/favorites", "auto/playlists", "auto/more/3").inOrder()
+            .containsExactly("auto/recent", "auto/favorites", "auto/daily-mix", "auto/more/3").inOrder()
         assertThat(children.last().mediaMetadata.title.toString()).isEqualTo("Biblioteca")
 
         val more = tree.children("auto/more/3", AutoPage.of(0, Int.MAX_VALUE))!!
-        assertThat(more.map { it.mediaId }).containsExactly("auto/albums", "auto/artists", "auto/songs").inOrder()
+        assertThat(more.map { it.mediaId })
+            .containsExactly("auto/playlists", "auto/albums", "auto/artists", "auto/songs").inOrder()
     }
 
     @Test
@@ -356,6 +377,84 @@ class AutoMediaBrowseTreeTest {
                 AutoVoiceRequest(query = "Hidden", focus = AutoVoiceRequest.Focus.ALBUM)
             )
         ).isNull()
+    }
+
+    @Test
+    fun `daily mix lists the shown mix in order and queues from a song or the folder`() = runTest {
+        every { dailyMixStateHolder.dailyMixSongs } returns
+            MutableStateFlow(persistentListOf(song("8"), song("2"), song("5")))
+        coEvery { musicRepository.getSongsByIdsOnce(any()) } answers {
+            // Repository order is its own; the mix order must win.
+            firstArg<Collection<String>>().reversed().map { song(it) }
+        }
+
+        val children = tree.children("auto/daily-mix", AutoPage.of(0, Int.MAX_VALUE))!!
+        assertThat(children.map { it.mediaId })
+            .containsExactly("auto/daily-mix#8", "auto/daily-mix#2", "auto/daily-mix#5").inOrder()
+        assertThat(children.all { it.mediaMetadata.isPlayable == true }).isTrue()
+
+        val queue = tree.queueFor("auto/daily-mix#2")!!
+        assertThat(queue.songs.map { it.id }).containsExactly("8", "2", "5").inOrder()
+        assertThat(queue.startIndex).isEqualTo(1)
+
+        val folderQueue = tree.queueFor("auto/daily-mix")!!
+        assertThat(folderQueue.songs.map { it.id }).containsExactly("8", "2", "5").inOrder()
+        assertThat(folderQueue.startIndex).isEqualTo(0)
+    }
+
+    @Test
+    fun `daily mix falls back to the saved mix before the app has loaded it`() = runTest {
+        every { userPreferencesRepository.dailyMixSongIdsFlow } returns flowOf(listOf("8", "2"))
+        coEvery { musicRepository.getSongsByIdsOnce(listOf("8", "2")) } returns listOf(song("2"), song("8"))
+
+        val children = tree.children("auto/daily-mix", AutoPage.of(0, Int.MAX_VALUE))!!
+
+        assertThat(children.map { it.mediaId }).containsExactly("auto/daily-mix#8", "auto/daily-mix#2").inOrder()
+    }
+
+    @Test
+    fun `excluded folder songs never list or queue from the daily mix`() = runTest {
+        every { dailyMixStateHolder.dailyMixSongs } returns
+            MutableStateFlow(persistentListOf(song("1"), song("2"), song("3")))
+        // getSongsByIdsOnce applies the directory filter; song 2 sits in an excluded folder.
+        coEvery { musicRepository.getSongsByIdsOnce(any()) } answers {
+            firstArg<Collection<String>>().filter { it != "2" }.map { song(it) }
+        }
+
+        val children = tree.children("auto/daily-mix", AutoPage.of(0, Int.MAX_VALUE))!!
+        assertThat(children.map { it.mediaId }).containsExactly("auto/daily-mix#1", "auto/daily-mix#3").inOrder()
+
+        val queue = tree.queueFor("auto/daily-mix#3")!!
+        assertThat(queue.songs.map { it.id }).containsExactly("1", "3").inOrder()
+        assertThat(queue.startIndex).isEqualTo(1)
+
+        // A hand crafted id for the excluded song queues nothing and resolves to no item.
+        assertThat(tree.queueFor("auto/daily-mix#2")).isNull()
+        assertThat(tree.item("auto/daily-mix#2")).isNull()
+        assertThat(tree.containsSong("2")).isFalse()
+    }
+
+    @Test
+    fun `voice and search naming the daily mix find the mix`() = runTest {
+        every { dailyMixStateHolder.dailyMixSongs } returns
+            MutableStateFlow(persistentListOf(song("8"), song("2")))
+        resolveAllIds()
+        every { musicRepository.searchArtists(any()) } returns flowOf(emptyList())
+        every { musicRepository.searchAlbums(any(), any()) } returns flowOf(emptyList())
+        every { musicRepository.searchSongs(any()) } returns flowOf(emptyList())
+        coEvery { musicRepository.searchPlaylists(any()) } returns emptyList()
+
+        val english = tree.voiceQueue(AutoVoiceRequest(query = "Daily Mix"))!!
+        assertThat(english.songs.map { it.id }).containsExactly("8", "2").inOrder()
+
+        val localized = tree.voiceQueue(
+            AutoVoiceRequest(query = "Mezcla diaria", focus = AutoVoiceRequest.Focus.PLAYLIST)
+        )!!
+        assertThat(localized.songs.map { it.id }).containsExactly("8", "2").inOrder()
+
+        val results = tree.search("daily")
+        assertThat(results.map { it.mediaId }).containsExactly("auto/daily-mix")
+        assertThat(results.single().mediaMetadata.isBrowsable).isTrue()
     }
 
     private fun song(

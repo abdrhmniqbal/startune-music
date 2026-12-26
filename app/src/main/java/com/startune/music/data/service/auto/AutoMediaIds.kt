@@ -7,6 +7,7 @@ import java.net.URLEncoder
 internal enum class AutoCategory(val mediaId: String) {
     RECENT("auto/recent"),
     FAVORITES("auto/favorites"),
+    DAILY_MIX("auto/daily-mix"),
     PLAYLISTS("auto/playlists"),
     ALBUMS("auto/albums"),
     ARTISTS("auto/artists"),
@@ -14,7 +15,7 @@ internal enum class AutoCategory(val mediaId: String) {
 
     /** Whether the folder lists songs directly, so a song in it can carry it as play context. */
     val holdsSongs: Boolean
-        get() = this == RECENT || this == FAVORITES || this == SONGS
+        get() = this == RECENT || this == FAVORITES || this == DAILY_MIX || this == SONGS
 }
 
 /** A node of the media library exposed to Android Auto and other media browsers. */

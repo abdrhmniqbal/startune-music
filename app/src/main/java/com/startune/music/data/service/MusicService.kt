@@ -96,6 +96,7 @@ import com.startune.music.data.model.WidgetThemeColors
 import com.startune.music.data.preferences.AlbumArtColorAccuracy
 import com.startune.music.data.preferences.AlbumArtPaletteStyle
 import com.startune.music.presentation.viewmodel.ColorSchemeProcessor
+import com.startune.music.presentation.viewmodel.DailyMixStateHolder
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
@@ -222,6 +223,8 @@ class MusicService : MediaLibraryService() {
     lateinit var automationCommandRunner: AutomationCommandRunner
     @Inject
     lateinit var autoMediaBrowseTreeProvider: dagger.Lazy<AutoMediaBrowseTree>
+    @Inject
+    lateinit var dailyMixStateHolder: DailyMixStateHolder
     @Inject
     @AppScope
     lateinit var appScope: CoroutineScope
@@ -1064,6 +1067,18 @@ class MusicService : MediaLibraryService() {
                 if (oldIds != ids) {
                     mediaSession?.notifyChildrenChanged(AutoCategory.FAVORITES.mediaId, ids.size, null)
                 }
+            }
+        }
+
+        // A regenerated, replaced or trimmed Daily Mix refreshes the car folder too.
+        serviceScope.launch {
+            var lastDailyMixIds: List<String>? = null
+            dailyMixStateHolder.dailyMixSongs.collect { songs ->
+                val ids = songs.map { it.id }
+                if (lastDailyMixIds != null && lastDailyMixIds != ids) {
+                    mediaSession?.notifyChildrenChanged(AutoCategory.DAILY_MIX.mediaId, ids.size, null)
+                }
+                lastDailyMixIds = ids
             }
         }
     }
