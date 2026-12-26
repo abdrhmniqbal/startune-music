@@ -48,6 +48,10 @@ class EqualizerManager @Inject constructor(
             virtualizerStrength = preferences.virtualizerStrengthFlow.first(),
             loudnessEnabled = preferences.loudnessEnhancerEnabledFlow.first(),
             loudnessGainMb = preferences.loudnessEnhancerStrengthFlow.first(),
+            parametricEq = preferences.parametricEqFlow.first(),
+            headphoneCorrection = preferences.headphoneCorrectionFlow.first(),
+            crossfeedEnabled = preferences.crossfeedEnabledFlow.first(),
+            crossfeedLevel = preferences.crossfeedLevelFlow.first(),
         )
         restored = true
     }
@@ -79,6 +83,15 @@ class EqualizerManager @Inject constructor(
     /** Loudness gain in millibels, 0..1000 (0..10 dB). */
     fun setLoudnessEnhancerStrength(strength: Int) =
         _settings.update { it.copy(loudnessGainMb = strength.coerceIn(0, 1000)) }
+
+    fun setParametricEq(eq: ParametricEq) =
+        _settings.update { it.copy(parametricEq = eq.sanitized()) }
+
+    fun setHeadphoneCorrection(correction: HeadphoneCorrection) =
+        _settings.update { it.copy(headphoneCorrection = correction.sanitized()) }
+
+    fun setCrossfeed(enabled: Boolean, level: CrossfeedLevel) =
+        _settings.update { it.copy(crossfeedEnabled = enabled, crossfeedLevel = level) }
 
     /** Presets saved by older versions can have fewer bands; missing ones are flat. */
     private fun List<Int>.toBands(): List<Int> = List(EqualizerDsp.BAND_COUNT) { getOrElse(it) { 0 } }

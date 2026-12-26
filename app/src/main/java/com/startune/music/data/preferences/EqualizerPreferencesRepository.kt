@@ -6,7 +6,10 @@ import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
+import com.startune.music.data.equalizer.CrossfeedLevel
 import com.startune.music.data.equalizer.EqualizerPreset
+import com.startune.music.data.equalizer.HeadphoneCorrection
+import com.startune.music.data.equalizer.ParametricEq
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
@@ -37,6 +40,10 @@ class EqualizerPreferencesRepository @Inject constructor(
         val VIEW_MODE = stringPreferencesKey("equalizer_view_mode")
         val CUSTOM_PRESETS = stringPreferencesKey("custom_presets_json")
         val PINNED_PRESETS = stringPreferencesKey("pinned_presets_json")
+        val PARAMETRIC_EQ = stringPreferencesKey("parametric_eq_json")
+        val HEADPHONE_CORRECTION = stringPreferencesKey("headphone_correction_json")
+        val CROSSFEED_ENABLED = booleanPreferencesKey("crossfeed_enabled")
+        val CROSSFEED_LEVEL = stringPreferencesKey("crossfeed_level")
     }
 
     val equalizerViewModeFlow: Flow<UserPreferencesRepository.EqualizerViewMode> = dataStore.data.map { preferences ->
@@ -140,6 +147,52 @@ class EqualizerPreferencesRepository @Inject constructor(
             EqualizerPreset.ALL_PRESETS.map { it.name }
         }
     }
+
+    /** Parametric EQ layer; absent or corrupt JSON means the default, switched off. */
+    val parametricEqFlow: Flow<ParametricEq> = dataStore.data.map { preferences ->
+        preferences[Keys.PARAMETRIC_EQ]?.let { stored ->
+            try {
+                json.decodeFromString<ParametricEq>(stored).sanitized()
+            } catch (_: Exception) {
+                null
+            }
+        } ?: ParametricEq()
+    }
+
+    /** Chosen AutoEq profile; absent or corrupt JSON means none picked, switched off. */
+    val headphoneCorrectionFlow: Flow<HeadphoneCorrection> = dataStore.data.map { preferences ->
+        preferences[Keys.HEADPHONE_CORRECTION]?.let { stored ->
+            try {
+                json.decodeFromString<HeadphoneCorrection>(stored).sanitized()
+            } catch (_: Exception) {
+                null
+            }
+        } ?: HeadphoneCorrection()
+    }
+
+    val crossfeedEnabledFlow: Flow<Boolean> = dataStore.data.map { preferences ->
+        preferences[Keys.CROSSFEED_ENABLED] ?: false
+    }
+
+    val crossfeedLevelFlow: Flow<CrossfeedLevel> = dataStore.data.map { preferences ->
+        CrossfeedLevel.fromStorageKey(preferences[Keys.CROSSFEED_LEVEL])
+    }
+
+    suspend fun setParametricEq(eq: ParametricEq) =
+        dataStore.edit { preferences ->
+            preferences[Keys.PARAMETRIC_EQ] = json.encodeToString(eq.sanitized())
+        }
+
+    suspend fun setHeadphoneCorrection(correction: HeadphoneCorrection) =
+        dataStore.edit { preferences ->
+            preferences[Keys.HEADPHONE_CORRECTION] = json.encodeToString(correction.sanitized())
+        }
+
+    suspend fun setCrossfeed(enabled: Boolean, level: CrossfeedLevel) =
+        dataStore.edit { preferences ->
+            preferences[Keys.CROSSFEED_ENABLED] = enabled
+            preferences[Keys.CROSSFEED_LEVEL] = level.storageKey
+        }
 
     suspend fun setEqualizerViewMode(mode: UserPreferencesRepository.EqualizerViewMode) =
         dataStore.edit { preferences ->
