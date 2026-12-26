@@ -2,6 +2,7 @@
 
 import android.os.ParcelFileDescriptor
 import com.kyant.taglib.TagLib
+import com.startune.music.data.loudness.LoudnessStore
 import timber.log.Timber
 import java.io.File
 import javax.inject.Inject
@@ -17,9 +18,18 @@ import kotlin.math.pow
  *
  * The gain is converted to a linear volume multiplier: 10^(gainDb / 20)
  * and clamped to [0.0, 1.0] to avoid clipping.
+ *
+ * Songs without a track gain tag fall back to the loudness measured by the background scan
+ * ([LoudnessStore]) while [useMeasuredLoudness] is on. Tag gains always win.
  */
 @Singleton
-class ReplayGainManager @Inject constructor() {
+class ReplayGainManager @Inject constructor(
+    private val loudnessStore: LoudnessStore,
+) {
+
+    /** Mirrors "Analyze loudness of untagged songs". */
+    @Volatile
+    var useMeasuredLoudness: Boolean = false
 
     private val cache = object : LinkedHashMap<String, ReplayGainValues?>(64, 0.75f, true) {
         override fun removeEldestEntry(eldest: Map.Entry<String, ReplayGainValues?>) = size > 200
@@ -58,12 +68,27 @@ class ReplayGainManager @Inject constructor() {
      */
     fun getCachedReplayGain(filePath: String): ReplayGainValues? {
         if (filePath.isBlank()) return null
-        return synchronized(cache) { cache[filePath] }
+        return withMeasuredFallback(filePath, synchronized(cache) { cache[filePath] })
     }
 
     fun readReplayGain(filePath: String): ReplayGainValues? {
         if (filePath.isBlank()) return null
-        return readTagReplayGain(filePath)
+        if (useMeasuredLoudness) loudnessStore.load()
+        return withMeasuredFallback(filePath, readTagReplayGain(filePath))
+    }
+
+    /**
+     * Measured loudness fills the gaps tags leave: a track gain tag is returned untouched,
+     * otherwise the measured track gain applies, with a tagged album gain still winning over
+     * the measured album gain.
+     */
+    internal fun withMeasuredFallback(filePath: String, tagged: ReplayGainValues?): ReplayGainValues? {
+        if (!useMeasuredLoudness || tagged?.trackGainDb != null) return tagged
+        val measured = loudnessStore.gainFor(filePath) ?: return tagged
+        return ReplayGainValues(
+            trackGainDb = measured.trackGainDb,
+            albumGainDb = tagged?.albumGainDb ?: measured.albumGainDb,
+        )
     }
 
     private fun readTagReplayGain(filePath: String): ReplayGainValues? {

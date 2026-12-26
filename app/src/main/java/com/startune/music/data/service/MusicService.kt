@@ -553,6 +553,12 @@ class MusicService : MediaSessionService() {
                 replayGainProcessor.apply(mediaSession?.player?.currentMediaItem)
             }
         }
+        serviceScope.launch {
+            userPreferencesRepository.loudnessAnalysisEnabledFlow.collect { enabled ->
+                replayGainManager.useMeasuredLoudness = enabled
+                replayGainProcessor.apply(mediaSession?.player?.currentMediaItem)
+            }
+        }
 
         serviceScope.launch {
             userPreferencesRepository.playbackSpeedFlow.collect { speed ->

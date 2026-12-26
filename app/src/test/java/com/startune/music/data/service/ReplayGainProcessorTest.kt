@@ -4,6 +4,8 @@ import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
 import com.google.common.truth.Truth.assertThat
 import com.startune.music.MainCoroutineExtension
+import com.startune.music.data.loudness.FakeLoudnessDao
+import com.startune.music.data.loudness.LoudnessStore
 import com.startune.music.data.media.ReplayGainManager
 import com.startune.music.data.service.player.DualPlayerEngine
 import io.mockk.every
@@ -39,7 +41,7 @@ class ReplayGainProcessorTest {
         var internalChange = false
         val processor = ReplayGainProcessor(
             engine = engine,
-            replayGainManager = ReplayGainManager(),
+            replayGainManager = ReplayGainManager(LoudnessStore(FakeLoudnessDao())),
             scope = CoroutineScope(testDispatcher + SupervisorJob()),
             currentSessionMediaItem = { null },
             currentSessionPlayer = { sessionPlayer },

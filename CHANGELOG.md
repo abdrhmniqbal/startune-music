@@ -7,6 +7,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- ReplayGain can now measure the loudness of songs without ReplayGain tags in the background while your phone charges, so untagged songs are evened out too; turn it on under Playback settings, Volume Normalization.
 - Playback settings now let you pick the full player seek bar style: Wavy, Waveform bars that follow the song's loudness, or a Flat bar.
 - A new Lyrics widget shows the line playing now and the next one on the home screen, following synced lyrics as the song plays, with the artwork and a play and pause button.
 - Automation apps such as Tasker, Automate, and MacroDroid can now control playback with broadcast commands, including play, pause, skip, shuffle all, playing a playlist, album, or artist by name, making a Smart Mix from a prompt, and setting the sleep timer. It is off by default and turns on under Playback settings, Allow automation apps.

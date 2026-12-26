@@ -166,7 +166,8 @@ data class SettingsUiState(
     val groupLocalAlbumsByTitle: Boolean = false,
     val minTracksPerArtist: Int = 1,
     val replayGainEnabled: Boolean = false,
-    val replayGainUseAlbumGain: Boolean = false
+    val replayGainUseAlbumGain: Boolean = false,
+    val loudnessAnalysisEnabled: Boolean = false
 )
 
 data class FailedSongInfo(
@@ -719,6 +720,12 @@ class SettingsViewModel @Inject constructor(
         viewModelScope.launch {
             userPreferencesRepository.replayGainUseAlbumGainFlow.collect { useAlbum ->
                 _uiState.update { it.copy(replayGainUseAlbumGain = useAlbum) }
+            }
+        }
+
+        viewModelScope.launch {
+            userPreferencesRepository.loudnessAnalysisEnabledFlow.collect { enabled ->
+                _uiState.update { it.copy(loudnessAnalysisEnabled = enabled) }
             }
         }
     }
@@ -1472,6 +1479,12 @@ class SettingsViewModel @Inject constructor(
     fun setReplayGainUseAlbumGain(useAlbumGain: Boolean) {
         viewModelScope.launch {
             userPreferencesRepository.setReplayGainUseAlbumGain(useAlbumGain)
+        }
+    }
+
+    fun setLoudnessAnalysisEnabled(enabled: Boolean) {
+        viewModelScope.launch {
+            userPreferencesRepository.setLoudnessAnalysisEnabled(enabled)
         }
     }
 

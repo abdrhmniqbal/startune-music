@@ -818,6 +818,28 @@ object SettingsRegistry {
                 keywordsStatic = listOf("gain mode", "replaygain", "album gain", "track gain", "normalization")
             ),
             SettingSpec(
+                id = "playback_loudness_analysis",
+                itemKey = "item_playback_loudness_analysis",
+                titleRes = R.string.setcat_loudness_analysis_title,
+                subtitleRes = R.string.setcat_loudness_analysis_subtitle,
+                category = SettingsCategory.PLAYBACK,
+                subscreenRoute = Screen.SettingsCategory.createRoute("playback"),
+                type = SettingType.SWITCH,
+                keywordsStatic = listOf("loudness", "ebu r128", "lufs", "scan", "analyze", "replaygain", "normalization", "untagged"),
+                getValue = { it.loudnessAnalysisEnabled },
+                onToggle = { viewModel, checked -> viewModel.setLoudnessAnalysisEnabled(checked) }
+            ),
+            // Shown only while loudness analysis is on.
+            SettingSpec(
+                id = "playback_loudness_scan_now",
+                itemKey = "item_playback_loudness_scan_now",
+                titleRes = R.string.setcat_loudness_scan_now_title,
+                category = SettingsCategory.PLAYBACK,
+                subscreenRoute = Screen.SettingsCategory.createRoute("playback"),
+                type = SettingType.NAVIGABLE_CARD,
+                keywordsStatic = listOf("loudness scan", "analyze now", "measure loudness", "lufs")
+            ),
+            SettingSpec(
                 id = "playback_headset_resume",
                 itemKey = "item_playback_headset_resume",
                 titleRes = R.string.setcat_headphones_resume_title,
