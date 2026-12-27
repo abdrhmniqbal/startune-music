@@ -284,6 +284,18 @@
     <string name="setcat_replaygain_enable_subtitle">오디오 파일의 ReplayGain 메타데이터를 사용하여 볼륨 수준을 정규화합니다.</string>
     <string name="setcat_gain_mode_label">게인 모드</string>
     <string name="setcat_gain_mode_desc">트랙: 각 노래를 정규화합니다. 앨범: 앨범별로 정규화합니다.</string>
+    <string name="setcat_loudness_analysis_title">Analyze loudness of untagged songs</string>
+    <string name="setcat_loudness_analysis_subtitle">Measures songs without ReplayGain tags while your phone charges, so ReplayGain evens them out too.</string>
+    <string name="setcat_loudness_analysis_needs_replaygain_subtitle">Turn on ReplayGain to use this, since measured loudness only feeds ReplayGain.</string>
+    <string name="setcat_loudness_scan_now_title">Analyze now</string>
+    <plurals name="setcat_loudness_scan_now_subtitle">
+        <item quantity="other">%1$d songs measured. Analyze the rest now instead of waiting for the charger.</item>
+    </plurals>
+    <string name="setcat_loudness_scan_running_title">Analyzing loudness…</string>
+    <plurals name="setcat_loudness_scan_running_subtitle">
+        <item quantity="other">%1$d of %2$d songs checked</item>
+    </plurals>
+    <string name="setcat_loudness_scan_started">Loudness analysis started</string>
     <string name="setcat_headphones">헤드폰</string>
     <string name="setcat_headphones_resume_title">헤드폰 재연결 시 재개</string>
     <string name="setcat_headphones_resume_subtitle">헤드폰이 다시 연결되면 자동으로 재생을 재개합니다.</string>
