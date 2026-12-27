@@ -219,6 +219,8 @@ class MainActivity : ComponentActivity() {
     lateinit var syncManager: SyncManager
     @Inject
     lateinit var appIconSwitcher: com.startune.music.presentation.settings.icons.AppIconSwitcher
+    @Inject
+    lateinit var autoMediaBrowseTree: dagger.Lazy<com.startune.music.data.service.auto.AutoMediaBrowseTree>
     private val _pendingPlaylistNavigation = kotlinx.coroutines.flow.MutableStateFlow<String?>(null)
     private val _pendingShuffleAll = kotlinx.coroutines.flow.MutableStateFlow(false)
     private val systemSplashGone = mutableStateOf(false)
@@ -552,6 +554,11 @@ class MainActivity : ComponentActivity() {
                 intent.action = null
             }
 
+            intent.action == android.provider.MediaStore.INTENT_ACTION_MEDIA_PLAY_FROM_SEARCH -> {
+                playFromVoiceSearch(intent)
+                intent.action = null
+            }
+
             intent.getBooleanExtra("ACTION_SHOW_PLAYER", false) -> {
                 intent.removeExtra("ACTION_SHOW_PLAYER")
                 playerViewModel.showPlayer()
@@ -589,6 +596,27 @@ class MainActivity : ComponentActivity() {
         }
     }
     
+    private fun playFromVoiceSearch(intent: Intent) {
+        val query = intent.getStringExtra(android.app.SearchManager.QUERY).orEmpty().trim()
+        val request = com.startune.music.data.service.auto.AutoVoiceRequest.from(query, intent.extras)
+        lifecycleScope.launch {
+            val queue = autoMediaBrowseTree.get().voiceQueue(request)
+            if (queue == null) {
+                playerViewModel.sendToast(
+                    if (query.isEmpty()) getString(R.string.no_valid_songs)
+                    else getString(R.string.search_no_results_for_query, query)
+                )
+                return@launch
+            }
+            playerViewModel.playSongs(
+                songsToPlay = queue.songs,
+                startSong = queue.songs[queue.startIndex],
+                queueName = query.ifEmpty { getString(R.string.app_name) },
+                playlistId = queue.playlistId
+            )
+        }
+    }
+
     private fun resolveStreamUri(intent: Intent): android.net.Uri? {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             intent.getParcelableExtra(android.content.Intent.EXTRA_STREAM, android.net.Uri::class.java)?.let { return it }
