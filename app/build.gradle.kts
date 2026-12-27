@@ -115,8 +115,10 @@ android {
             if (hasReleaseSigningConfig) {
                 signingConfig = signingConfigs.getByName("release")
             }
-            isMinifyEnabled = true
-            isShrinkResources = true
+            // Test builds can disable minification to separate R8 issues from code issues.
+            isMinifyEnabled = !providers.gradleProperty("startune.disableMinify")
+                .getOrElse("false").toBoolean()
+            isShrinkResources = isMinifyEnabled
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
@@ -143,6 +145,7 @@ android {
 
     testOptions {
         unitTests.isReturnDefaultValues = true
+        unitTests.isIncludeAndroidResources = true
         unitTests.all { it.useJUnitPlatform() }
     }
 
@@ -370,6 +373,7 @@ dependencies {
     testImplementation(libs.truth)
     testImplementation(libs.org.json)
     testImplementation(libs.androidx.test.core)
+    testImplementation(libs.robolectric)
     testImplementation(libs.androidx.junit)
     testImplementation(kotlin("test"))
 
