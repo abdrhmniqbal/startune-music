@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="navidrome_accounts_title">Server accounts</string>
+    <string name="navidrome_accounts_subtitle">Songs from every switched on account appear in your library together.</string>
+    <string name="navidrome_accounts_add">Add account</string>
+    <string name="navidrome_accounts_selected">Selected</string>
+    <string name="navidrome_accounts_switched_off">Switched off</string>
+    <string name="navidrome_accounts_switch_on">Switch on</string>
+    <string name="navidrome_accounts_switch_off">Switch off</string>
+    <string name="navidrome_accounts_rename">Rename account</string>
+    <string name="navidrome_accounts_rename_hint">Account name</string>
+    <string name="navidrome_accounts_remove">Remove account</string>
+    <string name="navidrome_accounts_remove_title">Remove %1$s?</string>
+    <string name="navidrome_accounts_remove_body">Its songs, playlists and likes are removed from Startune. Other accounts are not affected, and downloaded songs stay on this device. Nothing is deleted on the server.</string>
+    <string name="navidrome_accounts_unreadable">Saved accounts could not be read, so please sign in again. Your cached songs are still on this device.</string>
+    <string name="navidrome_accounts_corrupt_unknown">Unknown account</string>
+    <string name="navidrome_accounts_corrupt_body">This account could not be read, so its songs will not play. Other accounts are not affected. Sign in again with the same server and username to restore it, or remove it.</string>
+    <string name="navidrome_accounts_corrupt_remove_body">Its songs, playlists and likes are removed from Startune. Other accounts are not affected, and downloaded songs stay on this device. Signing in again instead restores the account without removing anything.</string>
+    <string name="navidrome_accounts_edit_hint">Signing in with a different server URL or username adds a new account instead of editing this one.</string>
+    <string name="navidrome_playlist_new_on_server">New playlist on server</string>
+    <string name="navidrome_playlist_name_hint">Playlist name</string>
+    <string name="navidrome_playlist_create">Create</string>
+    <string name="navidrome_playlist_read_only">Read-only on the server</string>
+    <string name="navidrome_play_queue_sync_title">Save play queue to server</string>
+    <string name="navidrome_play_queue_sync_subtitle">Queues made only of songs from one server account are saved there, so you can continue on another device. Mixed queues with local songs are left alone.</string>
+    <string name="navidrome_play_queue_continue">Continue from server</string>
+    <string name="navidrome_play_queue_source">Server queue</string>
+    <string name="navidrome_play_queue_empty">No queue is saved on the server yet.</string>
+    <string name="navidrome_play_queue_load_failed">Could not load the queue from the server.</string>
+    <string name="navidrome_transcoding_title">Streaming quality</string>
+    <string name="navidrome_transcoding_subtitle">Transcode songs from this account while streaming, to save data. Original streams the file as stored. Downloads always keep the original file.</string>
+    <string name="navidrome_transcoding_original">Original</string>
+    <string name="navidrome_transcoding_opus">Opus</string>
+    <string name="navidrome_transcoding_mp3">MP3</string>
+    <string name="navidrome_transcoding_aac">AAC</string>
+    <string name="navidrome_transcoding_bitrate">Max bitrate</string>
+    <string name="navidrome_transcoding_bitrate_value">%1$d kbps</string>
+    <string name="navidrome_similar_artists_title">Similar artists</string>
+    <string name="navidrome_radio_start">Start radio</string>
+    <string name="navidrome_radio_queue_name">%1$s radio</string>
+    <string name="navidrome_radio_empty">The server has no similar songs for this artist yet.</string>
+    <string name="navidrome_auth_password">Password</string>
+    <string name="navidrome_auth_api_key">API key</string>
+    <string name="navidrome_auth_api_key_hint">This server accepts API keys. The key signs you in without a username or password.</string>
+    <string name="navidrome_auth_api_key_placeholder">Paste your API key</string>
+</resources>
