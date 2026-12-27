@@ -81,6 +81,18 @@ object CrashHandler : Thread.UncaughtExceptionHandler {
             putString(KEY_STACK_TRACE, stackTrace)
             commit()
         }
+
+        // Also write where a file manager can reach it. A crash that repeats on every
+        // launch never reaches the in-app crash dialog, so this file is the only way
+        // the user can share the stack trace.
+        runCatching {
+            val dir = appContext.getExternalFilesDir(null) ?: return@runCatching
+            java.io.File(dir, "crash-log.txt").writeText(
+                "Date: " + SimpleDateFormat("dd/MM/yyyy HH:mm:ss", Locale.getDefault())
+                    .format(Date(timestamp)) + "\n" +
+                    "Exception: " + exceptionMessage + "\n\n" + stackTrace
+            )
+        }
     }
 
     private fun getStackTraceString(throwable: Throwable): String {
