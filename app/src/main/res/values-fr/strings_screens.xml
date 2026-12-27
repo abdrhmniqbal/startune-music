@@ -191,6 +191,8 @@
     <string name="dash_quick_actions">Actions rapides</string>
     <string name="dash_quick_actions_jellyfin_subtitle">Gérez votre connexion au serveur Jellyfin.</string>
     <string name="dash_status_syncing">Synchronisation</string>
+    <string name="navidrome_sync_notification_title">Syncing Navidrome</string>
+    <string name="navidrome_sync_notification_channel">Navidrome sync</string>
     <string name="dash_last_synced_format">Dernière synchronisation : %1$s</string>
     <string name="dash_playlists_empty_hint_subsonic">Appuyez sur Synchroniser pour récupérer vos playlists</string>
     <string name="dash_quick_actions_subsonic_subtitle">Gérez Navidrome, Airsonic et d\'autres serveurs compatibles Subsonic.</string>
