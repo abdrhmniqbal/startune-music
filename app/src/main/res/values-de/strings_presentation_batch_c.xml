@@ -52,6 +52,10 @@
     <string name="lib_empty_genres_title">No genres yet</string>
     <string name="lib_empty_genres_subtitle">Genres from your library will appear here.</string>
     <string name="library_tab_albums">Albums</string>
+    <string name="library_tab_playlists">Playlists</string>
+    <string name="library_tab_artists">Artists</string>
+    <string name="library_tab_songs">Songs</string>
+    <string name="presentation_batch_g_recently_played_title">Recently Played</string>
     <string name="library_tab_album_artists">Album Artists</string>
     <string name="library_tab_liked">Liked</string>
     <string name="library_tab_mixes">Mixes</string>
