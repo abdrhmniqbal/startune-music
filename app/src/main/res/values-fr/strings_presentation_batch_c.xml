@@ -53,8 +53,8 @@
     <string name="lib_empty_genres_subtitle">Les genres de votre bibliothèque apparaîtront ici.</string>
     <string name="library_tab_albums">Albums</string>
     <string name="library_tab_playlists">Playlists</string>
-    <string name="library_tab_artists">Artists</string>
-    <string name="library_tab_songs">Songs</string>
+    <string name="library_tab_artists">Artistes</string>
+    <string name="library_tab_songs">Titres</string>
     <string name="presentation_batch_g_recently_played_title">Recently Played</string>
     <string name="library_tab_album_artists">Artistes de l\'album</string>
     <string name="library_tab_liked">Favoris</string>
