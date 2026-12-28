@@ -284,7 +284,7 @@
     <string name="setcat_replaygain_enable_subtitle">Normaliser les niveaux de volume à l\'aide des métadonnées ReplayGain des fichiers audio.</string>
     <string name="setcat_gain_mode_label">Mode de gain</string>
     <string name="setcat_gain_mode_desc">Piste : normaliser chaque piste. Album : normaliser par album.</string>
-    <string name="setcat_loudness_analysis_title">Analyze loudness of untagged songs</string>
+    <string name="setcat_loudness_analysis_title">Analyser le niveau sonore de morceaux non balisés</string>
     <string name="setcat_loudness_analysis_subtitle">Measures songs without ReplayGain tags while your phone charges, so ReplayGain evens them out too.</string>
     <string name="setcat_loudness_analysis_needs_replaygain_subtitle">Turn on ReplayGain to use this, since measured loudness only feeds ReplayGain.</string>
     <string name="setcat_loudness_scan_now_title">Analyze now</string>
