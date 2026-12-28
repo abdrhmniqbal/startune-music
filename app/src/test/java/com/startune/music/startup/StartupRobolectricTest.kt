@@ -34,6 +34,18 @@ class StartupRobolectricTest {
     }
 
     @Test
+    fun `monochrome mark is not an adaptive icon`() {
+        // painterResource and notification small icons load R.mipmap.ic_launcher_monochrome;
+        // an adaptive-icon XML under that name crashed startup with "Only VectorDrawables
+        // and rasterized asset types are supported".
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val drawable = context.getDrawable(com.startune.music.R.mipmap.ic_launcher_monochrome)
+        check(drawable !is android.graphics.drawable.AdaptiveIconDrawable) {
+            "ic_launcher_monochrome must stay a raster or vector drawable"
+        }
+    }
+
+    @Test
     fun `database upgrades from v15 to v17 with navidrome rows`() {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val dbFile = context.getDatabasePath("startune_database_migration_test")

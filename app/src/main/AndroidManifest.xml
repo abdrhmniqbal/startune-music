@@ -114,8 +114,8 @@
             android:name=".AppIconMonochrome"
             android:enabled="false"
             android:exported="true"
-            android:icon="@mipmap/ic_launcher_monochrome"
-            android:roundIcon="@mipmap/ic_launcher_monochrome"
+            android:icon="@mipmap/ic_launcher_monochrome_adaptive"
+            android:roundIcon="@mipmap/ic_launcher_monochrome_adaptive"
             android:targetActivity=".presentation.settings.icons.IconLauncherActivity">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />

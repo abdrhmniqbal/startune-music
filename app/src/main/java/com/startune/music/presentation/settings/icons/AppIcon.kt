@@ -35,7 +35,7 @@ enum class AppIcon(
     MONOCHROME(
         className = "com.startune.music.AppIconMonochrome",
         labelRes = R.string.app_icon_monochrome,
-        iconRes = R.mipmap.ic_launcher_monochrome,
+        iconRes = R.mipmap.ic_launcher_monochrome_adaptive,
         backgroundRes = R.drawable.ic_launcher_monochrome_background,
         foregroundRes = R.mipmap.ic_launcher_monochrome_foreground,
     ),

@@ -7,6 +7,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- Fixed a startup crash from the monochrome launcher icon resolving to an adaptive icon in the top bar.
 - Voice assistants can now ask Startune to play a song, album, artist, playlist, or the Daily Mix by name.
 
 - Navidrome and Subsonic servers that advertise API key authentication now offer API key sign-in on the login screen, stored per account like a password.
