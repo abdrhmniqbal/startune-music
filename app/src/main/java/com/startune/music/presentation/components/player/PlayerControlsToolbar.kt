@@ -7,8 +7,10 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.GraphicEq
@@ -127,30 +129,48 @@ internal fun PlayerControlsToolbar(
         smoothnessAsPercentTL = 60
     )
 
-    BoxWithConstraints(
-        modifier = modifier.background(
-            color = LocalMaterialTheme.current.surfaceContainerLowest.copy(alpha = 0.7f),
-            shape = rowShape
-        )
-    ) {
+    BoxWithConstraints(modifier = modifier) {
         val density = LocalDensity.current
         val visibleCount = remember(constraints.maxWidth, actions.size, menuActions.isEmpty(), density) {
             with(density) {
                 visibleToolbarButtonCount(
-                    // The row's own padding comes off the width the segments share.
+                    // The pill's own padding comes off the width the segments share.
                     availableWidthPx = constraints.maxWidth - 12.dp.roundToPx(),
                     buttonCount = actions.size,
                     hasMenuItems = menuActions.isNotEmpty(),
                     gapPx = ToolbarGap.roundToPx(),
-                    minItemWidthPx = ToolbarMinItemWidth.roundToPx()
+                    minItemWidthPx = ToolbarSegmentWidth.roundToPx()
                 )
             }
         }
         val inMenu = actions.drop(visibleCount) + menuActions
+        val segmentCount = visibleCount + if (inMenu.isNotEmpty()) 1 else 0
+        // The pill grows with the chosen buttons at a fixed segment width, centered,
+        // instead of stretching full width and squeezing every segment smaller.
+        // Only a row too narrow for even one segment shrinks it.
+        val segmentWidth = with(density) {
+            val available = constraints.maxWidth.toDp() - 12.dp
+            if (segmentCount == 0) {
+                ToolbarSegmentWidth
+            } else {
+                minOf(
+                    ToolbarSegmentWidth,
+                    (available - ToolbarGap * (segmentCount - 1)) / segmentCount
+                )
+            }
+        }
+        val pillWidth = segmentWidth * segmentCount +
+            ToolbarGap * (segmentCount - 1).coerceAtLeast(0) + 12.dp
 
         Row(
             modifier = Modifier
-                .fillMaxSize()
+                .align(Alignment.Center)
+                .width(pillWidth)
+                .fillMaxHeight()
+                .background(
+                    color = LocalMaterialTheme.current.surfaceContainerLowest.copy(alpha = 0.7f),
+                    shape = rowShape
+                )
                 .padding(6.dp)
                 .clip(rowShape),
             horizontalArrangement = Arrangement.spacedBy(ToolbarGap),
@@ -159,13 +179,13 @@ internal fun PlayerControlsToolbar(
             for (index in 0 until visibleCount) {
                 ToolbarSegment(
                     action = actions[index],
-                    modifier = Modifier.weight(1f)
+                    modifier = Modifier.width(segmentWidth).fillMaxHeight()
                 )
             }
             if (inMenu.isNotEmpty()) {
                 ToolbarMenuSegment(
                     actions = inMenu,
-                    modifier = Modifier.weight(1f)
+                    modifier = Modifier.width(segmentWidth).fillMaxHeight()
                 )
             }
         }
@@ -280,4 +300,5 @@ private fun ToolbarMenuSegment(
 }
 
 private val ToolbarGap = 6.dp
-private val ToolbarMinItemWidth = 48.dp
+/** Every segment is this wide; choosing more buttons widens the pill, not squeezes them. */
+private val ToolbarSegmentWidth = 76.dp

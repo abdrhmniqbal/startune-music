@@ -15,9 +15,12 @@ enum class PlayerToolbarButton(val storageKey: String) {
     EQUALIZER("equalizer");
 
     companion object {
-        /** The buttons in the toolbar until the user picks others. */
+        /**
+         * The buttons in the toolbar until the user picks others: the three the player
+         * always showed before the toolbar became customizable. The rest start in the menu.
+         */
         val DEFAULT: ImmutableList<PlayerToolbarButton> =
-            persistentListOf(SHUFFLE, REPEAT, FAVORITE, LYRICS, QUEUE)
+            persistentListOf(SHUFFLE, REPEAT, FAVORITE)
 
         /** The stored buttons in order, without the unknown ones a newer version may have saved. */
         fun fromStorageKeys(keys: List<String>): ImmutableList<PlayerToolbarButton> =

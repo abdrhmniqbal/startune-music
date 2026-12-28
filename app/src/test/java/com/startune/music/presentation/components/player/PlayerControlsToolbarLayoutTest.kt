@@ -30,10 +30,11 @@ class PlayerControlsToolbarLayoutTest {
 
     @Test
     fun `the default buttons and the menu share a phone row`() {
-        // 400dp row minus its padding, at 2x: five buttons plus the menu.
-        val visible = visibleToolbarButtonCount(776, 5, hasMenuItems = true, gapPx = 12, minItemWidthPx = 96)
+        // 400dp row minus its padding, at 2x: three buttons plus the menu, each at the
+        // preferred segment width instead of squeezed into a fixed row.
+        val visible = visibleToolbarButtonCount(776, 3, hasMenuItems = true, gapPx = 12, minItemWidthPx = 152)
 
-        assertThat(visible).isEqualTo(5)
+        assertThat(visible).isEqualTo(3)
     }
 
     @Test

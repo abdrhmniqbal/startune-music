@@ -7,6 +7,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- The player toolbar defaults to shuffle, repeat, and favorite again, and its pill grows with the chosen buttons instead of squeezing them.
 - Fixed a startup crash from the monochrome launcher icon resolving to an adaptive icon in the top bar.
 - Voice assistants can now ask Startune to play a song, album, artist, playlist, or the Daily Mix by name.
 

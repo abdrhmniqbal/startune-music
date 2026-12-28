@@ -19,8 +19,8 @@ import org.junit.jupiter.api.Test
 class PlayerToolbarButtonTest {
 
     @Test
-    fun `the sleep timer and equalizer start in the menu`() {
-        assertEquals(listOf(SHUFFLE, REPEAT, FAVORITE, LYRICS, QUEUE), PlayerToolbarButton.DEFAULT)
+    fun `the default is the three buttons the player always showed`() {
+        assertEquals(listOf(SHUFFLE, REPEAT, FAVORITE), PlayerToolbarButton.DEFAULT)
     }
 
     @Test
