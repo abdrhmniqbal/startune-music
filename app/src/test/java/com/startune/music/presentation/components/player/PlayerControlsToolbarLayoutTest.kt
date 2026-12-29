@@ -45,6 +45,15 @@ class PlayerControlsToolbarLayoutTest {
     }
 
     @Test
+    fun `a standard phone row fits more than three buttons by scaling down to 48dp`() {
+        // 348dp usable width on a 412dp phone (after 26dp*2 outer + 6dp*2 pill padding) at 2x:
+        // 696px fits six 96px slots with 12px gaps, so 5 buttons + menu fit instead of 3 + menu.
+        val visible = visibleToolbarButtonCount(696, 5, hasMenuItems = true, gapPx = 12, minItemWidthPx = 96)
+
+        assertThat(visible).isEqualTo(5)
+    }
+
+    @Test
     fun `a narrow row moves the last buttons to the menu`() {
         // 280dp at 2x: 560px fits five 96px places, and the menu button takes one of them.
         val visible = visibleToolbarButtonCount(560, 7, hasMenuItems = false, gapPx = 4, minItemWidthPx = 96)

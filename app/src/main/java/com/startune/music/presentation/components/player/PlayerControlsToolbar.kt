@@ -135,28 +135,29 @@ internal fun PlayerControlsToolbar(
             with(density) {
                 visibleToolbarButtonCount(
                     // The pill's own padding comes off the width the segments share.
-                    availableWidthPx = constraints.maxWidth - 12.dp.roundToPx(),
+                    // Check capacity against the minimum touch target so extra buttons use
+                    // the remaining row width before overflowing into the menu.
+                    availableWidthPx = (constraints.maxWidth - 12.dp.roundToPx()).coerceAtLeast(0),
                     buttonCount = actions.size,
                     hasMenuItems = menuActions.isNotEmpty(),
                     gapPx = ToolbarGap.roundToPx(),
-                    minItemWidthPx = ToolbarSegmentWidth.roundToPx()
+                    minItemWidthPx = ToolbarMinSegmentWidth.roundToPx()
                 )
             }
         }
         val inMenu = actions.drop(visibleCount) + menuActions
         val segmentCount = visibleCount + if (inMenu.isNotEmpty()) 1 else 0
-        // The pill grows with the chosen buttons at a fixed segment width, centered,
-        // instead of stretching full width and squeezing every segment smaller.
-        // Only a row too narrow for even one segment shrinks it.
+        // Use the preferred segment width while there is room, then scale evenly down
+        // toward ToolbarMinSegmentWidth as more buttons are added before overflowing.
         val segmentWidth = with(density) {
-            val available = constraints.maxWidth.toDp() - 12.dp
+            val available = (constraints.maxWidth.toDp() - 12.dp).coerceAtLeast(0.dp)
             if (segmentCount == 0) {
                 ToolbarSegmentWidth
             } else {
                 minOf(
                     ToolbarSegmentWidth,
                     (available - ToolbarGap * (segmentCount - 1)) / segmentCount
-                )
+                ).coerceAtLeast(0.dp)
             }
         }
         val pillWidth = segmentWidth * segmentCount +
@@ -300,5 +301,7 @@ private fun ToolbarMenuSegment(
 }
 
 private val ToolbarGap = 6.dp
-/** Every segment is this wide; choosing more buttons widens the pill, not squeezes them. */
+/** Preferred segment width when the row has room; pill stays centered instead of over-stretching. */
 private val ToolbarSegmentWidth = 76.dp
+/** Minimum touch-target width a segment may scale down to before extra buttons overflow into the menu. */
+private val ToolbarMinSegmentWidth = 48.dp
