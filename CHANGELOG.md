@@ -7,6 +7,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+- Fixed playback staying silent after reopening the app.
 - Fixed all HTTPS connections failing unless Allow insecure connections was on; certificate verification now delegates to the system trust manager while the toggle is off.
 - The player toolbar defaults to shuffle, repeat, and favorite again, and its pill grows with the chosen buttons instead of squeezing them.
 - Fixed a startup crash from the monochrome launcher icon resolving to an adaptive icon in the top bar.

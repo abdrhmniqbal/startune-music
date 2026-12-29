@@ -37,10 +37,13 @@ class FadingPlayer(
     private var logicalVolume = innerPlayer.volume
     // True while a pause fade ramps down: the pause is decided, only the audio trails it.
     private var isFadingToPause = false
+    // Guards synchronous volume writes made right before/without an active fadeJob so
+    // ReplayGainProcessor does not mistake the fade-in 0f reset for a user gesture.
+    private var isApplyingFadeVolume = false
     private val listeners = LinkedHashSet<Player.Listener>()
 
     val isFading: Boolean
-        get() = fadeJob?.isActive == true
+        get() = isApplyingFadeVolume || fadeJob?.isActive == true
 
     fun currentSettledVolume(): Float = settledVolume()
 
@@ -49,10 +52,24 @@ class FadingPlayer(
      * detached from the [androidx.media3.session.MediaSession] (e.g. on player swap or rebuild).
      */
     fun releaseWrapper() {
+        val wasFading = fadeJob?.isActive == true
         fadeJob?.cancel()
         fadeJob = null
+        if (wasFading) {
+            setInnerVolumeForFade(logicalVolume)
+        }
         isFadingToPause = false
         listeners.clear()
+    }
+
+    private fun setInnerVolumeForFade(volume: Float) {
+        val wasApplying = isApplyingFadeVolume
+        isApplyingFadeVolume = true
+        try {
+            super.setVolume(volume)
+        } finally {
+            isApplyingFadeVolume = wasApplying
+        }
     }
 
     override fun addListener(listener: Player.Listener) {
@@ -134,14 +151,14 @@ class FadingPlayer(
         logicalVolume = targetVolume
         if (innerPlayer.isPlaying) {
             // A pause fade cut short here has left the volume partway down.
-            super.setVolume(targetVolume)
+            setInnerVolumeForFade(targetVolume)
             setFadingToPause(false)
             super.play()
             return
         }
 
         setFadingToPause(false)
-        super.setVolume(0f)
+        setInnerVolumeForFade(0f)
         super.play()
 
         fadeJob = scope.launch(Dispatchers.Main) {
@@ -165,7 +182,7 @@ class FadingPlayer(
         if (!innerPlayer.isPlaying) {
             super.pause()
             // A play fade cut short while buffering has left the volume partway up.
-            super.setVolume(settledVolume)
+            setInnerVolumeForFade(settledVolume)
             setFadingToPause(false)
             return
         }

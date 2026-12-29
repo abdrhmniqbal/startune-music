@@ -1653,14 +1653,17 @@ class DualPlayerEngine @Inject constructor(
         // offload, the data written ahead for the next item is dropped at the automatic
         // transition and the track starts seconds in. Devices without gapless offload fall
         // back to the regular PCM path instead.
+        val targetMode = if (audioOffloadEnabledForCurrentMode) {
+            TrackSelectionParameters.AudioOffloadPreferences.AUDIO_OFFLOAD_MODE_ENABLED
+        } else {
+            TrackSelectionParameters.AudioOffloadPreferences.AUDIO_OFFLOAD_MODE_DISABLED
+        }
+        val currentOffload = player.trackSelectionParameters.audioOffloadPreferences
+        if (currentOffload.audioOffloadMode == targetMode && currentOffload.isGaplessSupportRequired) {
+            return
+        }
         val offloadPreferences = TrackSelectionParameters.AudioOffloadPreferences.Builder()
-            .setAudioOffloadMode(
-                if (audioOffloadEnabledForCurrentMode) {
-                    TrackSelectionParameters.AudioOffloadPreferences.AUDIO_OFFLOAD_MODE_ENABLED
-                } else {
-                    TrackSelectionParameters.AudioOffloadPreferences.AUDIO_OFFLOAD_MODE_DISABLED
-                }
-            )
+            .setAudioOffloadMode(targetMode)
             .setIsGaplessSupportRequired(true)
             .build()
         player.trackSelectionParameters = player.trackSelectionParameters.buildUpon()
@@ -2261,6 +2264,16 @@ class DualPlayerEngine @Inject constructor(
         preResolutionJob?.cancel()
         delayedTransientPauseJob?.cancel()
         focusFadeJob?.cancel()
+        focusFadeJob = null
+        isDucked = false
+        duckedFromVolume = 1f
+        duckedMediaId = null
+        focusFadeTargetVolume = 1f
+        focusFadeTargetMediaId = null
+        isFocusLossPause = false
+        pausedByCall = false
+        lastFocusVolumeWriteAtMs = 0L
+        incomingTrackReplayGainVolume = null
         cancelAudioOffloadFallback()
         visualizerTap.release()
         scope.coroutineContext[Job]?.cancel()

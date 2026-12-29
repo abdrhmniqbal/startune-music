@@ -85,6 +85,39 @@ class FadingPlayerTest {
 
         assertThat(fadingPlayer.isFading).isFalse()
         assertThat(pauseCalled).isFalse()
+        assertThat(currentVolume).isWithin(0.001f).of(1.0f)
+    }
+
+    @Test
+    fun play_marksIsFadingTrueDuringInitialZeroVolumeWrite() = runTest(testDispatcher) {
+        var currentVolume = 0.9f
+        var isFadingDuringZeroWrite: Boolean? = null
+        lateinit var fadingPlayer: FadingPlayer
+        val innerPlayer = mockk<Player>(relaxed = true) {
+            every { volume } answers { currentVolume }
+            every { volume = any() } answers {
+                val vol = firstArg<Float>()
+                currentVolume = vol
+                if (vol == 0f) {
+                    isFadingDuringZeroWrite = fadingPlayer.isFading
+                }
+            }
+            every { isPlaying } returns false
+            every { playWhenReady } returns false
+        }
+        val scope = CoroutineScope(testDispatcher + SupervisorJob())
+        fadingPlayer = FadingPlayer(innerPlayer, scope)
+
+        fadingPlayer.play()
+
+        assertThat(isFadingDuringZeroWrite).isTrue()
+        assertThat(fadingPlayer.isFading).isTrue()
+        assertThat(fadingPlayer.currentSettledVolume()).isWithin(0.001f).of(0.9f)
+
+        advanceTimeBy(600L)
+        runCurrent()
+
+        assertThat(currentVolume).isWithin(0.001f).of(0.9f)
     }
 
     @Test
