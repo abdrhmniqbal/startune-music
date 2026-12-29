@@ -81,51 +81,6 @@ object CrashHandler : Thread.UncaughtExceptionHandler {
             putString(KEY_STACK_TRACE, stackTrace)
             commit()
         }
-
-        // Also write to Downloads, where a file manager can reach it without special
-        // access. A crash that repeats on every launch never reaches the in-app crash
-        // dialog, so this file is the only way the user can share the stack trace.
-        // Android/data is not reachable on modern Android, so MediaStore it is; the
-        // app-specific folder stays as a fallback.
-        val report = "Date: " + SimpleDateFormat("dd/MM/yyyy HH:mm:ss", Locale.getDefault())
-            .format(Date(timestamp)) + "\n" +
-            "Exception: " + exceptionMessage + "\n\n" + stackTrace
-        runCatching {
-            val resolver = appContext.contentResolver
-            val collection = android.provider.MediaStore.Downloads
-                .getContentUri(android.provider.MediaStore.VOLUME_EXTERNAL_PRIMARY)
-            val existing = resolver.query(
-                collection,
-                arrayOf(android.provider.MediaStore.Downloads._ID),
-                android.provider.MediaStore.Downloads.DISPLAY_NAME + " = ?",
-                arrayOf("startune-crash-log.txt"),
-                null
-            )?.use { cursor ->
-                if (cursor.moveToFirst()) {
-                    android.content.ContentUris.withAppendedId(collection, cursor.getLong(0))
-                } else {
-                    null
-                }
-            }
-            val uri = existing ?: resolver.insert(
-                collection,
-                android.content.ContentValues().apply {
-                    put(
-                        android.provider.MediaStore.Downloads.DISPLAY_NAME,
-                        "startune-crash-log.txt"
-                    )
-                    put(android.provider.MediaStore.Downloads.MIME_TYPE, "text/plain")
-                }
-            ) ?: error("MediaStore insert returned null")
-            resolver.openOutputStream(uri, "wt")?.use { output ->
-                output.write(report.toByteArray(Charsets.UTF_8))
-            } ?: error("MediaStore output stream is null")
-        }.onFailure {
-            runCatching {
-                val dir = appContext.getExternalFilesDir(null) ?: return@runCatching
-                java.io.File(dir, "crash-log.txt").writeText(report)
-            }
-        }
     }
 
     private fun getStackTraceString(throwable: Throwable): String {

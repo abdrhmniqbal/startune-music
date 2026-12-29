@@ -72,13 +72,3 @@
     public static int d(...);
     public static int i(...);
 }
-
-# Serialization models decoded from stored JSON (Navidrome accounts, parametric EQ,
-# headphone correction). Their generated serializers are looked up reflectively.
--keepattributes RuntimeVisibleAnnotations,AnnotationDefault
--keep class kotlinx.serialization.** { *; }
--keep class com.startune.music.data.navidrome.** { *; }
--keep class com.startune.music.data.equalizer.ParametricEq { *; }
--keep class com.startune.music.data.equalizer.ParametricEq$* { *; }
--keep class com.startune.music.data.equalizer.HeadphoneCorrection { *; }
--keep class com.startune.music.data.equalizer.HeadphoneCorrection$* { *; }

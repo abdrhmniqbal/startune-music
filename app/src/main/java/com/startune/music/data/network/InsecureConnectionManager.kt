@@ -17,7 +17,10 @@ import javax.net.ssl.HttpsURLConnection
 import javax.net.ssl.SSLContext
 import javax.net.ssl.SSLSocketFactory
 import javax.net.ssl.TrustManagerFactory
+import javax.net.ssl.SSLEngine
+import javax.net.ssl.X509ExtendedTrustManager
 import javax.net.ssl.X509TrustManager
+import java.net.Socket
 
 /**
  * Dynamically controls TLS certificate and hostname verification for OkHttpClient
@@ -40,8 +43,19 @@ class InsecureConnectionManager @Inject constructor(
         factory.trustManagers.filterIsInstance<X509TrustManager>().first()
     }
 
+    /**
+     * Extended trust manager: the platform trust manager is an
+     * [X509ExtendedTrustManager] and the TLS stack calls its hostname aware
+     * checks. A plain [X509TrustManager] wrapper replaces those checks and
+     * rejects valid certificates, so every overload delegates to the system
+     * trust manager while the toggle is off and only skips verification
+     * while it is on.
+     */
     @SuppressLint("CustomX509TrustManager", "TrustAllX509TrustManager")
-    val trustManager: X509TrustManager = object : X509TrustManager {
+    val trustManager: X509ExtendedTrustManager = object : X509ExtendedTrustManager() {
+        private val extendedSystemTrustManager =
+            systemTrustManager as? X509ExtendedTrustManager
+
         override fun checkClientTrusted(chain: Array<out X509Certificate>?, authType: String?) {
             if (!allowInsecure.get()) {
                 systemTrustManager.checkClientTrusted(chain, authType)
@@ -54,11 +68,54 @@ class InsecureConnectionManager @Inject constructor(
             }
         }
 
+        override fun checkClientTrusted(
+            chain: Array<out X509Certificate>?,
+            authType: String?,
+            socket: Socket?
+        ) {
+            if (!allowInsecure.get()) {
+                extendedSystemTrustManager?.checkClientTrusted(chain, authType, socket)
+                    ?: systemTrustManager.checkClientTrusted(chain, authType)
+            }
+        }
+
+        override fun checkServerTrusted(
+            chain: Array<out X509Certificate>?,
+            authType: String?,
+            socket: Socket?
+        ) {
+            if (!allowInsecure.get()) {
+                extendedSystemTrustManager?.checkServerTrusted(chain, authType, socket)
+                    ?: systemTrustManager.checkServerTrusted(chain, authType)
+            }
+        }
+
+        override fun checkClientTrusted(
+            chain: Array<out X509Certificate>?,
+            authType: String?,
+            engine: SSLEngine?
+        ) {
+            if (!allowInsecure.get()) {
+                extendedSystemTrustManager?.checkClientTrusted(chain, authType, engine)
+                    ?: systemTrustManager.checkClientTrusted(chain, authType)
+            }
+        }
+
+        override fun checkServerTrusted(
+            chain: Array<out X509Certificate>?,
+            authType: String?,
+            engine: SSLEngine?
+        ) {
+            if (!allowInsecure.get()) {
+                extendedSystemTrustManager?.checkServerTrusted(chain, authType, engine)
+                    ?: systemTrustManager.checkServerTrusted(chain, authType)
+            }
+        }
+
         override fun getAcceptedIssuers(): Array<X509Certificate> {
-            return if (allowInsecure.get()) emptyArray() else systemTrustManager.acceptedIssuers
+            return systemTrustManager.acceptedIssuers
         }
     }
-
     val sslSocketFactory: SSLSocketFactory = SSLContext.getInstance("TLS").apply {
         init(null, arrayOf(trustManager), SecureRandom())
     }.socketFactory
