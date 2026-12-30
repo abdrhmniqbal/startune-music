@@ -2,6 +2,8 @@
 <resources>
     <!-- Lyrics screen, More sheet: copies the whole song as plain text -->
     <string name="lyrics_more_copy_lyrics">Копировать текст песни</string>
+    <!-- Lyrics screen, More sheet: opens the lyrics share card with the current line preselected -->
+    <string name="lyrics_more_share_lyrics">Share lyrics</string>
     <!-- Shown below Android 13, which confirms clipboard writes itself -->
     <string name="lyrics_copied">Текст песни скопирован в буфер обмена</string>
     <string name="lyrics_line_copied">Строка скопирована в буфер обмена</string>
