@@ -78,8 +78,13 @@ internal class SheetMotionController(
     }
 
     suspend fun syncToExpansion(collapsedY: Float) {
+        // A layout change (e.g. insets settling as the activity resumes from a widget
+        // tap) must not cancel an expand/collapse animation already in flight:
+        // MutatorMutex would abort it mid-way and strand the sheet visually collapsed
+        // while its state says EXPANDED, which also disables the miniplayer tap.
+        if (translationY.isRunning || expansionFraction.isRunning) return
         val adjustedY = collapsedY + (expandedY - collapsedY) * expansionFraction.value
-        if (translationY.value == adjustedY && !translationY.isRunning) return
+        if (translationY.value == adjustedY) return
         mutex.mutate {
             translationY.snapTo(adjustedY)
         }

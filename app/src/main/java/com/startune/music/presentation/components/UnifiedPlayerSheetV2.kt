@@ -54,6 +54,7 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.media3.common.util.UnstableApi
 import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
@@ -356,6 +357,19 @@ fun UnifiedPlayerSheetV2(
         sheetMotionController.syncToExpansion(sheetCollapsedTargetY)
     }
 
+    // Opening the player from a widget or notification sets the sheet state while the
+    // activity is still resuming; if that animation is interrupted, the sheet can be
+    // left visually collapsed with state EXPANDED (miniplayer tap disabled, drag still
+    // working). Reconcile the visuals with the state on every resume.
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
+        val targetExpanded = showPlayerContentArea &&
+            currentSheetContentState == PlayerSheetState.EXPANDED
+        val fraction = playerContentExpansionFraction.value
+        if ((targetExpanded && fraction < 1f) || (!targetExpanded && fraction > 0f)) {
+            scope.launch { animatePlayerSheet(targetExpanded = targetExpanded) }
+        }
+    }
+
     var previousSheetState by remember { mutableStateOf(currentSheetContentState) }
     LaunchedEffect(showPlayerContentArea, currentSheetContentState) {
         val targetExpanded = showPlayerContentArea && currentSheetContentState == PlayerSheetState.EXPANDED
@@ -396,6 +410,11 @@ fun UnifiedPlayerSheetV2(
         } else {
             scope.launch { visualOvershootScaleY.snapTo(1f) }
         }
+    }
+
+    // Boolean only, so reading it in composition does not recompose per animation frame.
+    val isSheetVisuallyCollapsed by remember {
+        derivedStateOf { playerContentExpansionFraction.value < 0.5f }
     }
 
     val sheetVisualState = rememberSheetVisualState(
@@ -734,11 +753,22 @@ fun UnifiedPlayerSheetV2(
                                 handler = sheetInteractionState.sheetVerticalDragGestureHandler
                             )
                             .clickable(
-                                enabled = tapBackgroundClosesPlayer || currentSheetContentState == PlayerSheetState.COLLAPSED,
+                                // Also enabled when state says EXPANDED but the sheet is
+                                // visually collapsed (interrupted animation), so a tap
+                                // recovers instead of doing nothing.
+                                enabled = tapBackgroundClosesPlayer ||
+                                    currentSheetContentState == PlayerSheetState.COLLAPSED ||
+                                    isSheetVisuallyCollapsed,
                                 interactionSource = remember { MutableInteractionSource() },
                                 indication = null
                             ) {
-                                playerViewModel.togglePlayerSheetState()
+                                if (currentSheetContentState == PlayerSheetState.EXPANDED &&
+                                    isSheetVisuallyCollapsed
+                                ) {
+                                    scope.launch { animatePlayerSheet(targetExpanded = true) }
+                                } else {
+                                    playerViewModel.togglePlayerSheetState()
+                                }
                             }
                             .semantics {
                                 contentDescription = playerSheetSemanticsDescription
