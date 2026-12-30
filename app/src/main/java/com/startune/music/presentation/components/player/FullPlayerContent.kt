@@ -144,6 +144,8 @@ import com.startune.music.presentation.viewmodel.PlayerViewModel
 import com.startune.music.ui.theme.RoundedSans
 import com.startune.music.utils.AudioMetaUtils.mimeTypeToFormat
 import com.startune.music.utils.LyricsImportFailureReason
+import com.startune.music.utils.PlaybackPitchUtils
+import com.startune.music.utils.PlaybackSpeedUtils
 import com.startune.music.utils.LyricsImportSecurity
 import com.startune.music.utils.LyricsImportValidationResult
 import com.startune.music.utils.ValidatedLyricsImport
@@ -355,6 +357,9 @@ fun FullPlayerContent(
 
     val toolbarButtons by playerViewModel.playerToolbarButtons.collectAsStateWithLifecycle()
     var showTimerSheet by rememberSaveable { mutableStateOf(false) }
+    var showSpeedSheet by rememberSaveable { mutableStateOf(false) }
+    val playbackSpeed by playerViewModel.playbackSpeed.collectAsStateWithLifecycle()
+    val playbackPitch by playerViewModel.playbackPitch.collectAsStateWithLifecycle()
     val activeTimerValueDisplay by playerViewModel.activeTimerValueDisplay.collectAsStateWithLifecycle()
     val activeTimerDurationMinutes by playerViewModel.activeTimerDurationMinutes.collectAsStateWithLifecycle()
     val timerPlayCount by playerViewModel.playCount.collectAsStateWithLifecycle()
@@ -379,6 +384,22 @@ fun FullPlayerContent(
                 onOpenCustomTimePicker = {},
                 onCancelCountedPlay = playerViewModel::cancelCountedPlay,
                 onCancelTimer = { playerViewModel.cancelSleepTimer() }
+            )
+        }
+    }
+
+    if (showSpeedSheet) {
+        MaterialTheme(
+            colorScheme = LocalMaterialTheme.current,
+            typography = MaterialTheme.typography,
+            shapes = MaterialTheme.shapes
+        ) {
+            PlaybackSpeedBottomSheet(
+                speed = playbackSpeed,
+                onSpeedChange = playerViewModel::setPlaybackSpeed,
+                pitch = playbackPitch,
+                onPitchChange = playerViewModel::setPlaybackPitch,
+                onDismiss = { showSpeedSheet = false }
             )
         }
     }
@@ -635,7 +656,10 @@ fun FullPlayerContent(
             onQueueClick = onSongMetadataQueueClick,
             onTimerClick = { showTimerSheet = true },
             isTimerActive = activeTimerValueDisplay != null || isEndOfTrackTimerActive,
-            onEqualizerClick = onEqualizerClick
+            onEqualizerClick = onEqualizerClick,
+            onSpeedClick = { showSpeedSheet = true },
+            isSpeedModified = !PlaybackSpeedUtils.isNormal(playbackSpeed) ||
+                !PlaybackPitchUtils.isNormal(playbackPitch)
         )
     }
 
@@ -1206,7 +1230,9 @@ private fun FullPlayerControlsSection(
     onQueueClick: () -> Unit,
     onTimerClick: () -> Unit,
     isTimerActive: Boolean,
-    onEqualizerClick: () -> Unit
+    onEqualizerClick: () -> Unit,
+    onSpeedClick: () -> Unit,
+    isSpeedModified: Boolean
 ) {
     val stableControlAnimationSpec = remember {
         tween<Float>(durationMillis = 240, easing = FastOutSlowInEasing)
@@ -1305,6 +1331,11 @@ private fun FullPlayerControlsSection(
                         button = button,
                         active = false,
                         onClick = onEqualizerClick
+                    )
+                    PlayerToolbarButton.SPEED -> PlayerToolbarAction(
+                        button = button,
+                        active = isSpeedModified,
+                        onClick = onSpeedClick
                     )
                 }
             }

@@ -505,7 +505,7 @@
     <string name="setcat_playback_behavior">Playback</string>
     <string name="setcat_autoplay_on_skip_title">Auto-play on skip</string>
     <string name="setcat_autoplay_on_skip_subtitle">Start playing automatically when you skip to another song while paused.</string>
-    <string name="playback_speed_description">Pitch stays the same. Applies to everything you play.</string>
+    <string name="playback_speed_description">Changes tempo only. Pitch is set separately below.</string>
     <string name="playback_speed_value">%1$s×</string>
     <string name="playback_speed_state_description">%1$s× speed</string>
     <string name="playback_speed_decrease">Decrease playback speed</string>
@@ -516,6 +516,19 @@
     <string name="playback_speed_custom_field_label">Speed</string>
     <string name="playback_speed_custom_supporting">From %1$s× to %2$s×, up to two decimals</string>
     <string name="playback_speed_custom_error">Enter a speed from %1$s× to %2$s×</string>
+    <string name="playback_pitch_description">Changes the key without changing tempo. Applies to everything you play.</string>
+    <string name="playback_pitch_value">%1$s×</string>
+    <string name="playback_pitch_value_semitones">%1$s× (%2$s st)</string>
+    <string name="playback_pitch_preset_semitones">%1$s st</string>
+    <string name="playback_pitch_state_description">%1$s× pitch</string>
+    <string name="playback_pitch_decrease">Decrease pitch</string>
+    <string name="playback_pitch_increase">Increase pitch</string>
+    <string name="playback_pitch_presets">Presets</string>
+    <string name="playback_pitch_custom_action">Enter exact pitch</string>
+    <string name="playback_pitch_custom_title">Exact pitch</string>
+    <string name="playback_pitch_custom_field_label">Pitch</string>
+    <string name="playback_pitch_custom_supporting">From %1$s× to %2$s×, up to two decimals</string>
+    <string name="playback_pitch_custom_error">Enter a pitch from %1$s× to %2$s×</string>
     <string name="playback_speed_multiplier_suffix" translatable="false">×</string>
     <string name="setcat_folder_album_art_title">Use folder cover images</string>
     <string name="setcat_folder_album_art_subtitle">Use cover.jpg, folder.jpg, artist.jpg or band.jpg from your music folders as artwork, instead of embedded art.</string>

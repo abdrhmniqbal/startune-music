@@ -147,6 +147,7 @@ import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import com.startune.music.R
 import com.startune.music.data.model.Song
+import com.startune.music.utils.PlaybackPitchUtils
 import com.startune.music.utils.PlaybackSpeedUtils
 import com.startune.music.presentation.components.AutoScrollingText
 import com.startune.music.presentation.components.SmartImage
@@ -277,9 +278,10 @@ fun QueueBottomSheet(
     val context = LocalContext.current
     var showTimerOptions by rememberSaveable { mutableStateOf(false) }
     var showSpeedSheet by rememberSaveable { mutableStateOf(false) }
-    // Kept as State and read only where it is shown, so a speed change does not recompose
-    // the whole sheet.
+    // Kept as State and read only where it is shown, so a speed or pitch change does not
+    // recompose the whole sheet.
     val playbackSpeed = settingsViewModel.playbackSpeed.collectAsStateWithLifecycle()
+    val playbackPitch = settingsViewModel.playbackPitch.collectAsStateWithLifecycle()
     var showClearQueueDialog by remember { mutableStateOf(false) }
     var isFabExpanded by rememberSaveable { mutableStateOf(false) }
 
@@ -943,7 +945,10 @@ fun QueueBottomSheet(
                         derivedStateOf { activeTimerValueDisplay.value != null }
                     }
                     val isSpeedModifiedDerived = remember {
-                        derivedStateOf { !PlaybackSpeedUtils.isNormal(playbackSpeed.value) }
+                        derivedStateOf {
+                            !PlaybackSpeedUtils.isNormal(playbackSpeed.value) ||
+                                !PlaybackPitchUtils.isNormal(playbackPitch.value)
+                        }
                     }
                     QueueControlsToolbar(
                         isShuffleOn = isShuffleOn,
@@ -1165,6 +1170,8 @@ fun QueueBottomSheet(
             PlaybackSpeedBottomSheet(
                 speed = playbackSpeed.value,
                 onSpeedChange = settingsViewModel::setPlaybackSpeed,
+                pitch = playbackPitch.value,
+                onPitchChange = settingsViewModel::setPlaybackPitch,
                 onDismiss = { showSpeedSheet = false }
             )
         }
@@ -1493,7 +1500,7 @@ private fun QueueControlsToolbar(
                 ) {
                     Icon(
                         imageVector = Icons.Rounded.Speed,
-                        contentDescription = stringResource(R.string.setcat_playback_speed),
+                        contentDescription = stringResource(R.string.player_speed_and_pitch),
                     )
                 }
             }

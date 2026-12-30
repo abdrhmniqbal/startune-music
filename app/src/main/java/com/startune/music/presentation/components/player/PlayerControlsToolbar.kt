@@ -15,6 +15,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.GraphicEq
 import androidx.compose.material.icons.rounded.MoreHoriz
+import androidx.compose.material.icons.rounded.Speed
 import androidx.compose.material3.DropdownMenuGroup
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.DropdownMenuPopup
@@ -54,9 +55,10 @@ internal val PlayerToolbarButton.labelRes: Int
         PlayerToolbarButton.QUEUE -> R.string.presentation_batch_g_player_cd_queue
         PlayerToolbarButton.SLEEP_TIMER -> R.string.sleep_timer_ui_title
         PlayerToolbarButton.EQUALIZER -> R.string.backup_section_equalizer_label
+        PlayerToolbarButton.SPEED -> R.string.player_speed_and_pitch
     }
 
-/** The button's icon while it is off, or null for the equalizer, which uses a vector. */
+/** The button's icon while it is off, or null for buttons that use a vector icon. */
 @get:DrawableRes
 internal val PlayerToolbarButton.iconRes: Int?
     get() = when (this) {
@@ -67,11 +69,13 @@ internal val PlayerToolbarButton.iconRes: Int?
         PlayerToolbarButton.QUEUE -> R.drawable.rounded_queue_music_24
         PlayerToolbarButton.SLEEP_TIMER -> R.drawable.rounded_timer_24
         PlayerToolbarButton.EQUALIZER -> null
+        PlayerToolbarButton.SPEED -> null
     }
 
 internal val PlayerToolbarButton.iconVector: ImageVector?
     get() = when (this) {
         PlayerToolbarButton.EQUALIZER -> Icons.Rounded.GraphicEq
+        PlayerToolbarButton.SPEED -> Icons.Rounded.Speed
         else -> null
     }
 

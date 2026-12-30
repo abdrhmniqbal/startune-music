@@ -23,6 +23,7 @@ import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
 import androidx.media3.common.PlaybackException
+import androidx.media3.common.PlaybackParameters
 import androidx.media3.common.Player
 import androidx.media3.common.Timeline
 import androidx.media3.common.util.UnstableApi
@@ -241,6 +242,7 @@ class MusicService : MediaLibraryService() {
         get() = autoMediaBrowseTreeProvider.get()
 
     private var userPlaybackSpeed = 1f
+    private var userPlaybackPitch = 1f
 
     // ReplayGain volume-normalization state + logic, extracted to a standalone
     // component. Lazily built so the Hilt-injected engine/replayGainManager and the
@@ -374,7 +376,7 @@ class MusicService : MediaLibraryService() {
     private val playerSwapListener: (Player) -> Unit = { newPlayer ->
         publishMediaSessionPlayer(newPlayer, "Swapped MediaSession player to new instance.")
         replayGainProcessor.prepareForTransition(newPlayer)
-        applyPlaybackSpeed(newPlayer)
+        applyPlaybackParameters(newPlayer)
     }
 
     private val transitionDisplayPlayerListener: (Player) -> Unit = { displayPlayer ->
@@ -383,7 +385,7 @@ class MusicService : MediaLibraryService() {
             "Published incoming crossfade player to MediaSession."
         )
         replayGainProcessor.prepareForTransition(displayPlayer)
-        applyPlaybackSpeed(displayPlayer)
+        applyPlaybackParameters(displayPlayer)
     }
 
     private val transitionFinishedListener: () -> Unit = {
@@ -627,7 +629,14 @@ class MusicService : MediaLibraryService() {
         serviceScope.launch {
             userPreferencesRepository.playbackSpeedFlow.collect { speed ->
                 userPlaybackSpeed = speed
-                applyPlaybackSpeed(mediaSession?.player ?: engine.masterPlayer)
+                applyPlaybackParameters(mediaSession?.player ?: engine.masterPlayer)
+            }
+        }
+
+        serviceScope.launch {
+            userPreferencesRepository.playbackPitchFlow.collect { pitch ->
+                userPlaybackPitch = pitch
+                applyPlaybackParameters(mediaSession?.player ?: engine.masterPlayer)
             }
         }
 
@@ -1716,10 +1725,17 @@ class MusicService : MediaLibraryService() {
         }
     }
 
-    /** Applies the user's playback speed to [player], preserving pitch (time-stretch). */
-    private fun applyPlaybackSpeed(player: Player) {
-        if (abs(player.playbackParameters.speed - userPlaybackSpeed) > 0.001f) {
-            player.setPlaybackSpeed(userPlaybackSpeed)
+    /**
+     * Applies the user's playback speed and pitch to [player] as separate parameters, so
+     * tempo and key change independently. Crossfades and player rebuilds copy the full
+     * [PlaybackParameters], and the listeners above re-apply them on every player swap.
+     */
+    private fun applyPlaybackParameters(player: Player) {
+        val current = player.playbackParameters
+        if (abs(current.speed - userPlaybackSpeed) > 0.001f ||
+            abs(current.pitch - userPlaybackPitch) > 0.001f
+        ) {
+            player.playbackParameters = PlaybackParameters(userPlaybackSpeed, userPlaybackPitch)
         }
     }
 

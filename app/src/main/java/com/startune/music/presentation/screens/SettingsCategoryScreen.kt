@@ -6,6 +6,7 @@ import androidx.compose.material.icons.rounded.Storage
 import com.startune.music.presentation.navigation.navigateSafely
 import com.startune.music.presentation.settings.icons.AppIconSelectorItem
 import com.startune.music.presentation.components.BackupModuleSelectionDialog
+import com.startune.music.presentation.components.PlaybackPitchControls
 import com.startune.music.presentation.components.PlaybackSpeedControls
 import com.startune.music.utils.AppFolders
 import com.startune.music.utils.folderArtworkPermissions
@@ -96,6 +97,7 @@ import androidx.compose.material.icons.rounded.Mic
 import androidx.compose.material.icons.rounded.Groups
 import androidx.compose.material.icons.rounded.Gradient
 import androidx.compose.material.icons.rounded.GraphicEq
+import androidx.compose.material.icons.rounded.Speed
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.DeleteForever
@@ -118,6 +120,7 @@ import androidx.compose.material3.BottomAppBar
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.FilledIconButton
@@ -253,6 +256,7 @@ fun SettingsCategoryScreen(
     
     val uiState by settingsViewModel.uiState.collectAsStateWithLifecycle()
     val playbackSpeed by settingsViewModel.playbackSpeed.collectAsStateWithLifecycle()
+    val playbackPitch by settingsViewModel.playbackPitch.collectAsStateWithLifecycle()
     val isSyncing by settingsViewModel.isSyncing.collectAsStateWithLifecycle()
     val syncProgress by settingsViewModel.syncProgress.collectAsStateWithLifecycle()
     val dataTransferProgress by settingsViewModel.dataTransferProgress.collectAsStateWithLifecycle()
@@ -997,6 +1001,7 @@ fun SettingsCategoryScreen(
                                 if (showPlayerButtonsSheet) {
                                     val playerToolbarButtons by settingsViewModel.playerToolbarButtons.collectAsStateWithLifecycle()
                                     val equalizerIcon = rememberVectorPainter(Icons.Rounded.GraphicEq)
+                                    val speedIcon = rememberVectorPainter(Icons.Rounded.Speed)
                                     ReorderVisibilitySheet(
                                         visibleKeys = playerToolbarButtons
                                             .map { it.storageKey }
@@ -1006,7 +1011,7 @@ fun SettingsCategoryScreen(
                                                 key = button.storageKey,
                                                 label = stringResource(button.labelRes),
                                                 icon = button.iconRes?.let { painterResource(it) }
-                                                    ?: equalizerIcon
+                                                    ?: if (button == PlayerToolbarButton.SPEED) speedIcon else equalizerIcon
                                             )
                                         },
                                         labels = ReorderVisibilityLabels(
@@ -1514,11 +1519,23 @@ fun SettingsCategoryScreen(
                                         .fillMaxWidth()
                                         .clip(RoundedCornerShape(10.dp))
                                 ) {
-                                    PlaybackSpeedControls(
-                                        speed = playbackSpeed,
-                                        onSpeedChange = settingsViewModel::setPlaybackSpeed,
-                                        modifier = Modifier.padding(16.dp)
-                                    )
+                                    Column(
+                                        modifier = Modifier.padding(16.dp),
+                                        verticalArrangement = Arrangement.spacedBy(16.dp)
+                                    ) {
+                                        PlaybackSpeedControls(
+                                            speed = playbackSpeed,
+                                            onSpeedChange = settingsViewModel::setPlaybackSpeed
+                                        )
+                                        HorizontalDivider(
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                                                .copy(alpha = 0.2f)
+                                        )
+                                        PlaybackPitchControls(
+                                            pitch = playbackPitch,
+                                            onPitchChange = settingsViewModel::setPlaybackPitch
+                                        )
+                                    }
                                 }
                                 ThemeSelectorItem(
                                     label = stringResource(R.string.setcat_audio_output_mode_title),

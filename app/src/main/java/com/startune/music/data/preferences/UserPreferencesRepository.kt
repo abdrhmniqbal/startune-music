@@ -21,6 +21,7 @@ import com.startune.music.data.model.LyricsSourcePreference
 import com.startune.music.data.model.AudioOutputMode
 import com.startune.music.data.model.TransitionSettings
 import com.startune.music.data.equalizer.EqualizerPreset
+import com.startune.music.utils.PlaybackPitchUtils
 import com.startune.music.utils.PlaybackSpeedUtils
 import com.startune.music.data.model.StorageFilter
 import javax.inject.Inject
@@ -216,6 +217,7 @@ constructor(
         val RECAP_PALETTE_ROTATION = intPreferencesKey("recap_palette_rotation")
         val PLAYED_THRESHOLD_PERCENT = intPreferencesKey("played_threshold_percent")
         val PLAYBACK_SPEED = androidx.datastore.preferences.core.floatPreferencesKey("playback_speed")
+        val PLAYBACK_PITCH = androidx.datastore.preferences.core.floatPreferencesKey("playback_pitch")
         val SHOW_SCROLLBAR = booleanPreferencesKey("show_scrollbar")
         val USE_ARTWORK_COLOR_FOR_DETAILS =
                 booleanPreferencesKey("use_artwork_color_for_details")
@@ -455,6 +457,23 @@ constructor(
     suspend fun setPlaybackSpeed(speed: Float) {
         dataStore.edit { preferences ->
             preferences[PreferencesKeys.PLAYBACK_SPEED] = PlaybackSpeedUtils.normalize(speed)
+        }
+    }
+
+    /**
+     * Pitch multiplier, independent of [playbackSpeedFlow]: 1 keeps the original key, 2 is an
+     * octave up, 0.5 an octave down. Normalized to hundredths on read and write, like speed.
+     */
+    val playbackPitchFlow: Flow<Float> =
+            dataStore.data.map { preferences ->
+                PlaybackPitchUtils.normalize(
+                    preferences[PreferencesKeys.PLAYBACK_PITCH] ?: PlaybackPitchUtils.DEFAULT_PITCH
+                )
+            }.distinctUntilChanged()
+
+    suspend fun setPlaybackPitch(pitch: Float) {
+        dataStore.edit { preferences ->
+            preferences[PreferencesKeys.PLAYBACK_PITCH] = PlaybackPitchUtils.normalize(pitch)
         }
     }
 

@@ -889,13 +889,14 @@ object SettingsRegistry {
             SettingSpec(
                 id = "playback_speed",
                 itemKey = "item_playback_speed",
-                titleRes = R.string.setcat_playback_speed,
-                subtitleRes = R.string.playback_speed_description,
+                titleRes = R.string.setcat_playback_speed_pitch,
+                subtitleRes = R.string.playback_pitch_description,
                 category = SettingsCategory.PLAYBACK,
                 subscreenRoute = Screen.SettingsCategory.createRoute("playback"),
                 type = SettingType.NAVIGABLE_CARD,
                 keywordsStatic = listOf(
                     "speed", "tempo", "rate", "faster", "slower",
+                    "pitch", "key", "transpose", "semitone", "octave",
                     "podcast", "audiobook", "custom", "exact"
                 )
             ),

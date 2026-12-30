@@ -494,6 +494,24 @@ class PlayerViewModel @Inject constructor(
     val activePlayerColorSchemePair: StateFlow<ColorSchemePair?> = themeStateHolder.activePlayerColorSchemePair
     val currentThemedAlbumArtUri: StateFlow<String?> = themeStateHolder.currentAlbumArtUri
 
+    val playbackSpeed: StateFlow<Float> = userPreferencesRepository.playbackSpeedFlow
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), 1.0f)
+
+    val playbackPitch: StateFlow<Float> = userPreferencesRepository.playbackPitchFlow
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), 1.0f)
+
+    fun setPlaybackSpeed(speed: Float) {
+        viewModelScope.launch {
+            userPreferencesRepository.setPlaybackSpeed(speed)
+        }
+    }
+
+    fun setPlaybackPitch(pitch: Float) {
+        viewModelScope.launch {
+            userPreferencesRepository.setPlaybackPitch(pitch)
+        }
+    }
+
     val playerToolbarButtons: StateFlow<ImmutableList<PlayerToolbarButton>> =
         userPreferencesRepository.playerToolbarButtonsFlow
             .stateIn(
