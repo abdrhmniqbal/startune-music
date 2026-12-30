@@ -16,6 +16,7 @@ import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.GraphicEq
 import androidx.compose.material.icons.rounded.MoreHoriz
 import androidx.compose.material.icons.rounded.Speed
+import androidx.compose.material.icons.rounded.UnfoldMore
 import androidx.compose.material3.DropdownMenuGroup
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.DropdownMenuPopup
@@ -118,7 +119,8 @@ internal fun visibleToolbarButtonCount(
 internal fun PlayerControlsToolbar(
     actions: ImmutableList<PlayerToolbarAction>,
     menuActions: ImmutableList<PlayerToolbarAction>,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    onCustomizeButtons: (() -> Unit)? = null
 ) {
     if (actions.isEmpty() && menuActions.isEmpty()) return
     val rowCorners = 60.dp
@@ -190,6 +192,7 @@ internal fun PlayerControlsToolbar(
             if (inMenu.isNotEmpty()) {
                 ToolbarMenuSegment(
                     actions = inMenu,
+                    onCustomizeButtons = onCustomizeButtons,
                     modifier = Modifier.width(segmentWidth).fillMaxHeight()
                 )
             }
@@ -246,7 +249,8 @@ private fun ToolbarSegment(
 @Composable
 private fun ToolbarMenuSegment(
     actions: List<PlayerToolbarAction>,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    onCustomizeButtons: (() -> Unit)? = null
 ) {
     var isMenuOpen by remember { mutableStateOf(false) }
     val scheme = LocalMaterialTheme.current
@@ -277,7 +281,10 @@ private fun ToolbarMenuSegment(
                                 action.onClick()
                             },
                             text = { Text(stringResource(action.button.labelRes)) },
-                            shape = MenuDefaults.itemShape(index = index, count = actions.size).shape,
+                            shape = MenuDefaults.itemShape(
+                                index = index,
+                                count = actions.size + if (onCustomizeButtons != null) 1 else 0
+                            ).shape,
                             leadingIcon = {
                                 when {
                                     iconRes != null -> Icon(
@@ -296,6 +303,25 @@ private fun ToolbarMenuSegment(
                                 null
                             },
                             enabled = action.enabled
+                        )
+                    }
+                    if (onCustomizeButtons != null) {
+                        DropdownMenuItem(
+                            onClick = {
+                                isMenuOpen = false
+                                onCustomizeButtons()
+                            },
+                            text = { Text(stringResource(R.string.setting_player_buttons_title)) },
+                            shape = MenuDefaults.itemShape(
+                                index = actions.size,
+                                count = actions.size + 1
+                            ).shape,
+                            leadingIcon = {
+                                Icon(
+                                    imageVector = Icons.Rounded.UnfoldMore,
+                                    contentDescription = null
+                                )
+                            }
                         )
                     }
                 }

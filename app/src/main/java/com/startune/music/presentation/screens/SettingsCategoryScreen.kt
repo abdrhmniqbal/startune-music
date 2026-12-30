@@ -204,13 +204,8 @@ import com.startune.music.data.preferences.LibraryNavigationMode
 import com.startune.music.data.preferences.NavBarStyle
 import com.startune.music.data.preferences.PlayerToolbarButton
 import com.startune.music.data.preferences.SeekbarStyle
+import com.startune.music.presentation.components.player.PlayerButtonsSheet
 import com.startune.music.presentation.components.player.seekbar.SeekbarStyleViewModel
-import com.startune.music.presentation.components.ReorderEntry
-import com.startune.music.presentation.components.ReorderVisibilityLabels
-import com.startune.music.presentation.components.ReorderVisibilitySheet
-import com.startune.music.presentation.components.player.iconRes
-import com.startune.music.presentation.components.player.labelRes
-import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import com.startune.music.data.preferences.ThemePreference
 import com.startune.music.data.model.Song
 import com.startune.music.data.model.LyricsSourcePreference
@@ -1000,35 +995,9 @@ fun SettingsCategoryScreen(
                                 )
                                 if (showPlayerButtonsSheet) {
                                     val playerToolbarButtons by settingsViewModel.playerToolbarButtons.collectAsStateWithLifecycle()
-                                    val equalizerIcon = rememberVectorPainter(Icons.Rounded.GraphicEq)
-                                    val speedIcon = rememberVectorPainter(Icons.Rounded.Speed)
-                                    ReorderVisibilitySheet(
-                                        visibleKeys = playerToolbarButtons
-                                            .map { it.storageKey }
-                                            .toImmutableList(),
-                                        entries = PlayerToolbarButton.entries.map { button ->
-                                            ReorderEntry(
-                                                key = button.storageKey,
-                                                label = stringResource(button.labelRes),
-                                                icon = button.iconRes?.let { painterResource(it) }
-                                                    ?: if (button == PlayerToolbarButton.SPEED) speedIcon else equalizerIcon
-                                            )
-                                        },
-                                        labels = ReorderVisibilityLabels(
-                                            title = stringResource(R.string.setting_player_buttons_title),
-                                            visibleTitle = stringResource(R.string.player_buttons_visible_title),
-                                            hiddenTitle = stringResource(R.string.player_buttons_hidden_title),
-                                            showAction = stringResource(R.string.player_buttons_show_action),
-                                            hideAction = stringResource(R.string.player_buttons_hide_action),
-                                            resetTitle = stringResource(R.string.player_buttons_reset_dialog_title),
-                                            resetBody = stringResource(R.string.player_buttons_reset_dialog_body),
-                                            saving = stringResource(R.string.player_buttons_saving)
-                                        ),
-                                        onSave = { keys ->
-                                            settingsViewModel.setPlayerToolbarButtons(
-                                                PlayerToolbarButton.fromStorageKeys(keys)
-                                            )
-                                        },
+                                    PlayerButtonsSheet(
+                                        visibleButtons = playerToolbarButtons,
+                                        onSave = { settingsViewModel.setPlayerToolbarButtons(it) },
                                         onReset = { settingsViewModel.resetPlayerToolbarButtons() },
                                         onDismiss = { showPlayerButtonsSheet = false }
                                     )

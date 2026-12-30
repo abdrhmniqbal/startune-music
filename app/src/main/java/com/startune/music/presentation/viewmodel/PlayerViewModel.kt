@@ -520,6 +520,18 @@ class PlayerViewModel @Inject constructor(
                 initialValue = PlayerToolbarButton.DEFAULT
             )
 
+    fun setPlayerToolbarButtons(buttons: List<PlayerToolbarButton>) {
+        viewModelScope.launch {
+            userPreferencesRepository.setPlayerToolbarButtons(buttons)
+        }
+    }
+
+    fun resetPlayerToolbarButtons() {
+        viewModelScope.launch {
+            userPreferencesRepository.resetPlayerToolbarButtons()
+        }
+    }
+
     val playerCoverBackground: StateFlow<Boolean> = themePreferencesRepository.playerCoverBackgroundFlow
         .stateIn(
             scope = viewModelScope,

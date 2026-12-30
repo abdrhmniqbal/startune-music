@@ -358,6 +358,7 @@ fun FullPlayerContent(
     val toolbarButtons by playerViewModel.playerToolbarButtons.collectAsStateWithLifecycle()
     var showTimerSheet by rememberSaveable { mutableStateOf(false) }
     var showSpeedSheet by rememberSaveable { mutableStateOf(false) }
+    var showPlayerButtonsSheet by rememberSaveable { mutableStateOf(false) }
     val playbackSpeed by playerViewModel.playbackSpeed.collectAsStateWithLifecycle()
     val playbackPitch by playerViewModel.playbackPitch.collectAsStateWithLifecycle()
     val activeTimerValueDisplay by playerViewModel.activeTimerValueDisplay.collectAsStateWithLifecycle()
@@ -400,6 +401,21 @@ fun FullPlayerContent(
                 pitch = playbackPitch,
                 onPitchChange = playerViewModel::setPlaybackPitch,
                 onDismiss = { showSpeedSheet = false }
+            )
+        }
+    }
+
+    if (showPlayerButtonsSheet) {
+        MaterialTheme(
+            colorScheme = LocalMaterialTheme.current,
+            typography = MaterialTheme.typography,
+            shapes = MaterialTheme.shapes
+        ) {
+            PlayerButtonsSheet(
+                visibleButtons = toolbarButtons,
+                onSave = { playerViewModel.setPlayerToolbarButtons(it) },
+                onReset = { playerViewModel.resetPlayerToolbarButtons() },
+                onDismiss = { showPlayerButtonsSheet = false }
             )
         }
     }
@@ -658,6 +674,7 @@ fun FullPlayerContent(
             isTimerActive = activeTimerValueDisplay != null || isEndOfTrackTimerActive,
             onEqualizerClick = onEqualizerClick,
             onSpeedClick = { showSpeedSheet = true },
+            onCustomizeButtons = { showPlayerButtonsSheet = true },
             isSpeedModified = !PlaybackSpeedUtils.isNormal(playbackSpeed) ||
                 !PlaybackPitchUtils.isNormal(playbackPitch)
         )
@@ -1224,7 +1241,8 @@ private fun FullPlayerControlsSection(
     isTimerActive: Boolean,
     onEqualizerClick: () -> Unit,
     onSpeedClick: () -> Unit,
-    isSpeedModified: Boolean
+    isSpeedModified: Boolean,
+    onCustomizeButtons: () -> Unit
 ) {
     val stableControlAnimationSpec = remember {
         tween<Float>(durationMillis = 240, easing = FastOutSlowInEasing)
@@ -1337,6 +1355,7 @@ private fun FullPlayerControlsSection(
             PlayerControlsToolbar(
                 actions = toolbarButtons.map { toolbarAction(it) }.toImmutableList(),
                 menuActions = menuButtons.map { toolbarAction(it) }.toImmutableList(),
+                onCustomizeButtons = onCustomizeButtons,
                 modifier = Modifier
                     .fillMaxWidth()
                     .heightIn(min = 66.dp, max = 86.dp)
