@@ -11,6 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The Bar and Control widgets now adapt when placed taller than their designed size: artwork and controls scale up, a progress bar fills the extra height, and the Bar widget switches to the same two-row shape as Control instead of leaving empty space.
 - Share lyrics from the lyrics menu: it opens the lyrics card with the line being sung preselected, and romanization shows muted in the line selector to help pick the right lines.
 - Fixed tapping a widget sometimes leaving the player unopened and the miniplayer unresponsive to taps until the app was restarted.
+- The player screen is cleaner now that the bottom bar is customizable: the duplicate lyrics and queue buttons are gone, the song more menu moved to the top bar, and the title and artist row stands on its own.
 - Fixed playback staying silent after reopening the app.
 - Fixed all HTTPS connections failing unless Allow insecure connections was on; certificate verification now delegates to the system trust manager while the toggle is off.
 - The player toolbar defaults to shuffle, repeat, and favorite again, and its pill grows with the chosen buttons instead of squeezing them.

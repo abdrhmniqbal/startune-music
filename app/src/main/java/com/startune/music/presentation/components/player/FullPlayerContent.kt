@@ -674,14 +674,11 @@ fun FullPlayerContent(
             placeholderColor = placeholderColor,
             placeholderOnColor = placeholderOnColor,
             isLandscape = false,
-            onLyricsClick = onLyricsClick,
-            onMoreClick = onMoreClick,
             playerOnBaseColor = playerOnBaseColor,
             playerViewModel = playerViewModel,
             gradientEdgeColor = LocalMaterialTheme.current.primaryContainer,
             chipColor = playerOnAccentColor.copy(alpha = 0.8f),
             chipContentColor = playerAccentColor,
-            onQueueClick = onSongMetadataQueueClick,
             onArtistClick = onSongMetadataArtistClick,
             isPlayingProvider = isPlayingProvider
         )
@@ -698,14 +695,11 @@ fun FullPlayerContent(
             placeholderColor = placeholderColor,
             placeholderOnColor = placeholderOnColor,
             isLandscape = true,
-            onLyricsClick = onLyricsClick,
-            onMoreClick = onMoreClick,
             playerOnBaseColor = playerOnBaseColor,
             playerViewModel = playerViewModel,
             gradientEdgeColor = LocalMaterialTheme.current.primaryContainer,
             chipColor = playerOnAccentColor.copy(alpha = 0.8f),
             chipContentColor = playerAccentColor,
-            onQueueClick = onSongMetadataQueueClick,
             onArtistClick = onSongMetadataArtistClick,
             isPlayingProvider = isPlayingProvider
         )
@@ -945,14 +939,12 @@ fun FullPlayerContent(
                                         )
                                     )
                                     .background(playerOnAccentColor.copy(alpha = 0.7f))
-                                    .clickable {
-                                        onShowQueueClicked()
-                                    },
+                                    .clickable { onMoreClick() },
                                 contentAlignment = Alignment.Center
                             ) {
                                 Icon(
-                                    painter = painterResource(R.drawable.rounded_queue_music_24),
-                                    contentDescription = stringResource(R.string.presentation_batch_g_player_cd_queue),
+                                    imageVector = Icons.Rounded.MoreVert,
+                                    contentDescription = stringResource(R.string.presentation_batch_g_selection_cd_more),
                                     tint = playerAccentColor
                                 )
                             }
@@ -1473,14 +1465,11 @@ private fun FullPlayerSongMetadataSection(
     placeholderColor: Color,
     placeholderOnColor: Color,
     isLandscape: Boolean,
-    onLyricsClick: () -> Unit,
-    onMoreClick: () -> Unit,
     playerOnBaseColor: Color,
     playerViewModel: PlayerViewModel,
     gradientEdgeColor: Color,
     chipColor: Color,
     chipContentColor: Color,
-    onQueueClick: () -> Unit,
     onArtistClick: () -> Unit,
     isPlayingProvider: () -> Boolean = { true }
 ) {
@@ -1514,8 +1503,6 @@ private fun FullPlayerSongMetadataSection(
         SongMetadataDisplaySection(
             modifier = Modifier
                 .padding(start = 0.dp),
-            onLyricsClick = onLyricsClick,
-            onMoreClick = onMoreClick,
             song = song,
             currentSongArtists = currentSongArtists,
             expansionFractionProvider = expansionFractionProvider,
@@ -1525,8 +1512,6 @@ private fun FullPlayerSongMetadataSection(
             gradientEdgeColor = gradientEdgeColor,
             chipColor = chipColor,
             chipContentColor = chipContentColor,
-            showQueueButton = isLandscape,
-            onClickQueue = onQueueClick,
             onClickArtist = onArtistClick,
             isPlayingProvider = isPlayingProvider
         )
@@ -1629,10 +1614,6 @@ private fun SongMetadataDisplaySection(
     playerViewModel: PlayerViewModel,
     chipColor: Color,
     chipContentColor: Color,
-    onLyricsClick: () -> Unit,
-    onMoreClick: () -> Unit,
-    showQueueButton: Boolean,
-    onClickQueue: () -> Unit,
     onClickArtist: () -> Unit,
     modifier: Modifier = Modifier,
     isPlayingProvider: () -> Boolean = { true }
@@ -1711,82 +1692,6 @@ private fun SongMetadataDisplaySection(
             }
         }
 
-        // Lyrics and more travel as one group beside the title: lyrics opens
-        // the lyrics sheet, more opens the song info sheet. Both are actions,
-        // never toggles. Landscape keeps the queue chip after the group.
-        val moreChipShape = if (showQueueButton) {
-            RoundedCornerShape(6.dp)
-        } else {
-            RoundedCornerShape(
-                topStart = 6.dp,
-                topEnd = 50.dp,
-                bottomStart = 6.dp,
-                bottomEnd = 50.dp
-            )
-        }
-        Row(
-            horizontalArrangement = Arrangement.spacedBy(2.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(height = 42.dp, width = 50.dp)
-                    .clip(
-                        RoundedCornerShape(
-                            topStart = 50.dp,
-                            topEnd = 6.dp,
-                            bottomStart = 50.dp,
-                            bottomEnd = 6.dp
-                        )
-                    )
-                    .background(chipColor)
-                    .clickable { onLyricsClick() },
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    painter = painterResource(R.drawable.rounded_lyrics_24),
-                    contentDescription = stringResource(R.string.lyrics),
-                    tint = chipContentColor
-                )
-            }
-            Box(
-                modifier = Modifier
-                    .size(height = 42.dp, width = 50.dp)
-                    .clip(moreChipShape)
-                    .background(chipColor)
-                    .clickable { onMoreClick() },
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    imageVector = Icons.Rounded.MoreVert,
-                    contentDescription = stringResource(R.string.presentation_batch_g_selection_cd_more),
-                    tint = chipContentColor
-                )
-            }
-            if (showQueueButton) {
-                Box(
-                    modifier = Modifier
-                        .size(height = 42.dp, width = 50.dp)
-                        .clip(
-                            RoundedCornerShape(
-                                topStart = 6.dp,
-                                topEnd = 50.dp,
-                                bottomStart = 6.dp,
-                                bottomEnd = 50.dp
-                            )
-                        )
-                        .background(chipColor)
-                        .clickable { onClickQueue() },
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        painter = painterResource(R.drawable.rounded_queue_music_24),
-                        contentDescription = stringResource(R.string.presentation_batch_g_player_cd_queue),
-                        tint = chipContentColor
-                    )
-                }
-            }
-        }
     }
 }
 
