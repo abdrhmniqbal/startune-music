@@ -383,6 +383,9 @@
     <string name="setcat_find_duplicates_subtitle">Verificar se há faixas repetidas na sua biblioteca.</string>
     <string name="setcat_find_duplicates_title">Encontrar faixas duplicadas</string>
     <string name="setcat_playback_speed">Velocidade de reprodução</string>
+    <string name="setcat_playback_pitch">Pitch</string>
+    <string name="setcat_playback_speed_pitch">Playback speed and pitch</string>
+    <string name="player_speed_and_pitch">Speed &amp; pitch</string>
     <string name="sync_failed_toast">Falha ao sincronizar a biblioteca. Puxe a tela para baixo para atualizar e tente novamente.</string>
     <string name="sync_preparing_library">Preparando sua biblioteca…</string>
     <string name="sync_scanned_count">Verificadas %1$d de %2$d músicas</string>

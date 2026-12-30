@@ -2,6 +2,8 @@
 <resources>
     <!-- Lyrics screen, More sheet: copies the whole song as plain text -->
     <string name="lyrics_more_copy_lyrics">가사 복사</string>
+    <!-- Lyrics screen, More sheet: opens the lyrics share card with the current line preselected -->
+    <string name="lyrics_more_share_lyrics">Share lyrics</string>
     <!-- Shown below Android 13, which confirms clipboard writes itself -->
     <string name="lyrics_copied">가사가 클립보드에 복사되었습니다</string>
     <string name="lyrics_line_copied">가사 한 줄이 클립보드에 복사되었습니다</string>

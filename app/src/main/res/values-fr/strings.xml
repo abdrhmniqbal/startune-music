@@ -383,6 +383,9 @@
     <string name="setcat_find_duplicates_subtitle">Analyser votre bibliothèque pour trouver les pistes présentes plusieurs fois.</string>
     <string name="setcat_find_duplicates_title">Rechercher les pistes en double</string>
     <string name="setcat_playback_speed">Vitesse de lecture</string>
+    <string name="setcat_playback_pitch">Pitch</string>
+    <string name="setcat_playback_speed_pitch">Playback speed and pitch</string>
+    <string name="player_speed_and_pitch">Speed &amp; pitch</string>
     <string name="sync_failed_toast">Échec de la synchronisation de la bibliothèque. Tirez vers le bas pour actualiser et réessayer.</string>
     <string name="sync_preparing_library">Préparation de votre bibliothèque…</string>
     <string name="sync_scanned_count">%1$d sur %2$d titres analysés</string>
