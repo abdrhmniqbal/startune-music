@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 - Playback speed and pitch are now separate controls: change tempo without changing key, or shift the key up to an octave either way without changing tempo, from the player bottom bar's More menu (pinnable like the other player buttons) or Playback settings.
+- The Bar and Control widgets now adapt when placed taller than their designed size: artwork and controls scale up, a progress bar fills the extra height, and the Bar widget switches to the same two-row shape as Control instead of leaving empty space.
 - Fixed playback staying silent after reopening the app.
 - Fixed all HTTPS connections failing unless Allow insecure connections was on; certificate verification now delegates to the system trust manager while the toggle is off.
 - The player toolbar defaults to shuffle, repeat, and favorite again, and its pill grows with the chosen buttons instead of squeezing them.

@@ -6,6 +6,7 @@ import android.graphics.BitmapFactory
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.glance.ColorFilter
 import androidx.glance.LocalContext
 import androidx.glance.GlanceModifier
@@ -20,9 +21,17 @@ import androidx.glance.appwidget.cornerRadius
 import androidx.glance.background
 import androidx.glance.layout.Alignment
 import androidx.glance.layout.Box
+import androidx.glance.layout.Column
+import androidx.glance.layout.Row
+import androidx.glance.layout.Spacer
 import androidx.glance.layout.ContentScale
 import androidx.glance.layout.fillMaxSize
+import androidx.glance.layout.fillMaxWidth
+import androidx.glance.layout.height
+import androidx.glance.layout.width
 import androidx.glance.layout.size
+import androidx.glance.text.Text
+import androidx.glance.text.TextStyle
 import androidx.glance.unit.ColorProvider
 import com.startune.music.R
 import timber.log.Timber
@@ -303,3 +312,64 @@ fun FavoriteButton(
     )
 }
 
+
+/**
+ * Playback progress with elapsed/total times, shown when a widget is placed taller than its
+ * designed size so the extra height carries information instead of empty space. [trackWidth]
+ * is the widget width minus its horizontal padding; Glance has no fractional widths, so the
+ * filled portion is computed in dp.
+ */
+@Composable
+fun WidgetProgressBar(
+    currentPositionMs: Long,
+    totalDurationMs: Long,
+    trackWidth: Dp,
+    colors: WidgetColors,
+    modifier: GlanceModifier = GlanceModifier
+) {
+    val fraction = if (totalDurationMs > 0) {
+        (currentPositionMs.toFloat() / totalDurationMs.toFloat()).coerceIn(0f, 1f)
+    } else {
+        0f
+    }
+    Column(modifier = modifier.fillMaxWidth()) {
+        Box(
+            modifier = GlanceModifier
+                .fillMaxWidth()
+                .height(6.dp)
+                .background(colors.surfaceHigh)
+                .cornerRadius(3.dp)
+        ) {
+            if (fraction > 0f) {
+                Box(
+                    modifier = GlanceModifier
+                        .width((trackWidth.value * fraction).dp.coerceAtLeast(6.dp))
+                        .height(6.dp)
+                        .background(colors.playPauseBackground)
+                        .cornerRadius(3.dp)
+                ) {}
+            }
+        }
+        Spacer(GlanceModifier.height(5.dp))
+        Row(modifier = GlanceModifier.fillMaxWidth()) {
+            Text(
+                text = formatWidgetTime(currentPositionMs),
+                style = TextStyle(fontSize = 11.sp, color = colors.artist),
+                maxLines = 1
+            )
+            Spacer(GlanceModifier.defaultWeight())
+            Text(
+                text = formatWidgetTime(totalDurationMs),
+                style = TextStyle(fontSize = 11.sp, color = colors.artist),
+                maxLines = 1
+            )
+        }
+    }
+}
+
+fun formatWidgetTime(ms: Long): String {
+    val totalSeconds = (ms / 1000).coerceAtLeast(0)
+    val minutes = totalSeconds / 60
+    val seconds = totalSeconds % 60
+    return "%d:%02d".format(minutes, seconds)
+}
