@@ -50,10 +50,10 @@
     <string name="recap_intro_hero_all">Depuis toujours</string>
     <string name="recap_tap_hint">Appuyez pour continuer</string>
     <string name="recap_minutes_kicker" ns0:ignore="PluralsCandidate">En %1$d vous avez écouté pendant</string>
-    <string name="recap_minutes_kicker_month">En %1$s vous avez écouté pendant</string>
-    <string name="recap_minutes_kicker_week">Cette semaine vous avez écouté pendant</string>
-    <string name="recap_minutes_kicker_day">Aujourd\'hui vous avez écouté pendant</string>
-    <string name="recap_minutes_kicker_all">Depuis toujours vous avez écouté pendant</string>
+    <string name="recap_minutes_kicker_month">En %1$s, vous avez écouté</string>
+    <string name="recap_minutes_kicker_week">Cette semaine, vous avez écouté</string>
+    <string name="recap_minutes_kicker_day">Aujourd\'hui, vous avez écouté</string>
+    <string name="recap_minutes_kicker_all">Depuis toujours, vous avez écouté</string>
     <plurals name="recap_minutes_unit" ns0:ignore="ImpliedQuantity">
         <item quantity="one">minute</item>
         <item quantity="other">minutes</item>

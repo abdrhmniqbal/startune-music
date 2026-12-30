@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="automation_allow_title">Allow automation apps</string>
+    <string name="automation_allow_subtitle">Let Tasker, Automate, MacroDroid and similar apps control playback. Any app on this device can then send these commands.</string>
+</resources>
