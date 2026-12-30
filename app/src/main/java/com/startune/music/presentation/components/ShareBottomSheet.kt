@@ -247,7 +247,11 @@ private val ShareSheetTrackShape = AbsoluteSmoothCornerShape(
 fun ShareBottomSheet(
     song: Song,
     onDismiss: () -> Unit,
-    onShareAudioFile: () -> Unit
+    onShareAudioFile: (() -> Unit)? = null,
+    initialCardMode: Int = 0,
+    initialSelectedLyrics: List<String> = emptyList(),
+    lyricsOverride: List<String>? = null,
+    lyricsRomanization: Map<String, String> = emptyMap()
 ) {
     val context = LocalContext.current
     val appContext = context.applicationContext
@@ -265,7 +269,7 @@ fun ShareBottomSheet(
     val haptic = LocalHapticFeedback.current
     val sheetState = rememberModalSheetState(skipPartiallyExpanded = true)
 
-    var selectedCardMode by remember { mutableStateOf(0) }
+    var selectedCardMode by remember { mutableStateOf(initialCardMode) }
 
     val musicRepository = entryPoint.musicRepository()
     var storedLyrics by remember(song.id) { mutableStateOf<String?>(null) }
@@ -276,14 +280,18 @@ fun ShareBottomSheet(
             }
         }
     }
-    val effectiveRawLyrics = song.lyrics?.takeIf { it.isNotBlank() } ?: storedLyrics
+    val effectiveRawLyrics = lyricsOverride?.joinToString("\n")?.takeIf { it.isNotBlank() }
+        ?: song.lyrics?.takeIf { it.isNotBlank() } ?: storedLyrics
     val cleanedLyrics = remember(effectiveRawLyrics) { LyricCleaner.clean(effectiveRawLyrics) }
     val hasLyrics = remember(cleanedLyrics) { cleanedLyrics.isNotEmpty() }
     val selectedLyrics = remember { mutableStateListOf<String>() }
 
     LaunchedEffect(cleanedLyrics) {
         if (selectedLyrics.isEmpty() && cleanedLyrics.isNotEmpty()) {
-            selectedLyrics.addAll(cleanedLyrics.take(3))
+            // A caller can preselect lines (e.g. the line being sung); keep only ones
+            // that survived cleaning, otherwise fall back to the first lines.
+            val preselected = initialSelectedLyrics.filter { it in cleanedLyrics }
+            selectedLyrics.addAll(preselected.ifEmpty { cleanedLyrics.take(3) })
         }
     }
 
@@ -335,6 +343,7 @@ fun ShareBottomSheet(
             cardLayer = cardLayer,
             hasLyrics = hasLyrics,
             cleanedLyrics = cleanedLyrics,
+            lyricsRomanization = lyricsRomanization,
             selectedCardMode = selectedCardMode,
             onSelectCardMode = {
                 haptic.performHapticFeedback(HapticFeedbackType.LongPress)
@@ -403,9 +412,11 @@ fun ShareBottomSheet(
                     )
                 }
             },
-            onShareAudioFileClick = {
-                onDismiss()
-                onShareAudioFile()
+            onShareAudioFileClick = onShareAudioFile?.let { shareAudio ->
+                {
+                    onDismiss()
+                    shareAudio()
+                }
             },
             haptic = haptic
         )
@@ -421,6 +432,7 @@ internal fun ShareBottomSheetContent(
     cardLayer: GraphicsLayer,
     hasLyrics: Boolean,
     cleanedLyrics: List<String>,
+    lyricsRomanization: Map<String, String> = emptyMap(),
     selectedCardMode: Int,
     onSelectCardMode: (Int) -> Unit,
     selectedLyrics: List<String>,
@@ -430,7 +442,7 @@ internal fun ShareBottomSheetContent(
     onInstagramClick: () -> Unit,
     onSaveCardClick: () -> Unit,
     onShareMoreClick: () -> Unit,
-    onShareAudioFileClick: () -> Unit,
+    onShareAudioFileClick: (() -> Unit)?,
     haptic: androidx.compose.ui.hapticfeedback.HapticFeedback
 ) {
     val primaryColor = MaterialTheme.colorScheme.primary
@@ -554,6 +566,7 @@ internal fun ShareBottomSheetContent(
             if (selectedCardMode == 1 && cleanedLyrics.isNotEmpty()) {
                 LyricLineSelector(
                     lines = cleanedLyrics,
+                    romanization = lyricsRomanization,
                     selectedLines = selectedLyrics,
                     onToggleLine = onToggleLyricLine,
                     haptic = haptic
@@ -569,6 +582,7 @@ internal fun ShareBottomSheetContent(
                 onShareMoreClick = onShareMoreClick
             )
 
+            if (onShareAudioFileClick != null) {
             Spacer(Modifier.height(10.dp))
 
             // ── Share Audio File Expressive Row ─────────────────────────
@@ -613,6 +627,7 @@ internal fun ShareBottomSheetContent(
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.size(18.dp)
                 )
+            }
             }
 
             Spacer(modifier = Modifier.navigationBarsPadding())
@@ -1347,6 +1362,7 @@ private fun LyricsSharePosterContent(
 @Composable
 private fun LyricLineSelector(
     lines: List<String>,
+    romanization: Map<String, String> = emptyMap(),
     selectedLines: List<String>,
     onToggleLine: (String) -> Unit,
     haptic: androidx.compose.ui.hapticfeedback.HapticFeedback
@@ -1463,15 +1479,28 @@ private fun LyricLineSelector(
                                     )
                             )
                         }
-                        Text(
-                            text = line,
-                            fontFamily = RoundedSans,
-                            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-                            fontSize = 14.sp,
-                            lineHeight = 19.sp,
-                            color = textColor,
-                            modifier = Modifier.weight(1f)
-                        )
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = line,
+                                fontFamily = RoundedSans,
+                                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                                fontSize = 14.sp,
+                                lineHeight = 19.sp,
+                                color = textColor
+                            )
+                            // Romanization is only a reading aid for picking the right
+                            // line, like in the lyrics view; it never goes on the card.
+                            romanization[line]?.takeIf { it.isNotBlank() }?.let { romaji ->
+                                Text(
+                                    text = romaji,
+                                    fontFamily = RoundedSans,
+                                    fontWeight = FontWeight.Normal,
+                                    fontSize = 12.sp,
+                                    lineHeight = 16.sp,
+                                    color = textColor.copy(alpha = 0.55f)
+                                )
+                            }
+                        }
                     }
                 }
             }

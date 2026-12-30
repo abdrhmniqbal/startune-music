@@ -25,6 +25,7 @@ import androidx.compose.material.icons.rounded.FormatAlignCenter
 import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material.icons.rounded.Translate
 import androidx.compose.material.icons.rounded.ContentCopy
+import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material.icons.rounded.BrightnessHigh
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Close
@@ -65,6 +66,8 @@ import androidx.compose.ui.text.style.TextOverflow
 fun LyricsMoreBottomSheet(
     canCopyLyrics: Boolean,
     onCopyLyrics: () -> Unit,
+    canShareLyrics: Boolean,
+    onShareLyrics: () -> Unit,
     onDismissRequest: () -> Unit,
     sheetState: SheetState,
     lyrics: Lyrics?,
@@ -177,6 +180,31 @@ fun LyricsMoreBottomSheet(
                             .clickable {
                                 onDismissRequest()
                                 onCopyLyrics()
+                            },
+                        colors = ListItemDefaults.colors(
+                            containerColor = Color.Transparent,
+                            headlineColor = contentColor,
+                            leadingIconColor = contentColor
+                        )
+                    )
+                }
+
+                if (canShareLyrics) {
+                    ListItem(
+                        content = { Text(stringResource(R.string.lyrics_more_share_lyrics)) },
+                        leadingContent = {
+                            Icon(
+                                imageVector = Icons.Rounded.Share,
+                                contentDescription = null
+                            )
+                        },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(8.dp))
+                            .background(itemBackgroundColor)
+                            .clickable {
+                                onDismissRequest()
+                                onShareLyrics()
                             },
                         colors = ListItemDefaults.colors(
                             containerColor = Color.Transparent,

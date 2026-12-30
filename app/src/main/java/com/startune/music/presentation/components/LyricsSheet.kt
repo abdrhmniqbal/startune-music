@@ -492,6 +492,10 @@ fun LyricsSheet(
     var immersiveMode by remember { mutableStateOf(false) }
     var lastInteractionTime by remember { mutableLongStateOf(System.currentTimeMillis()) }
     var showMoreSheet by remember { mutableStateOf(false) }
+    // Lines handed to the share card when opened from the More sheet, with the line
+    // being sung at that moment preselected.
+    var shareLyricsSelection by remember { mutableStateOf<List<String>>(emptyList()) }
+    var showShareLyricsSheet by remember { mutableStateOf(false) }
     val moreSheetState = rememberModalSheetState(
         skipPartiallyExpanded = true
     )
@@ -1063,6 +1067,24 @@ fun LyricsSheet(
             ) {
                 LyricsMoreBottomSheet(
                     canCopyLyrics = canCopyLyrics,
+                    canShareLyrics = canCopyLyrics && currentSong != null,
+                    onShareLyrics = {
+                        val syncedLines = lyrics?.synced.orEmpty()
+                        val currentLine = if (syncedLines.isNotEmpty()) {
+                            val index = resolveCurrentLineIndex(
+                                lines = syncedLines,
+                                position = (playbackPositionFlow.value + lyricsSyncOffset)
+                                    .coerceAtLeast(0L)
+                            ).coerceAtLeast(0)
+                            syncedLines.getOrNull(index)?.line
+                        } else {
+                            lyrics?.plain?.firstOrNull { it.isNotBlank() }
+                        }
+                        shareLyricsSelection = listOfNotNull(
+                            currentLine?.let { LyricCleaner.clean(it).firstOrNull() }
+                        )
+                        showShareLyricsSheet = true
+                    },
                     onCopyLyrics = {
                         copyLyricsToClipboard(
                             LyricsClipboardText.fullLyrics(
@@ -1144,6 +1166,27 @@ fun LyricsSheet(
                         resetImmersiveTimer()
                         onFavoriteToggle()
                     },
+                )
+            }
+        }
+
+        if (showShareLyricsSheet) {
+            currentSong?.let { song ->
+                ShareBottomSheet(
+                    song = song,
+                    onDismiss = { showShareLyricsSheet = false },
+                    initialCardMode = 1,
+                    initialSelectedLyrics = shareLyricsSelection,
+                    lyricsOverride = lyrics?.synced?.map { it.line } ?: lyrics?.plain,
+                    lyricsRomanization = if (showLyricsRomanization) {
+                        lyrics?.synced.orEmpty().mapNotNull { syncedLine ->
+                            val cleaned = LyricCleaner.clean(syncedLine.line).firstOrNull()
+                            val romaji = syncedLine.romanization?.takeIf { it.isNotBlank() }
+                            if (cleaned != null && romaji != null) cleaned to romaji else null
+                        }.toMap()
+                    } else {
+                        emptyMap()
+                    }
                 )
             }
         }
